@@ -214,13 +214,15 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 - [x] Monorepo pnpm + Turborepo; `apps/web`, `apps/api`, `packages/{shared,domain,config}`.
 - [x] TypeScript strict, lint (ESLint no web, oxlint na api/pacotes), Prettier, Husky + lint-staged, commitlint (Conventional Commits).
 - [x] `docker-compose` com Postgres, Redis, MinIO.
-- [ ] Prisma configurado (feito) + primeira migration — **pendente: subir Docker e rodar `pnpm --filter @s2t/api db:migrate`**.
+- [x] Prisma configurado + primeira migration (`init`).
 - [x] `.env.example` por app + validação de env com Zod no boot (falha rápido).
 - [x] CI GitHub Actions: install → format → lint → typecheck → test → build.
 - [x] Healthcheck `GET /health` na API; home "Em breve" no web com textos pt-BR centralizados.
 - [x] shadcn/ui inicializado no web.
 
-**Aceite:** `pnpm dev` sobe tudo; CI verde.
+**Aceite:** `pnpm dev` sobe tudo; CI verde. ✅ Validado em 28/11/2026 (CI ainda não rodou: repositório sem remoto).
+
+> Portas locais do S2T (evitam conflito com outros projetos): Postgres `5442`, Redis `6389`, MinIO `9020` (console `9021`), API `3333`, Web `3000`.
 
 ### Etapa 1 — Domínio e regras (semana 1–2)
 

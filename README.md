@@ -23,7 +23,7 @@ pnpm dev
 
 - Web: http://localhost:3000
 - API: http://localhost:3333 (health em `/health`, rotas REST em `/api`)
-- MinIO console: http://localhost:9001
+- MinIO console: http://localhost:9021
 
 ## Scripts
 
