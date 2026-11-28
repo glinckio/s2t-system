@@ -1,0 +1,375 @@
+# S2T System — Plano de Desenvolvimento
+
+> Sistema de gestão e transmissão em tempo real de torneios de vôlei de areia.
+> Meta inicial: torneio de **fevereiro/2027**. Hoje: 28/11/2026 → ~9–10 semanas úteis.
+
+---
+
+## 1. Visão geral da arquitetura
+
+```
+s2t-system/                     (pnpm workspaces + Turborepo)
+├── apps/
+│   ├── web/                    Next.js (App Router) — público + admin + mesário
+│   └── api/                    NestJS — REST + WebSocket (Socket.IO)
+├── packages/
+│   ├── shared/                 Tipos, schemas Zod, contratos de eventos socket, enums
+│   ├── domain/                 Regras puras: placar, classificação, chaveamento (100% testado)
+│   ├── ui/                     (opcional) componentes compartilhados
+│   └── config/                 tsconfig, eslint, prettier base
+├── docker-compose.yml          Postgres + Redis + MinIO (dev)
+└── docs/
+```
+
+| Camada             | Escolha                                                                                   | Por quê                                        |
+| ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Monorepo           | pnpm workspaces + Turborepo                                                               | cache de build, tarefas paralelas              |
+| Front              | Next.js App Router + Tailwind + shadcn/ui                                                 | SSR p/ primeira carga rápida, responsivo       |
+| Estado/dados front | TanStack Query + socket.io-client                                                         | snapshot via REST, deltas via socket           |
+| Back               | NestJS                                                                                    | módulos, DI, gateways WS nativos               |
+| Banco              | PostgreSQL + Prisma                                                                       | relacional (torneio→divisão→jogo), migrations  |
+| Realtime           | Socket.IO (`@nestjs/websockets`) + Redis adapter                                          | rooms, reconexão automática, escala horizontal |
+| Validação          | Zod em `packages/shared`                                                                  | mesmo schema no front e no back                |
+| Upload fotos       | S3-compatível (MinIO dev / Cloudflare R2 prod)                                            | barato, CDN                                    |
+| Auth               | JWT (access + refresh) com papéis                                                         | admin / mesário                                |
+| Testes             | Vitest (domain/shared), Jest (Nest), Playwright (e2e)                                     |                                                |
+| Deploy             | Web: Vercel · API: Railway/Fly/VPS (precisa conexão persistente p/ WS) · DB: Neon/Railway |                                                |
+
+**Princípio central:** regra de negócio fica em `packages/domain` como **funções puras** (sem banco, sem Nest). API só orquestra e persiste. Isso evita bug em placar/classificação, que é onde o sistema não pode errar.
+
+### Convenção de idioma
+
+| O quê                                                                   | Idioma                | Exemplo                                                                                 |
+| ----------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------- |
+| Texto visível ao usuário (UI, mensagens de erro exibidas, e-mails, SEO) | **Português (pt-BR)** | "Inscrições abertas", "Quadra 2"                                                        |
+| Rotas web e API                                                         | **Inglês**            | `/register`, `/scorekeeper`, `/admin/tournaments`, `GET /api/tournaments/:id/standings` |
+| Código: variáveis, funções, classes, arquivos, pastas                   | **Inglês**            | `calculateStandings()`, `TeamRegistrationStatus`                                        |
+| Banco: tabelas, colunas, enums                                          | **Inglês**            | `tournaments`, `PENDING_PAYMENT`                                                        |
+| Eventos de socket                                                       | **Inglês**            | `match.updated`                                                                         |
+| Commits, branches                                                       | **Inglês**            | `feat(api): add standings endpoint`                                                     |
+
+- Textos pt-BR centralizados (ex.: `apps/web/src/messages/pt-BR.ts`) — nada de string solta em componente. Facilita revisar e, no futuro, traduzir.
+- API retorna **códigos de erro em inglês** (`TEAM_ROSTER_INVALID`); o front traduz p/ pt-BR.
+- Formatação de data/hora/número com `Intl` em `pt-BR` e fuso `America/Sao_Paulo`.
+
+---
+
+## 2. Modelo de domínio
+
+### Conceitos
+
+- **Tournament** — nome, local, datas, descrição, banner, status, nº de quadras.
+- **Division** (Modalidade + Categoria) — ex.: _Dupla Mista_, _Quarteto Masculino_. Cada divisão tem suas regras (formato, sets, pontos). É a unidade que joga, tem tabela e aparece no carrossel.
+  - `modality`: `DUPLA | QUARTETO` (extensível: trio etc.)
+  - `category`: `FEMININO | MASCULINO | MISTO`
+- **Court** — quadras do torneio (Quadra 1, 2, 3…).
+- **Team** — pertence a uma divisão; nome, brasão (opcional, usado no quarteto), seed, `registrationStatus`, origem (`PUBLIC_FORM | ADMIN`), contato do responsável.
+- **Player** — nome, foto (opcional, usada na dupla), gênero (p/ validar misto). N:N com Team via `TeamPlayer` (`role: STARTER | RESERVE`).
+
+### Inscrição × participação
+
+Estar inscrito **não** significa jogar. Status do time:
+
+```
+PENDING_PAYMENT ──► CONFIRMED ──► (participa do torneio)
+       │                │
+       └──► CANCELLED ◄─┘
+```
+
+- Inscrição chega pelo **formulário público** (divisão escolhida) ou é **cadastrada pelo admin**.
+- Admin marca **pagamento confirmado** → time vira `CONFIRMED`.
+- Só `CONFIRMED` entra em chaveamento, tabela e lista pública de "times inscritos".
+- Formulário só aceita inscrição com torneio em `REGISTRATION_OPEN`.
+- **Phase / Group** — fase de grupos e/ou mata-mata dentro da divisão.
+- **Match** — time A x time B, divisão, fase/grupo, quadra, horário previsto, status, placar por set, vencedor.
+- **SetScore** — pontos de cada set.
+- **SystemSetting** — `featuredTournamentId` (torneio exibido na home), tempo do carrossel etc.
+- **User** — admin / mesário.
+
+### Status do torneio (máquina de estados)
+
+```
+DRAFT ──► REGISTRATION_OPEN ──► REGISTRATION_CLOSED ──► IN_PROGRESS ──► FINISHED
+              ▲        │
+              └────────┘ (reabrir permitido só antes de gerar jogos)
+```
+
+Transições validadas no backend (`domain`), nunca livres. Ex.: não vai p/ `IN_PROGRESS` sem jogos gerados; não gera jogos com divisão sem nº mínimo de times.
+
+### Status do jogo
+
+```
+SCHEDULED ──► IN_PROGRESS ──► FINISHED
+     │              │
+     └──► WALKOVER  └──► (correção de placar por admin gera log)
+```
+
+### Regras de negócio (decididas — configuráveis por divisão pelo admin)
+
+- **Formato:** fase de grupos (padrão). Admin define nº de grupos, times por grupo, quantos classificam e se há mata-mata depois. Regras especiais ("regras bestas") ficam p/ depois — o motor deve ser extensível (formato como estratégia plugável).
+- **Pontuação:** sets sempre até **21**, diferença mínima de 2. **Nº de sets definido pelo admin** (1, melhor de 3…). **Pontos do set decisivo** (tie-break) também definidos pelo admin (ex.: 15 ou 21). Configurável por divisão e por fase (grupos ≠ finais).
+- **Desempate (padrão CBV):** vitórias → razão de pontos (feitos/sofridos) → confronto direto → sorteio.
+  - Empate entre 3+ times: aplicar critérios só entre os empatados (mini-tabela), reiniciando a sequência quando o grupo de empatados diminuir.
+- **Elenco:**
+  - Dupla: exatamente 2 jogadores.
+  - Quarteto: 4 titulares + reservas até o **máximo definido pelo admin** por divisão.
+  - **Misto:** dupla = 1H + 1M; quarteto = elenco precisa permitir 2H + 2M em quadra (≥ 2H e ≥ 2M).
+  - Feminino/Masculino: todos do gênero da categoria.
+- **Imagens (todas opcionais):** foto de cada jogador na **dupla**; **brasão** do time no **quarteto**. Sem imagem → avatar com iniciais.
+
+---
+
+## 3. Contrato de tempo real
+
+**Estratégia: snapshot + delta.**
+
+1. Cliente carrega estado completo via REST (ou SSR no Next).
+2. Entra na room do socket e aplica eventos.
+3. Toda entidade tem `version` (inteiro incremental). Se chegar evento com versão fora de sequência ou o socket reconectar → refaz o snapshot. Isso elimina tela dessincronizada na TV.
+
+**Rooms**
+
+- `home` — torneio em destaque mudou.
+- `tournament:{id}` — status, times inscritos, agenda, tabela.
+- `match:{id}` — placar ponto a ponto (opcional; o painel do mesário/detalhe usa).
+
+**Eventos (servidor → cliente)** — tipados em `packages/shared`
+
+| Evento                             | Payload                                         |
+| ---------------------------------- | ----------------------------------------------- |
+| `featured.changed`                 | `{ tournamentId }`                              |
+| `tournament.updated`               | dados + status + version                        |
+| `team.registered` / `team.removed` | time                                            |
+| `match.updated`                    | placar, status, quadra, version                 |
+| `standings.updated`                | tabela da divisão recalculada                   |
+| `schedule.updated`                 | agenda alterada (jogo trocou de quadra/horário) |
+
+**Escrita sempre via REST** (com auth e validação), nunca via socket. Socket só transmite. Simplifica segurança e permite idempotência.
+
+**Concorrência no placar:** update de placar envia `expectedVersion`; se dois mesários mexem no mesmo jogo, o segundo recebe 409 e recarrega. Sem placar "pulando".
+
+---
+
+## 4. Telas
+
+### Público (`/`) — mostra torneio em destaque
+
+| Status                     | Conteúdo                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `DRAFT` / nenhum destacado | tela neutra "em breve"                                                                       |
+| `REGISTRATION_OPEN`        | dados do torneio (banner, data, local, divisões, regras) + **botão/formulário de inscrição** |
+| `REGISTRATION_CLOSED`      | dados + times **confirmados** (pagos) por divisão                                            |
+| `IN_PROGRESS`              | **Ao vivo**: carrossel (ver abaixo)                                                          |
+| `FINISHED`                 | campeões/pódio por divisão + tabela final                                                    |
+
+**Carrossel ao vivo**
+
+- Um slide por **divisão ativa no dia** (com jogo em andamento ou pendente).
+- Esquerda: **por quadra da divisão**, o jogo em andamento (placar ao vivo) e o(s) próximo(s) jogo(s) daquela quadra. Em **dupla**: nome dos 2 jogadores + foto de cada. Em **quarteto**: nome do time + brasão.
+- Direita: tabela da divisão (grupo atual ou chave do mata-mata).
+- Timer configurável (ex.: 15s) com barra de progresso.
+- Atualização de placar **não** reinicia nem trava o carrossel.
+- Se só 1 divisão ativa → sem rotação.
+
+**Responsividade**
+
+- **Mobile:** sem carrossel automático — abas/swipe por divisão, placar no topo, tabela abaixo. Usuário controla.
+- **Desktop:** layout 2 colunas.
+- **TV (`/tv`):** fonte grande, sem interação, Wake Lock API, reconexão silenciosa, refresh automático diário, cursor oculto, alto contraste p/ ambiente externo.
+
+### Inscrição pública (`/register`)
+
+- Escolhe divisão (modalidade + categoria) → nome do time → jogadores (nome, gênero, foto opcional) → brasão (quarteto, opcional) → contato do responsável.
+- Validação de elenco igual à do backend (mesmo schema Zod).
+- Proteção anti-spam: rate limit + honeypot + Cloudflare Turnstile.
+- Aceite de termo/privacidade (LGPD: coleta nome, contato, imagem) com registro de data do consentimento.
+- Tela final: "inscrição recebida — aguardando confirmação de pagamento" + instruções de pagamento (texto definido pelo admin).
+
+### Admin (`/admin`)
+
+- Login.
+- Torneios: CRUD, mudar status (com confirmação), definir **torneio em destaque**.
+- Divisões: criar modalidade+categoria, regras de jogo e formato.
+- Quadras.
+- Inscrições: lista por divisão com filtro por status, **confirmar pagamento**, cancelar, editar; cadastro manual de time; upload de foto/brasão (crop quadrado).
+- Chaveamento: gerar grupos/jogos (sorteio ou por seed), editar manualmente.
+- Agenda: grade quadra × horário, arrastar jogos, **validação de conflito** (mesma quadra/mesmo horário, mesmo time em 2 jogos simultâneos).
+- Config do carrossel (tempo, o que exibir).
+- Log de auditoria (quem alterou placar).
+
+### Mesário (`/scorekeeper`) — mobile-first
+
+- Lista de jogos da quadra dele.
+- Iniciar jogo → botões grandes `+1 / -1` por time, troca de set automática pela regra, desfazer último ponto, finalizar (com confirmação).
+- Funciona com internet ruim: fila local de ações com retry e indicador "sincronizando".
+
+---
+
+## 5. Etapas de desenvolvimento
+
+Cada etapa termina com: código revisado, testes passando no CI, critérios de aceite validados. **Não avança com bug conhecido em domain.**
+
+### Etapa 0 — Fundação (semana 1)
+
+- [x] Monorepo pnpm + Turborepo; `apps/web`, `apps/api`, `packages/{shared,domain,config}`.
+- [x] TypeScript strict, lint (ESLint no web, oxlint na api/pacotes), Prettier, Husky + lint-staged, commitlint (Conventional Commits).
+- [x] `docker-compose` com Postgres, Redis, MinIO.
+- [ ] Prisma configurado (feito) + primeira migration — **pendente: subir Docker e rodar `pnpm --filter @s2t/api db:migrate`**.
+- [x] `.env.example` por app + validação de env com Zod no boot (falha rápido).
+- [x] CI GitHub Actions: install → format → lint → typecheck → test → build.
+- [x] Healthcheck `GET /health` na API; home "Em breve" no web com textos pt-BR centralizados.
+- [x] shadcn/ui inicializado no web.
+
+**Aceite:** `pnpm dev` sobe tudo; CI verde.
+
+### Etapa 1 — Domínio e regras (semana 1–2)
+
+- [x] Fechar as decisões de regra de negócio (seção 7).
+- [ ] Schema Prisma completo (seção 2) + seed com torneio de exemplo.
+- [ ] `packages/domain`:
+  - [ ] Máquina de estados do torneio e do jogo.
+  - [ ] Motor de placar: aplicar ponto, desfazer, fim de set, fim de jogo, validação de placar final.
+  - [ ] Classificação com critérios de desempate.
+  - [ ] Geração de grupos e jogos (round-robin, mata-mata, cruzamento de grupos).
+  - [ ] Validação de agenda (conflitos de quadra/time).
+  - [ ] Validação de elenco por modalidade/categoria.
+- [ ] Testes unitários com casos de borda (empate triplo, WO, set 15 com deuce longo, grupo com nº ímpar).
+
+**Aceite:** cobertura ≥ 90% em `domain`; todos os critérios de desempate testados.
+
+### Etapa 2 — API core (semana 2–3)
+
+- [ ] Auth: login, JWT access/refresh, guards por papel (`ADMIN`, `SCOREKEEPER`), seed de admin.
+- [ ] Módulos REST: tournaments, divisions, courts, teams, players, settings (featured).
+- [ ] Inscrição pública: endpoint sem auth (rate limit + Turnstile), status `PENDING_PAYMENT`; admin confirma pagamento / cancela.
+- [ ] Upload de foto (presigned URL S3), redimensionamento/thumbnail.
+- [ ] DTOs validados com schemas Zod de `shared`.
+- [ ] Tratamento de erro padronizado, rate limit, CORS, Helmet.
+- [ ] OpenAPI/Swagger.
+- [ ] Testes de integração com Postgres de teste.
+
+**Aceite:** dá p/ criar torneio completo (divisões, quadras, times com fotos) via API.
+
+### Etapa 3 — Competição na API (semana 3–4)
+
+- [ ] Endpoints: gerar chaveamento, editar jogos, agenda (com validação de conflito).
+- [ ] Endpoints de placar (ponto, desfazer, iniciar, finalizar, WO) com `expectedVersion`.
+- [ ] Recalcular classificação na finalização de cada jogo (transação).
+- [ ] Avanço automático p/ mata-mata ao fechar grupos.
+- [ ] Auditoria de alterações de placar.
+- [ ] Endpoint de snapshot da home: `GET /public/featured` (tudo que a home precisa em 1 request).
+
+**Aceite:** simular torneio inteiro via script (seed → jogos → placares → campeão) sem inconsistência.
+
+### Etapa 4 — Tempo real (semana 4)
+
+- [ ] Gateway Socket.IO, rooms, Redis adapter.
+- [ ] Emissão de eventos após commit da transação (nunca antes — evita evento de dado que deu rollback).
+- [ ] Versionamento + resync no cliente.
+- [ ] Hook `useLiveTournament` no web (snapshot + socket + reconexão).
+- [ ] Teste de carga (k6/artillery): ex. 500 clientes simultâneos, latência de placar < 500ms.
+
+**Aceite:** derrubar a API e subir de novo → clientes reconectam e ficam corretos sozinhos.
+
+### Etapa 5 — Painel admin (semana 5–6)
+
+- [ ] Layout admin, login, rotas protegidas (middleware Next).
+- [ ] Telas da seção 4 (Admin).
+- [ ] Formulários com react-hook-form + Zod (mesmo schema da API).
+- [ ] Confirmações em ações destrutivas/irreversíveis (mudar status, gerar chave, finalizar jogo).
+
+**Aceite:** montar o torneio de fevereiro inteiro só pelo painel.
+
+### Etapa 6 — Painel do mesário (semana 6)
+
+- [ ] Tela mobile de placar, fila offline com retry, desfazer.
+- [ ] Teste real no celular, sol, uma mão só.
+
+**Aceite:** marcar um jogo completo em celular com rede 3G simulada sem perder ponto.
+
+### Etapa 7 — Tela pública (semana 6–8)
+
+- [ ] Home por status (seção 4).
+- [ ] Formulário público de inscrição.
+- [ ] Carrossel ao vivo + cards de jogo (dupla com fotos, quarteto com nome do time) + tabela.
+- [ ] Layouts mobile / desktop / TV.
+- [ ] SEO básico + Open Graph (compartilhar link no WhatsApp com banner).
+- [ ] Página de detalhe do jogo / divisão (opcional, mas útil no celular).
+
+**Aceite:** testado em celular Android/iOS, notebook e numa TV real do local (resolução e distância).
+
+### Etapa 8 — Qualidade e ensaio (semana 8–9)
+
+- [ ] E2E Playwright do fluxo completo: criar torneio → inscrições → fechar → gerar → jogar → finalizar.
+- [ ] **Ensaio geral**: simular o dia do torneio com dados reais, várias pessoas, várias telas.
+- [ ] Revisão de segurança (auth, uploads, rate limit, CORS).
+- [ ] Monitoramento: Sentry (web + api), logs estruturados, uptime check.
+
+### Etapa 9 — Deploy e operação (semana 9–10)
+
+- [ ] Ambientes `staging` e `production`.
+- [ ] Backup automático do banco.
+- [ ] **Plano B do dia**: internet do local (roteador 4G de backup), mesário consegue anotar e lançar depois, admin pode corrigir placar.
+- [ ] Checklist do dia (ver seção 8).
+
+---
+
+## 6. Riscos e como evitar gaps
+
+| Risco                            | Mitigação                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| Classificação errada             | Regras em funções puras com testes exaustivos; recalcular do zero, nunca incremental |
+| TV dessincronizada               | Snapshot + delta com `version`; resync em reconexão; refresh diário                  |
+| Dois mesários no mesmo jogo      | `expectedVersion` + 409                                                              |
+| Internet ruim na praia           | Fila offline no mesário, 4G backup, payloads pequenos                                |
+| Conflito de quadra/horário       | Validação no domain antes de salvar agenda                                           |
+| Evento de algo que não persistiu | Emitir só após commit                                                                |
+| Placar errado lançado            | Desfazer + correção por admin com auditoria                                          |
+| Prazo apertado                   | Escopo MVP fechado; extras (landing, inscrição online, pagamento) ficam p/ depois    |
+
+---
+
+## 7. Decisões
+
+### Tomadas (28/11/2026)
+
+| #   | Tema      | Decisão                                                                                                 |
+| --- | --------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Formato   | Fase de grupos; admin configura formato por divisão. Regras especiais ficam p/ depois                   |
+| 2   | Pontuação | Sets até 21 (dif. 2); nº de sets e pontos do set decisivo definidos pelo admin                          |
+| 3   | Desempate | Padrão CBV: vitórias → razão de pontos → confronto direto → sorteio                                     |
+| 4   | Inscrição | Formulário público **e** cadastro manual pelo admin; só entra no torneio após admin confirmar pagamento |
+| 5   | Placar    | Mesário por quadra, ponto a ponto no celular                                                            |
+| 6   | Elenco    | Misto = metade H/M; quarteto com reservas até máximo definido pelo admin                                |
+| 7   | Imagens   | Opcionais: foto dos jogadores (dupla), brasão do time (quarteto)                                        |
+| 8   | Carrossel | Slide por divisão mostra, por quadra, jogo em andamento + próximos jogos, e a tabela                    |
+| 9   | UI        | shadcn/ui por enquanto; design final virá de referências que você vai trazer                            |
+
+### Em aberto (não bloqueiam o início)
+
+- **Hospedagem** — decidir até a Etapa 9. Requisito: API com conexão persistente (WebSocket).
+- **Regras especiais de formato** — detalhar depois; motor de formato já nasce extensível.
+- **Pagamento online** — por ora confirmação manual; Pix integrado vai p/ backlog.
+
+---
+
+## 8. Checklist do dia do torneio (rascunho)
+
+- [ ] Torneio em destaque configurado e status `IN_PROGRESS`.
+- [ ] TVs abertas em modo TV, testadas 1h antes.
+- [ ] Mesários logados, bateria/powerbank.
+- [ ] Internet principal + 4G backup testados.
+- [ ] Admin com acesso no celular p/ correções.
+- [ ] Backup do banco antes de começar.
+
+---
+
+## 9. Pós-MVP (backlog)
+
+- Landing page e tela dinâmica configurável.
+- Pagamento online da inscrição (Pix) com confirmação automática.
+- Regras especiais de formato.
+- Perfil de atleta e histórico/ranking entre torneios.
+- Multi-organizador (SaaS).
+- Notificações push ("seu jogo é o próximo na quadra 2").
+- Transmissão/overlay p/ live (OBS).

@@ -1,0 +1,3 @@
+{
+  "extends": "@s2t/config/tsconfig.library.json"
+}
