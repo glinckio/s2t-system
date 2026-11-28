@@ -257,14 +257,16 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 3 — Competição na API (semana 3–4)
 
-- [ ] Endpoints: gerar chaveamento, editar jogos, agenda (com validação de conflito).
-- [ ] Endpoints de placar (ponto, desfazer, iniciar, finalizar, WO) com `expectedVersion`.
-- [ ] Recalcular classificação na finalização de cada jogo (transação).
-- [ ] Avanço automático p/ mata-mata ao fechar grupos.
-- [ ] Auditoria de alterações de placar.
-- [ ] Endpoint de snapshot da home: `GET /public/featured` (tudo que a home precisa em 1 request).
+- [x] Sorteio dos grupos com times **confirmados** (aleatório criptográfico, cabeças de chave espalhados) + jogos todos-contra-todos; refazer sorteio enquanto nada foi jogado.
+- [x] Agenda em lote (`POST /tournaments/:id/schedule`), atômica, validando conflito de quadra e de time no torneio inteiro.
+- [x] Placar com `version`: iniciar/desfazer início, ponto, desfazer ponto (inclusive reabrindo jogo encerrado), WO, placar manual/correção, reset. Mesário só pontua na quadra dele; WO/correção/reset só admin.
+- [x] Classificação recalculada do zero a cada leitura (nunca incremental) → correção de placar nunca deixa tabela inconsistente.
+- [x] Mata-mata gerado pelo admin após fechar grupos (bloqueia se faltar jogo ou se empate exigir sorteio — `Division.drawOrder`); vencedor avança sozinho p/ a próxima fase; byes automáticos; desfazer/corrigir bloqueado se o jogo seguinte já começou.
+- [x] Auditoria (`ScoreAudit`) de WO, correção, reset e reabertura por desfazer.
+- [x] Snapshot público (`GET /public/featured` e `/public/tournaments/:slug`) com grupos, classificação e jogos de cada divisão.
+- [x] Eventos internos publicados após o commit (`match.updated`, `standings.updated`, `schedule.updated`, `draw.updated`) — prontos p/ o socket da Etapa 4.
 
-**Aceite:** simular torneio inteiro via script (seed → jogos → placares → campeão) sem inconsistência.
+**Aceite:** simular torneio inteiro via script (seed → jogos → placares → campeão) sem inconsistência. ✅ Teste e2e simula torneio completo (8 times, 2 grupos, semifinal, final, encerramento) + cenário de empate triplo com sorteio; 33 e2e, estável em 10 execuções seguidas.
 
 ### Etapa 4 — Tempo real (semana 4)
 

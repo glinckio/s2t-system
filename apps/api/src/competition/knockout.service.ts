@@ -1,0 +1,152 @@
+import { Injectable } from '@nestjs/common';
+import {
+  buildFirstRound,
+  encodeSource,
+  groupsNeedingDraw,
+  nextSlot,
+  planKnockout,
+  rankQualifiers,
+} from '@s2t/domain';
+import { conflict, unprocessable } from '../common/app-exception.js';
+import { DomainEventsService } from '../events/domain-events.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { loadDivisionContext, type Db } from './division-context.js';
+import { computeDivisionStandings } from './standings.service.js';
+
+interface KnockoutSlotMatch {
+  id: string;
+  divisionId: string;
+  stage: 'GROUP' | 'KNOCKOUT';
+  round: number;
+  position: number;
+}
+
+@Injectable()
+export class KnockoutService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: DomainEventsService,
+  ) {}
+
+  /** Builds the whole bracket from final group standings (admin action). */
+  async generate(divisionId: string) {
+    const tournamentId = await this.prisma.$transaction(async (tx) => {
+      const ctx = await loadDivisionContext(tx, divisionId);
+      const { qualifiersPerGroup } = ctx.rules.groupStage;
+      if (qualifiersPerGroup === 0 || !ctx.rules.knockoutMatchRules) {
+        throw unprocessable('KNOCKOUT_NOT_CONFIGURED');
+      }
+      if (ctx.tournamentStatus !== 'IN_PROGRESS') throw conflict('TOURNAMENT_NOT_IN_PROGRESS');
+      if ((await tx.match.count({ where: { divisionId, stage: 'KNOCKOUT' } })) > 0) {
+        throw conflict('KNOCKOUT_ALREADY_GENERATED');
+      }
+      const pending = await tx.match.count({
+        where: { divisionId, stage: 'GROUP', status: { in: ['SCHEDULED', 'IN_PROGRESS'] } },
+      });
+      if (pending > 0) throw conflict('GROUP_MATCHES_PENDING', { pending });
+
+      const standings = await computeDivisionStandings(tx, divisionId);
+      const needDraw = groupsNeedingDraw(
+        standings.map((g) => g.rows),
+        qualifiersPerGroup,
+      );
+      if (needDraw.length > 0) {
+        throw conflict('STANDINGS_DRAW_REQUIRED', {
+          groups: needDraw.map((i) => standings[i]!.name),
+        });
+      }
+
+      const seeded = rankQualifiers(
+        standings.map((g) => g.rows),
+        qualifiersPerGroup,
+      );
+      const plan = planKnockout(buildFirstRound(seeded));
+      await tx.match.createMany({
+        data: plan.map((m) => ({
+          divisionId,
+          stage: 'KNOCKOUT' as const,
+          round: m.round,
+          position: m.position,
+          teamAId: m.teamAId,
+          teamBId: m.teamBId,
+          teamASourceLabel: encodeSource(m.sourceA),
+          teamBSourceLabel: encodeSource(m.sourceB),
+        })),
+      });
+      return ctx.tournamentId;
+    });
+
+    this.events.publish(
+      { type: 'draw.updated', tournamentId, divisionId },
+      { type: 'schedule.updated', tournamentId },
+    );
+  }
+
+  /** Removes the bracket while no knockout match has been played (e.g. draw was corrected). */
+  async remove(divisionId: string) {
+    const tournamentId = await this.prisma.$transaction(async (tx) => {
+      const ctx = await loadDivisionContext(tx, divisionId);
+      const played = await tx.match.count({
+        where: {
+          divisionId,
+          stage: 'KNOCKOUT',
+          OR: [{ status: { not: 'SCHEDULED' } }, { rallies: { some: {} } }],
+        },
+      });
+      if (played > 0) throw conflict('DRAW_LOCKED');
+      await tx.match.deleteMany({ where: { divisionId, stage: 'KNOCKOUT' } });
+      return ctx.tournamentId;
+    });
+    this.events.publish(
+      { type: 'draw.updated', tournamentId, divisionId },
+      { type: 'schedule.updated', tournamentId },
+    );
+  }
+}
+
+/**
+ * Puts `teamId` (or clears it with null) in the next-round slot fed by `match`.
+ * Fails if the next match already started with a different team there.
+ * Returns the id of the next match when it changed (for realtime events).
+ */
+export async function setNextRoundSlot(
+  tx: Db,
+  match: KnockoutSlotMatch,
+  teamId: string | null,
+): Promise<string | null> {
+  if (match.stage !== 'KNOCKOUT') return null;
+  const slot = nextSlot(match.round, match.position);
+  if (!slot) return null;
+
+  const next = await tx.match.findFirst({
+    where: {
+      divisionId: match.divisionId,
+      stage: 'KNOCKOUT',
+      round: slot.round,
+      position: slot.position,
+    },
+    select: {
+      id: true,
+      status: true,
+      teamAId: true,
+      teamBId: true,
+      _count: { select: { rallies: true } },
+    },
+  });
+  if (!next) return null;
+
+  const current = slot.side === 'A' ? next.teamAId : next.teamBId;
+  if (current === teamId) return null;
+  if (next.status !== 'SCHEDULED' || next._count.rallies > 0) {
+    throw conflict('MATCH_NEXT_ALREADY_STARTED', { nextMatchId: next.id });
+  }
+
+  await tx.match.update({
+    where: { id: next.id },
+    data: {
+      ...(slot.side === 'A' ? { teamAId: teamId } : { teamBId: teamId }),
+      version: { increment: 1 },
+    },
+  });
+  return next.id;
+}

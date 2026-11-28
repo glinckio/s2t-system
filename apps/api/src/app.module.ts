@@ -3,7 +3,9 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
+import { CompetitionModule } from './competition/competition.module.js';
 import { ConfigModule } from './config/config.module.js';
+import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PublicController } from './public/public.controller.js';
@@ -25,6 +27,8 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     // Default limit for every route; sensitive routes override with @Throttle.
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }] }),
     AuthModule,
+    EventsModule,
+    CompetitionModule,
   ],
   controllers: [HealthController, TournamentsController, TeamsController, PublicController],
   providers: [

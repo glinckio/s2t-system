@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { acceptsRegistrations } from '@s2t/domain';
 import type { PublicRegistrationRequest } from '@s2t/shared';
 import { conflict, notFound } from '../common/app-exception.js';
+import { matchViewSelect } from '../competition/competition-queries.service.js';
+import { computeDivisionStandings } from '../competition/standings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CaptchaService } from '../teams/captcha.service.js';
@@ -66,7 +68,7 @@ export class PublicService {
       where: { id, status: { not: 'DRAFT' } },
       select: publicTournamentSelect,
     });
-    return { tournament };
+    return { tournament: tournament ? await this.withCompetition(tournament) : null };
   }
 
   async bySlug(slug: string) {
@@ -75,7 +77,28 @@ export class PublicService {
       select: publicTournamentSelect,
     });
     if (!tournament) throw notFound('tournament');
-    return tournament;
+    return this.withCompetition(tournament);
+  }
+
+  /**
+   * Adds groups (with live standings) and matches to each division, so one request
+   * gives the home page everything it needs (realtime deltas arrive via socket).
+   */
+  private async withCompetition<T extends { divisions: { id: string }[] }>(tournament: T) {
+    const divisions = await Promise.all(
+      tournament.divisions.map(async (division) => {
+        const [groups, matches] = await Promise.all([
+          computeDivisionStandings(this.prisma, division.id),
+          this.prisma.match.findMany({
+            where: { divisionId: division.id },
+            orderBy: [{ stage: 'asc' }, { round: 'desc' }, { position: 'asc' }],
+            select: matchViewSelect,
+          }),
+        ]);
+        return { ...division, groups, matches };
+      }),
+    );
+    return { ...tournament, divisions };
   }
 
   async register(slug: string, input: PublicRegistrationRequest, remoteIp: string | undefined) {
