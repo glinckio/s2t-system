@@ -26,3 +26,9 @@ export type MatchStatus = z.infer<typeof MatchStatus>;
 
 export const UserRole = z.enum(['ADMIN', 'SCOREKEEPER']);
 export type UserRole = z.infer<typeof UserRole>;
+
+export const MatchStage = z.enum(['GROUP', 'KNOCKOUT']);
+export type MatchStage = z.infer<typeof MatchStage>;
+
+export const RegistrationSource = z.enum(['PUBLIC_FORM', 'ADMIN']);
+export type RegistrationSource = z.infer<typeof RegistrationSource>;

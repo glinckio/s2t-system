@@ -1,4 +1,5 @@
-// Domain models are added in Stage 1 (see docs/PLANO.md).
+// Domain model — see docs/PLANO.md section 2.
+// Business rules live in packages/domain; this schema only persists state.
 
 generator client {
   provider            = "prisma-client"
@@ -11,6 +12,321 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─── Enums (mirror packages/shared/src/enums.ts) ─────────────────────────────
+
+enum UserRole {
+  ADMIN
+  SCOREKEEPER
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  FINISHED
+}
+
+enum Modality {
+  DUO
+  QUARTET
+}
+
+enum Category {
+  FEMALE
+  MALE
+  MIXED
+}
+
+enum Gender {
+  FEMALE
+  MALE
+}
+
+enum TeamRegistrationStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+}
+
+enum RegistrationSource {
+  PUBLIC_FORM
+  ADMIN
+}
+
+enum MatchStage {
+  GROUP
+  KNOCKOUT
+}
+
+enum MatchStatus {
+  SCHEDULED
+  IN_PROGRESS
+  FINISHED
+  WALKOVER
+}
+
+enum Side {
+  A
+  B
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  confirmedTeams Team[]        @relation("PaymentConfirmedBy")
+  rallies        MatchRally[]
+  scoreAudits    ScoreAudit[]
+  assignedCourts Court[]       @relation("CourtScorekeeper")
+
+  @@map("users")
+}
+
+// ─── Tournament structure ────────────────────────────────────────────────────
+
+model Tournament {
+  id                       String           @id @default(uuid(7)) @db.Uuid
+  slug                     String           @unique
+  name                     String
+  description              String?
+  location                 String?
+  startsAt                 DateTime?        @map("starts_at")
+  endsAt                   DateTime?        @map("ends_at")
+  status                   TournamentStatus @default(DRAFT)
+  bannerUrl                String?          @map("banner_url")
+  /// Shown on the public registration confirmation screen (payment instructions, Pix key…).
+  registrationInstructions String?          @map("registration_instructions")
+  /// Optimistic concurrency + realtime resync (incremented on every change).
+  version                  Int              @default(1)
+  createdAt                DateTime         @default(now()) @map("created_at")
+  updatedAt                DateTime         @updatedAt @map("updated_at")
+
+  divisions Division[]
+  courts    Court[]
+
+  @@map("tournaments")
+}
+
+/// Modality + category inside a tournament (e.g. "Dupla Mista"). Unit that plays and has standings.
+model Division {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  modality     Modality
+  category     Category
+  /// DivisionRules from packages/shared (validated with Zod before saving).
+  rules        Json
+  /// Persisted CBV draw result: ordered team ids used when every criterion ties.
+  drawOrder    String[] @default([]) @map("draw_order")
+  sortOrder    Int      @default(0) @map("sort_order")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teams      Team[]
+  groups     Group[]
+  matches    Match[]
+
+  @@unique([tournamentId, modality, category])
+  @@map("divisions")
+}
+
+model Court {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  tournamentId  String  @map("tournament_id") @db.Uuid
+  name          String
+  sortOrder     Int     @default(0) @map("sort_order")
+  /// Scorekeeper responsible for this court (optional).
+  scorekeeperId String? @map("scorekeeper_id") @db.Uuid
+
+  tournament  Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  scorekeeper User?      @relation("CourtScorekeeper", fields: [scorekeeperId], references: [id], onDelete: SetNull)
+  matches     Match[]
+
+  @@unique([tournamentId, name])
+  @@map("courts")
+}
+
+// ─── Teams & players ─────────────────────────────────────────────────────────
+
+model Team {
+  id                   String                 @id @default(uuid(7)) @db.Uuid
+  divisionId           String                 @map("division_id") @db.Uuid
+  name                 String
+  /// Crest/logo (quartet). Optional.
+  crestUrl             String?                @map("crest_url")
+  /// 1 = strongest. Null = unseeded.
+  seed                 Int?
+  registrationStatus   TeamRegistrationStatus @default(PENDING_PAYMENT) @map("registration_status")
+  source               RegistrationSource
+  contactName          String                 @map("contact_name")
+  contactPhone         String                 @map("contact_phone")
+  contactEmail         String?                @map("contact_email")
+  /// LGPD: when the person accepted the privacy terms (public form).
+  consentAt            DateTime?              @map("consent_at")
+  paymentConfirmedAt   DateTime?              @map("payment_confirmed_at")
+  paymentConfirmedById String?                @map("payment_confirmed_by_id") @db.Uuid
+  version              Int                    @default(1)
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+
+  division           Division     @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  paymentConfirmedBy User?        @relation("PaymentConfirmedBy", fields: [paymentConfirmedById], references: [id], onDelete: SetNull)
+  players            TeamPlayer[]
+  groupEntry         GroupTeam?
+  matchesAsA         Match[]      @relation("MatchTeamA")
+  matchesAsB         Match[]      @relation("MatchTeamB")
+  matchesWon         Match[]      @relation("MatchWinner")
+
+  @@unique([divisionId, name])
+  @@index([divisionId, registrationStatus])
+  @@map("teams")
+}
+
+model Player {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  gender    Gender
+  /// Photo (duo). Optional.
+  photoUrl  String?  @map("photo_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  teams TeamPlayer[]
+
+  @@map("players")
+}
+
+model TeamPlayer {
+  teamId    String @map("team_id") @db.Uuid
+  playerId  String @map("player_id") @db.Uuid
+  /// Display order on the roster.
+  sortOrder Int    @default(0) @map("sort_order")
+
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, playerId])
+  @@map("team_players")
+}
+
+// ─── Competition ─────────────────────────────────────────────────────────────
+
+model Group {
+  id         String @id @default(uuid(7)) @db.Uuid
+  divisionId String @map("division_id") @db.Uuid
+  /// "A", "B", ...
+  name       String
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  division Division    @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  teams    GroupTeam[]
+  matches  Match[]
+
+  @@unique([divisionId, name])
+  @@map("groups")
+}
+
+model GroupTeam {
+  groupId String @map("group_id") @db.Uuid
+  /// A team belongs to at most one group.
+  teamId  String @unique @map("team_id") @db.Uuid
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, teamId])
+  @@map("group_teams")
+}
+
+model Match {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  divisionId       String      @map("division_id") @db.Uuid
+  stage            MatchStage
+  groupId          String?     @map("group_id") @db.Uuid
+  /// Group round (1..n) or knockout round size (8 = quarterfinal, 4 = semi, 2 = final).
+  round            Int
+  /// Order inside the round (bracket position for knockout).
+  position         Int         @default(0)
+  /// Null while a knockout slot is not defined yet.
+  teamAId          String?     @map("team_a_id") @db.Uuid
+  teamBId          String?     @map("team_b_id") @db.Uuid
+  /// Placeholder shown before the team is known (e.g. "1º Grupo A", "Vencedor QF1").
+  teamASourceLabel String?     @map("team_a_source_label")
+  teamBSourceLabel String?     @map("team_b_source_label")
+  courtId          String?     @map("court_id") @db.Uuid
+  scheduledAt      DateTime?   @map("scheduled_at")
+  status           MatchStatus @default(SCHEDULED)
+  /// Current score as [{ a, b }, ...]; rebuilt from rallies on every point.
+  sets             Json        @default("[]")
+  winnerId         String?     @map("winner_id") @db.Uuid
+  startedAt        DateTime?   @map("started_at")
+  finishedAt       DateTime?   @map("finished_at")
+  version          Int         @default(1)
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  division Division     @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  group    Group?       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  teamA    Team?        @relation("MatchTeamA", fields: [teamAId], references: [id], onDelete: Restrict)
+  teamB    Team?        @relation("MatchTeamB", fields: [teamBId], references: [id], onDelete: Restrict)
+  winner   Team?        @relation("MatchWinner", fields: [winnerId], references: [id], onDelete: Restrict)
+  court    Court?       @relation(fields: [courtId], references: [id], onDelete: SetNull)
+  rallies  MatchRally[]
+  audits   ScoreAudit[]
+
+  @@index([divisionId, stage, round])
+  @@index([courtId, scheduledAt])
+  @@index([status])
+  @@map("matches")
+}
+
+/// Ordered point log: source of truth for live score and undo.
+model MatchRally {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  matchId     String   @map("match_id") @db.Uuid
+  sequence    Int
+  side        Side
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  match     Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([matchId, sequence])
+  @@map("match_rallies")
+}
+
+/// Manual score changes (admin corrections, walkovers, reopenings).
+model ScoreAudit {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  matchId   String   @map("match_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  before    Json
+  after     Json
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([matchId])
+  @@map("score_audits")
+}
+
+// ─── Settings ────────────────────────────────────────────────────────────────
+
+/// Key/value app settings (e.g. featuredTournamentId, carouselSeconds).
 model SystemSetting {
   key       String   @id
   value     Json

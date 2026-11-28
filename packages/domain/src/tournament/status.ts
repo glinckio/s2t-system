@@ -1,4 +1,5 @@
-import type { TournamentStatus } from '@s2t/shared';
+import { ErrorCode, type TournamentStatus } from '@s2t/shared';
+import { DomainError } from '../errors/domain-error.js';
 
 const transitions: Record<TournamentStatus, readonly TournamentStatus[]> = {
   DRAFT: ['REGISTRATION_OPEN'],
@@ -8,10 +9,15 @@ const transitions: Record<TournamentStatus, readonly TournamentStatus[]> = {
   FINISHED: [],
 };
 
-/**
- * Structural transition check only. Business preconditions
- * (e.g. matches generated before IN_PROGRESS) are added in Stage 1.
- */
+/** Facts the API loads before changing a tournament status. */
+export interface TournamentTransitionContext {
+  divisionCount: number;
+  /** Divisions that already have matches generated. */
+  divisionsWithMatches: number;
+  /** Matches not FINISHED/WALKOVER across the tournament. */
+  openMatchCount: number;
+}
+
 export function canTransitionTournamentStatus(
   from: TournamentStatus,
   to: TournamentStatus,
@@ -21,4 +27,47 @@ export function canTransitionTournamentStatus(
 
 export function nextTournamentStatuses(from: TournamentStatus): readonly TournamentStatus[] {
   return transitions[from];
+}
+
+/** Throws a DomainError when the status change is not allowed right now. */
+export function assertTournamentTransition(
+  from: TournamentStatus,
+  to: TournamentStatus,
+  ctx: TournamentTransitionContext,
+): void {
+  if (!canTransitionTournamentStatus(from, to)) {
+    throw new DomainError(ErrorCode.TOURNAMENT_INVALID_TRANSITION, { from, to });
+  }
+
+  if (to === 'REGISTRATION_OPEN' && ctx.divisionCount === 0) {
+    throw new DomainError(ErrorCode.TOURNAMENT_NO_DIVISIONS);
+  }
+
+  // Going back would invalidate generated groups and matches.
+  const goingBack =
+    (from === 'REGISTRATION_CLOSED' && to === 'REGISTRATION_OPEN') ||
+    (from === 'REGISTRATION_OPEN' && to === 'DRAFT');
+  if (goingBack && ctx.divisionsWithMatches > 0) {
+    throw new DomainError(ErrorCode.TOURNAMENT_MATCHES_ALREADY_GENERATED);
+  }
+
+  if (to === 'IN_PROGRESS' && ctx.divisionsWithMatches < ctx.divisionCount) {
+    throw new DomainError(ErrorCode.TOURNAMENT_MATCHES_NOT_GENERATED, {
+      missing: ctx.divisionCount - ctx.divisionsWithMatches,
+    });
+  }
+
+  if (to === 'FINISHED' && ctx.openMatchCount > 0) {
+    throw new DomainError(ErrorCode.TOURNAMENT_MATCHES_PENDING, { open: ctx.openMatchCount });
+  }
+}
+
+/** Public registration form accepts entries only while registration is open. */
+export function acceptsRegistrations(status: TournamentStatus): boolean {
+  return status === 'REGISTRATION_OPEN';
+}
+
+/** Groups and matches can be (re)generated only after registration closes and before start. */
+export function canGenerateMatches(status: TournamentStatus): boolean {
+  return status === 'REGISTRATION_CLOSED';
 }

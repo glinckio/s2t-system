@@ -64,7 +64,7 @@ s2t-system/                     (pnpm workspaces + Turborepo)
   - `category`: `FEMININO | MASCULINO | MISTO`
 - **Court** — quadras do torneio (Quadra 1, 2, 3…).
 - **Team** — pertence a uma divisão; nome, brasão (opcional, usado no quarteto), seed, `registrationStatus`, origem (`PUBLIC_FORM | ADMIN`), contato do responsável.
-- **Player** — nome, foto (opcional, usada na dupla), gênero (p/ validar misto). N:N com Team via `TeamPlayer` (`role: STARTER | RESERVE`).
+- **Player** — nome, foto (opcional, usada na dupla), gênero (p/ validar misto). N:N com Team via `TeamPlayer` (sem papel titular/reserva: elenco é uma lista).
 
 ### Inscrição × participação
 
@@ -112,7 +112,7 @@ SCHEDULED ──► IN_PROGRESS ──► FINISHED
   - Empate entre 3+ times: aplicar critérios só entre os empatados (mini-tabela), reiniciando a sequência quando o grupo de empatados diminuir.
 - **Elenco:**
   - Dupla: exatamente 2 jogadores.
-  - Quarteto: 4 titulares + reservas até o **máximo definido pelo admin** por divisão.
+  - Quarteto: 4 jogadores + reservas até o **máximo definido pelo admin** por divisão (elenco de 4 a 4 + máx.).
   - **Misto:** dupla = 1H + 1M; quarteto = elenco precisa permitir 2H + 2M em quadra (≥ 2H e ≥ 2M).
   - Feminino/Masculino: todos do gênero da categoria.
 - **Imagens (todas opcionais):** foto de cada jogador na **dupla**; **brasão** do time no **quarteto**. Sem imagem → avatar com iniciais.
@@ -227,17 +227,17 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 ### Etapa 1 — Domínio e regras (semana 1–2)
 
 - [x] Fechar as decisões de regra de negócio (seção 7).
-- [ ] Schema Prisma completo (seção 2) + seed com torneio de exemplo.
-- [ ] `packages/domain`:
-  - [ ] Máquina de estados do torneio e do jogo.
-  - [ ] Motor de placar: aplicar ponto, desfazer, fim de set, fim de jogo, validação de placar final.
-  - [ ] Classificação com critérios de desempate.
-  - [ ] Geração de grupos e jogos (round-robin, mata-mata, cruzamento de grupos).
-  - [ ] Validação de agenda (conflitos de quadra/time).
-  - [ ] Validação de elenco por modalidade/categoria.
-- [ ] Testes unitários com casos de borda (empate triplo, WO, set 15 com deuce longo, grupo com nº ímpar).
+- [x] Schema Prisma completo (seção 2) + seed com torneio de exemplo (`pnpm --filter @s2t/api db:seed`).
+- [x] `packages/domain`:
+  - [x] Máquina de estados do torneio (com pré-condições) e do jogo.
+  - [x] Motor de placar: log de pontos (rallies) como fonte da verdade, desfazer, fim de set/jogo, set decisivo, validação de placar final, WO.
+  - [x] Classificação CBV: vitórias → razão de pontos → confronto direto (mini-tabela que reinicia a cada separação) → sorteio persistido (`Division.drawOrder`).
+  - [x] Grupos (distribuição serpentina por seed + sorteio), round-robin, mata-mata com byes e cruzamento evitando mesmo grupo na 1ª rodada.
+  - [x] Validação de agenda (conflitos de quadra/time).
+  - [x] Validação de elenco por modalidade/categoria.
+- [x] Testes unitários com casos de borda (empate triplo, ciclo perfeito, WO, deuce longo, set decisivo, grupo com nº ímpar).
 
-**Aceite:** cobertura ≥ 90% em `domain`; todos os critérios de desempate testados.
+**Aceite:** cobertura ≥ 90% em `domain`; todos os critérios de desempate testados. ✅ 92 testes, cobertura 99,7% (statements) / 97,9% (branches), limite de 90% aplicado no CI.
 
 ### Etapa 2 — API core (semana 2–3)
 

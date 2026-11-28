@@ -1,3 +1,4 @@
 {
-  "extends": "@s2t/config/tsconfig.library.json"
+  "extends": "@s2t/config/tsconfig.library.json",
+  "exclude": ["src/**/*.spec.ts", "src/test-utils.ts"]
 }
