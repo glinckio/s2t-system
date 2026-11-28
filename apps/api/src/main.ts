@@ -13,7 +13,7 @@ async function bootstrap() {
   }
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const env = app.get<Env>(ENV);
-  setupApp(app, env);
+  await setupApp(app, env);
   app.enableShutdownHooks();
   await app.listen(env.PORT);
 }

@@ -12,6 +12,7 @@ import {
 import { conflict, notFound, unprocessable } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -43,6 +44,7 @@ export class TeamsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly events: DomainEventsService,
   ) {}
 
   list(divisionId: string, status?: TeamRegistrationStatus) {
@@ -67,7 +69,7 @@ export class TeamsService {
 
     const confirmed = input.status === 'CONFIRMED';
     try {
-      return await this.prisma.team.create({
+      const team = await this.prisma.team.create({
         data: {
           divisionId,
           name: input.name,
@@ -85,6 +87,8 @@ export class TeamsService {
         },
         include: teamInclude,
       });
+      this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
+      return team;
     } catch (error) {
       if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
       throw error;
@@ -143,6 +147,7 @@ export class TeamsService {
       if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
       throw error;
     }
+    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
     return this.get(id);
   }
 
@@ -177,6 +182,7 @@ export class TeamsService {
       () => this.prisma.team.findUnique({ where: { id }, select: { version: true } }),
       'team',
     );
+    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
     return this.get(id);
   }
 
@@ -196,6 +202,7 @@ export class TeamsService {
         where: { id: { in: players.map((p) => p.playerId) }, teams: { none: {} } },
       });
     });
+    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
   }
 
   async loadDivision(divisionId: string) {

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { CreateDivisionRequest, UpdateDivisionRequest } from '@s2t/shared';
 import { conflict, notFound } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
+import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Divisions are editable until matches exist or the tournament starts. */
@@ -9,7 +10,10 @@ const EDITABLE_STATUSES = ['DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED'] 
 
 @Injectable()
 export class DivisionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: DomainEventsService,
+  ) {}
 
   list(tournamentId: string) {
     return this.prisma.division.findMany({
@@ -34,7 +38,9 @@ export class DivisionsService {
     if (!isEditable(tournament.status)) throw conflict('DIVISION_LOCKED');
 
     try {
-      return await this.prisma.division.create({ data: { tournamentId, ...input } });
+      const division = await this.prisma.division.create({ data: { tournamentId, ...input } });
+      this.events.publish({ type: 'tournament.updated', tournamentId });
+      return division;
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw conflict('DIVISION_ALREADY_EXISTS', {
@@ -64,6 +70,7 @@ export class DivisionsService {
       () => this.prisma.division.findUnique({ where: { id }, select: { version: true } }),
       'division',
     );
+    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
     return this.get(id);
   }
 
@@ -72,18 +79,21 @@ export class DivisionsService {
     if (division.hasMatches || !division.editable) throw conflict('DIVISION_LOCKED');
     if (division.teamCount > 0) throw conflict('DIVISION_HAS_TEAMS');
     await this.prisma.division.delete({ where: { id } });
+    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
   }
 
   private async loadForChange(id: string) {
     const division = await this.prisma.division.findUnique({
       where: { id },
       select: {
+        tournamentId: true,
         tournament: { select: { status: true } },
         _count: { select: { matches: true, teams: true } },
       },
     });
     if (!division) throw notFound('division');
     return {
+      tournamentId: division.tournamentId,
       editable: isEditable(division.tournament.status),
       hasMatches: division._count.matches > 0,
       teamCount: division._count.teams,

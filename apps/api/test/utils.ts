@@ -18,7 +18,7 @@ export interface TestContext {
 export async function createTestApp(): Promise<TestContext> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
-  setupApp(app, app.get<Env>(ENV));
+  await setupApp(app, app.get<Env>(ENV));
   await app.init();
   return {
     app,

@@ -3,9 +3,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { Env } from './config/env.js';
+import { LiveIoAdapter } from './realtime/live-io.adapter.js';
 
-/** Shared HTTP setup for main.ts and e2e tests, so tests exercise the real pipeline. */
-export function setupApp(app: INestApplication, env: Env): void {
+/** Shared HTTP + WebSocket setup for main.ts and e2e tests, so tests exercise the real pipeline. */
+export async function setupApp(app: INestApplication, env: Env): Promise<void> {
   const express = app as NestExpressApplication;
   if (env.TRUST_PROXY > 0) express.set('trust proxy', env.TRUST_PROXY);
   express.disable('x-powered-by');
@@ -15,4 +16,8 @@ export function setupApp(app: INestApplication, env: Env): void {
   app.setGlobalPrefix('api', { exclude: ['health'] });
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
+
+  const adapter = new LiveIoAdapter(app, env);
+  await adapter.connectRedis();
+  app.useWebSocketAdapter(adapter);
 }

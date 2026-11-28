@@ -7,6 +7,7 @@ import type {
 } from '@s2t/shared';
 import { conflict, notFound } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
+import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -17,6 +18,7 @@ export class TournamentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly events: DomainEventsService,
   ) {}
 
   list() {
@@ -61,6 +63,7 @@ export class TournamentsService {
       if (isUniqueViolation(error)) throw conflict('SLUG_TAKEN', { slug: data.slug });
       throw error;
     }
+    this.events.publish({ type: 'tournament.updated', tournamentId: id });
     return this.get(id);
   }
 
@@ -78,6 +81,7 @@ export class TournamentsService {
       this.prisma.systemSetting.deleteMany({ where: { key: FEATURED_KEY, value: { equals: id } } }),
       this.prisma.tournament.delete({ where: { id } }),
     ]);
+    this.events.publish({ type: 'tournament.updated', tournamentId: id });
   }
 
   async changeStatus(id: string, input: ChangeTournamentStatusRequest) {
@@ -101,6 +105,7 @@ export class TournamentsService {
       data: { status: input.status, version: { increment: 1 } },
     });
     await assertVersionedUpdate(count, () => this.findVersion(id), 'tournament');
+    this.events.publish({ type: 'tournament.updated', tournamentId: id });
     return this.get(id);
   }
 
@@ -112,6 +117,7 @@ export class TournamentsService {
   async setFeatured(tournamentId: string | null): Promise<{ tournamentId: string | null }> {
     if (tournamentId === null) {
       await this.prisma.systemSetting.deleteMany({ where: { key: FEATURED_KEY } });
+      this.events.publish({ type: 'featured.changed', tournamentId: null });
       return { tournamentId: null };
     }
     await this.findVersion(tournamentId).then((t) => {
@@ -122,6 +128,7 @@ export class TournamentsService {
       create: { key: FEATURED_KEY, value: tournamentId },
       update: { value: tournamentId },
     });
+    this.events.publish({ type: 'featured.changed', tournamentId });
     return { tournamentId };
   }
 

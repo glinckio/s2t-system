@@ -9,3 +9,4 @@ export * from './api/tournament.js';
 export * from './api/team.js';
 export * from './api/upload.js';
 export * from './api/competition.js';
+export * from './api/public.js';

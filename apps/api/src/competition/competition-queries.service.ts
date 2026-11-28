@@ -27,6 +27,8 @@ export const matchViewSelect = {
   version: true,
 } satisfies Prisma.MatchSelect;
 
+export type MatchView = Prisma.MatchGetPayload<{ select: typeof matchViewSelect }>;
+
 const matchOrder: Prisma.MatchOrderByWithRelationInput[] = [
   { scheduledAt: { sort: 'asc', nulls: 'last' } },
   { stage: 'asc' },

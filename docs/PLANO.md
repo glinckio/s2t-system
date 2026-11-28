@@ -270,13 +270,15 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 4 — Tempo real (semana 4)
 
-- [ ] Gateway Socket.IO, rooms, Redis adapter.
-- [ ] Emissão de eventos após commit da transação (nunca antes — evita evento de dado que deu rollback).
-- [ ] Versionamento + resync no cliente.
-- [ ] Hook `useLiveTournament` no web (snapshot + socket + reconexão).
-- [ ] Teste de carga (k6/artillery): ex. 500 clientes simultâneos, latência de placar < 500ms.
+- [x] Gateway Socket.IO público e só-leitura (namespace `/live`, rooms `home` e `tournament:{id}`, máx. 5 rooms por conexão). Adapter Redis opcional (`SOCKET_REDIS_ADAPTER=true`) — validado; >1 instância exige sticky session ou cliente só-websocket.
+- [x] Eventos publicados só após o commit; partida e classificação vão com **estado completo** (não delta), processados em série por partida/divisão; mudanças em lote (sorteio, agenda, times, status) viram 1 `tournament.invalidated` com debounce de 250 ms.
+- [x] Versionamento + resync no cliente: evento com `version` antigo é ignorado; ao (re)conectar refaz o snapshot; refetch de segurança a cada 60 s.
+- [x] Hook `useLiveFeatured` no web (TanStack Query + socket.io-client) + proxy `/api` no Next (cookies first-party). Home provisória mostrando jogos ao vivo (layout definitivo na Etapa 7).
+- [x] Teste de carga (`apps/api/scripts/load-test-live.mjs`): 500 clientes → 10.000/10.000 entregas, p95 74 ms; 1.500 clientes → 22.500/22.500, p95 116 ms.
 
-**Aceite:** derrubar a API e subir de novo → clientes reconectam e ficam corretos sozinhos.
+**Aceite:** derrubar a API e subir de novo → clientes reconectam e ficam corretos sozinhos. ✅ Validado no navegador: com a API fora a tela mostra "Reconectando…" e mantém o último placar; ao voltar reconecta sozinha, corrige o placar alterado durante a queda e continua recebendo pontos.
+
+> Pendente p/ multi-instância: storage do rate limit no Redis (`@nest-lab/throttler-storage-redis` ainda não suporta Nest 12).
 
 ### Etapa 5 — Painel admin (semana 5–6)
 

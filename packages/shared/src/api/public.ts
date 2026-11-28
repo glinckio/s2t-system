@@ -1,0 +1,53 @@
+import type { Category, Modality, TournamentStatus } from '../enums.js';
+import type { DivisionRules } from '../rules.js';
+import type { LiveGroup, LiveMatch } from '../socket-events.js';
+
+/** Shapes returned by the public endpoints (JSON: dates as ISO strings). */
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+}
+
+export interface PublicTeam {
+  id: string;
+  name: string;
+  crestUrl: string | null;
+  players: { player: PublicPlayer }[];
+}
+
+export interface PublicCourt {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface PublicDivision {
+  id: string;
+  modality: Modality;
+  category: Category;
+  rules: DivisionRules;
+  sortOrder: number;
+  teams: PublicTeam[];
+  groups: LiveGroup[];
+  matches: LiveMatch[];
+}
+
+export interface PublicTournament {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: TournamentStatus;
+  bannerUrl: string | null;
+  version: number;
+  courts: PublicCourt[];
+  divisions: PublicDivision[];
+}
+
+export interface FeaturedResponse {
+  tournament: PublicTournament | null;
+}

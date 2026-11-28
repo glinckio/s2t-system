@@ -1,21 +1,121 @@
+import { z } from 'zod';
+import type { MatchStage, MatchStatus } from './enums.js';
+
 /**
  * Socket.IO contract shared by API (emitter) and web (listener).
  * Writes always go through REST; sockets only broadcast state changes.
- * Payloads are typed in Stage 4 (realtime).
+ *
+ * Consistency model: clients load a REST snapshot, then apply events.
+ * Match and standings events carry the FULL current state (not deltas), so a missed
+ * event is healed by the next one; matches carry `version` so stale events are ignored.
+ * After a reconnect the client refetches the snapshot.
  */
+export const SOCKET_NAMESPACE = '/live';
+
 export const SocketRoom = {
   home: () => 'home',
   tournament: (tournamentId: string) => `tournament:${tournamentId}`,
-  match: (matchId: string) => `match:${matchId}`,
 } as const;
 
+/** Client → server. */
+export const ClientEvent = {
+  subscribe: 'subscribe',
+  unsubscribe: 'unsubscribe',
+} as const;
+
+export const SubscribeRequest = z.union([
+  z.object({ home: z.literal(true) }),
+  z.object({ tournamentId: z.uuid() }),
+]);
+export type SubscribeRequest = z.infer<typeof SubscribeRequest>;
+
+export type SubscribeAck = { ok: true } | { ok: false; error: string };
+
+/** Server → client. */
 export const SocketEvent = {
   featuredChanged: 'featured.changed',
-  tournamentUpdated: 'tournament.updated',
-  teamRegistered: 'team.registered',
-  teamRemoved: 'team.removed',
+  tournamentInvalidated: 'tournament.invalidated',
   matchUpdated: 'match.updated',
   standingsUpdated: 'standings.updated',
-  scheduleUpdated: 'schedule.updated',
 } as const;
 export type SocketEvent = (typeof SocketEvent)[keyof typeof SocketEvent];
+
+export interface LiveSetScore {
+  a: number;
+  b: number;
+}
+
+/** Match as shown to every client (no private data). */
+export interface LiveMatch {
+  id: string;
+  divisionId: string;
+  stage: MatchStage;
+  groupId: string | null;
+  round: number;
+  position: number;
+  teamAId: string | null;
+  teamBId: string | null;
+  teamASourceLabel: string | null;
+  teamBSourceLabel: string | null;
+  courtId: string | null;
+  scheduledAt: string | null;
+  status: MatchStatus;
+  sets: LiveSetScore[];
+  winnerId: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  version: number;
+}
+
+export interface LiveStandingRow {
+  teamId: string;
+  rank: number;
+  played: number;
+  wins: number;
+  losses: number;
+  setsWon: number;
+  setsLost: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  tiedByDraw: boolean;
+}
+
+export interface LiveGroup {
+  groupId: string;
+  name: string;
+  sortOrder: number;
+  teamIds: string[];
+  rows: LiveStandingRow[];
+}
+
+export interface FeaturedChangedPayload {
+  tournamentId: string | null;
+}
+
+export interface TournamentInvalidatedPayload {
+  tournamentId: string;
+}
+
+export interface MatchUpdatedPayload {
+  tournamentId: string;
+  divisionId: string;
+  match: LiveMatch;
+}
+
+export interface StandingsUpdatedPayload {
+  tournamentId: string;
+  divisionId: string;
+  groups: LiveGroup[];
+}
+
+export interface ServerToClientEvents {
+  'featured.changed': (payload: FeaturedChangedPayload) => void;
+  'tournament.invalidated': (payload: TournamentInvalidatedPayload) => void;
+  'match.updated': (payload: MatchUpdatedPayload) => void;
+  'standings.updated': (payload: StandingsUpdatedPayload) => void;
+}
+
+export interface ClientToServerEvents {
+  subscribe: (request: SubscribeRequest, ack: (result: SubscribeAck) => void) => void;
+  unsubscribe: (request: SubscribeRequest, ack: (result: SubscribeAck) => void) => void;
+}

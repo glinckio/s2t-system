@@ -26,6 +26,7 @@ pnpm dev
 - API: http://localhost:3333 (health em `/health`, rotas REST em `/api`)
 - MinIO console: http://localhost:9021
 - Admin local (seed): credenciais em `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` do `apps/api/.env`
+- Teste de carga do tempo real: `node apps/api/scripts/load-test-live.mjs --clients 500 --points 20 --match <id>` (dentro de `apps/api`, com `.env` carregado)
 - Testes e2e: `pnpm exec turbo run test:e2e` (usa o banco `s2t_test`, criado automaticamente)
 
 ## Scripts

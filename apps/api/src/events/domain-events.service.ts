@@ -4,6 +4,7 @@ import { Subject, type Observable } from 'rxjs';
 /** State changes broadcast to realtime clients (wired to Socket.IO in stage 4). */
 export type DomainEvent =
   | { type: 'tournament.updated'; tournamentId: string }
+  | { type: 'featured.changed'; tournamentId: string | null }
   | { type: 'match.updated'; tournamentId: string; divisionId: string; matchId: string }
   | { type: 'standings.updated'; tournamentId: string; divisionId: string }
   | { type: 'schedule.updated'; tournamentId: string }

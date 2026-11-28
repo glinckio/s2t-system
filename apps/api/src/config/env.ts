@@ -8,7 +8,9 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   DATABASE_URL: z.url(),
-  REDIS_URL: z.url(),
+  REDIS_URL: z.url().optional(),
+  /** Share socket broadcasts across API instances through Redis (needs REDIS_URL). */
+  SOCKET_REDIS_ADAPTER: booleanString.default(false),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
   /** Number of reverse proxies in front of the API (for real client IP in rate limiting). */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -47,6 +49,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
+  }
+  if (parsed.data.SOCKET_REDIS_ADAPTER && !parsed.data.REDIS_URL) {
+    throw new Error('REDIS_URL is required when SOCKET_REDIS_ADAPTER=true');
   }
   if (parsed.data.NODE_ENV === 'production') {
     if (!parsed.data.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production');

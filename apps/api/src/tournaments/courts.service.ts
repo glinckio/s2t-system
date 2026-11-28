@@ -2,11 +2,15 @@ import { Injectable } from '@nestjs/common';
 import type { CourtRequest } from '@s2t/shared';
 import { conflict, notFound } from '../common/app-exception.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
+import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class CourtsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: DomainEventsService,
+  ) {}
 
   list(tournamentId: string) {
     return this.prisma.court.findMany({ where: { tournamentId }, orderBy: { sortOrder: 'asc' } });
@@ -16,21 +20,26 @@ export class CourtsService {
     const exists = await this.prisma.tournament.count({ where: { id: tournamentId } });
     if (!exists) throw notFound('tournament');
     await this.assertScorekeeper(input.scorekeeperId);
-    return this.withUniqueName(input.name, () =>
+    const court = await this.withUniqueName(input.name, () =>
       this.prisma.court.create({ data: { tournamentId, ...input } }),
     );
+    this.events.publish({ type: 'tournament.updated', tournamentId });
+    return court;
   }
 
   async update(id: string, input: CourtRequest) {
     await this.assertScorekeeper(input.scorekeeperId);
-    return this.withUniqueName(input.name, () =>
+    const court = await this.withUniqueName(input.name, () =>
       this.prisma.court.update({ where: { id }, data: input }),
     );
+    this.events.publish({ type: 'tournament.updated', tournamentId: court.tournamentId });
+    return court;
   }
 
   async remove(id: string): Promise<void> {
     // Matches keep existing with court = null (onDelete: SetNull) and show up as unassigned.
-    await this.prisma.court.delete({ where: { id } });
+    const court = await this.prisma.court.delete({ where: { id } });
+    this.events.publish({ type: 'tournament.updated', tournamentId: court.tournamentId });
   }
 
   private async assertScorekeeper(userId: string | null | undefined): Promise<void> {
