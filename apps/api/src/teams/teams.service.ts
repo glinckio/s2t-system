@@ -1,0 +1,240 @@
+import { Injectable } from '@nestjs/common';
+import { validateRoster } from '@s2t/domain';
+import {
+  DivisionRules,
+  type ChangeTeamStatusRequest,
+  type ContactInput,
+  type PlayerInput,
+  type RegistrationSource,
+  type TeamRegistrationStatus,
+  type UpdateTeamRequest,
+} from '@s2t/shared';
+import { conflict, notFound, unprocessable } from '../common/app-exception.js';
+import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
+
+export interface NewTeam {
+  name: string;
+  crestUrl?: string | null | undefined;
+  seed?: number | null | undefined;
+  contact: ContactInput;
+  players: PlayerInput[];
+  status: TeamRegistrationStatus;
+  source: RegistrationSource;
+  consentAt?: Date | null;
+  confirmedById?: string | null;
+}
+
+/** Allowed registration status changes (admin). */
+const STATUS_TRANSITIONS: Record<TeamRegistrationStatus, readonly TeamRegistrationStatus[]> = {
+  PENDING_PAYMENT: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PENDING_PAYMENT', 'CANCELLED'],
+  CANCELLED: ['PENDING_PAYMENT'],
+};
+
+const teamInclude = {
+  players: { orderBy: { sortOrder: 'asc' }, include: { player: true } },
+} satisfies Prisma.TeamInclude;
+
+@Injectable()
+export class TeamsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  list(divisionId: string, status?: TeamRegistrationStatus) {
+    return this.prisma.team.findMany({
+      where: { divisionId, ...(status ? { registrationStatus: status } : {}) },
+      orderBy: [{ seed: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
+      include: teamInclude,
+    });
+  }
+
+  async get(id: string) {
+    const team = await this.prisma.team.findUnique({ where: { id }, include: teamInclude });
+    if (!team) throw notFound('team');
+    return team;
+  }
+
+  async create(divisionId: string, input: NewTeam) {
+    const division = await this.loadDivision(divisionId);
+    if (division.hasMatches) throw conflict('DIVISION_LOCKED');
+    this.validatePlayers(division, input.players);
+    this.storage.assertOwnedUrl(input.crestUrl);
+
+    const confirmed = input.status === 'CONFIRMED';
+    try {
+      return await this.prisma.team.create({
+        data: {
+          divisionId,
+          name: input.name,
+          crestUrl: input.crestUrl ?? null,
+          seed: input.seed ?? null,
+          registrationStatus: input.status,
+          source: input.source,
+          contactName: input.contact.name,
+          contactPhone: input.contact.phone,
+          contactEmail: input.contact.email ?? null,
+          consentAt: input.consentAt ?? null,
+          paymentConfirmedAt: confirmed ? new Date() : null,
+          paymentConfirmedById: confirmed ? (input.confirmedById ?? null) : null,
+          players: { create: toPlayerCreates(input.players) },
+        },
+        include: teamInclude,
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
+      throw error;
+    }
+  }
+
+  async update(id: string, input: UpdateTeamRequest) {
+    const team = await this.prisma.team.findUnique({ where: { id }, select: { divisionId: true } });
+    if (!team) throw notFound('team');
+    const division = await this.loadDivision(team.divisionId);
+    if (input.players) {
+      this.validatePlayers(division, input.players);
+      // Roster changes after the draw are fine (names/photos), composition rules still apply.
+    }
+    this.storage.assertOwnedUrl(input.crestUrl);
+    if (input.seed !== undefined && division.hasMatches) throw conflict('DIVISION_LOCKED');
+
+    const { version, players, contact, ...fields } = input;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.team.updateMany({
+          where: { id, version },
+          data: {
+            ...fields,
+            ...(contact
+              ? {
+                  contactName: contact.name,
+                  contactPhone: contact.phone,
+                  contactEmail: contact.email ?? null,
+                }
+              : {}),
+            version: { increment: 1 },
+          },
+        });
+        await assertVersionedUpdate(
+          count,
+          () => tx.team.findUnique({ where: { id }, select: { version: true } }),
+          'team',
+        );
+        if (players) {
+          const old = await tx.teamPlayer.findMany({
+            where: { teamId: id },
+            select: { playerId: true },
+          });
+          await tx.teamPlayer.deleteMany({ where: { teamId: id } });
+          await tx.player.deleteMany({
+            where: { id: { in: old.map((p) => p.playerId) }, teams: { none: {} } },
+          });
+          await tx.team.update({
+            where: { id },
+            data: { players: { create: toPlayerCreates(players) } },
+          });
+        }
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
+      throw error;
+    }
+    return this.get(id);
+  }
+
+  async changeStatus(id: string, input: ChangeTeamStatusRequest, adminId: string) {
+    const team = await this.prisma.team.findUnique({
+      where: { id },
+      select: { registrationStatus: true, divisionId: true },
+    });
+    if (!team) throw notFound('team');
+    const division = await this.loadDivision(team.divisionId);
+    // Groups are built from confirmed teams; changing who plays after that breaks the draw.
+    if (division.hasMatches) throw conflict('DIVISION_LOCKED');
+    if (!STATUS_TRANSITIONS[team.registrationStatus].includes(input.status)) {
+      throw conflict('TEAM_INVALID_STATUS_CHANGE', {
+        from: team.registrationStatus,
+        to: input.status,
+      });
+    }
+
+    const confirmed = input.status === 'CONFIRMED';
+    const { count } = await this.prisma.team.updateMany({
+      where: { id, version: input.version, registrationStatus: team.registrationStatus },
+      data: {
+        registrationStatus: input.status,
+        paymentConfirmedAt: confirmed ? new Date() : null,
+        paymentConfirmedById: confirmed ? adminId : null,
+        version: { increment: 1 },
+      },
+    });
+    await assertVersionedUpdate(
+      count,
+      () => this.prisma.team.findUnique({ where: { id }, select: { version: true } }),
+      'team',
+    );
+    return this.get(id);
+  }
+
+  async remove(id: string): Promise<void> {
+    const team = await this.prisma.team.findUnique({ where: { id }, select: { divisionId: true } });
+    if (!team) throw notFound('team');
+    const division = await this.loadDivision(team.divisionId);
+    if (division.hasMatches) throw conflict('DIVISION_LOCKED');
+
+    await this.prisma.$transaction(async (tx) => {
+      const players = await tx.teamPlayer.findMany({
+        where: { teamId: id },
+        select: { playerId: true },
+      });
+      await tx.team.delete({ where: { id } });
+      await tx.player.deleteMany({
+        where: { id: { in: players.map((p) => p.playerId) }, teams: { none: {} } },
+      });
+    });
+  }
+
+  async loadDivision(divisionId: string) {
+    const division = await this.prisma.division.findUnique({
+      where: { id: divisionId },
+      select: {
+        id: true,
+        tournamentId: true,
+        modality: true,
+        category: true,
+        rules: true,
+        _count: { select: { matches: true } },
+      },
+    });
+    if (!division) throw notFound('division');
+    const rules = DivisionRules.parse(division.rules);
+    return { ...division, rules, hasMatches: division._count.matches > 0 };
+  }
+
+  private validatePlayers(
+    division: Awaited<ReturnType<TeamsService['loadDivision']>>,
+    players: PlayerInput[],
+  ): void {
+    const errors = validateRoster(
+      {
+        modality: division.modality,
+        category: division.category,
+        maxReserves: division.rules.maxReserves,
+      },
+      players,
+    );
+    if (errors.length > 0) throw unprocessable(errors[0]!, { errors });
+    for (const player of players) this.storage.assertOwnedUrl(player.photoUrl);
+  }
+}
+
+function toPlayerCreates(players: PlayerInput[]) {
+  return players.map((p, sortOrder) => ({
+    sortOrder,
+    player: { create: { name: p.name, gender: p.gender, photoUrl: p.photoUrl ?? null } },
+  }));
+}

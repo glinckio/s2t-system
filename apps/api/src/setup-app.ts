@@ -1,0 +1,18 @@
+import { type INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import type { Env } from './config/env.js';
+
+/** Shared HTTP setup for main.ts and e2e tests, so tests exercise the real pipeline. */
+export function setupApp(app: INestApplication, env: Env): void {
+  const express = app as NestExpressApplication;
+  if (env.TRUST_PROXY > 0) express.set('trust proxy', env.TRUST_PROXY);
+  express.disable('x-powered-by');
+
+  app.use(helmet());
+  app.use(cookieParser());
+  app.setGlobalPrefix('api', { exclude: ['health'] });
+  app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
+}

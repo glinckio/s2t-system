@@ -3,3 +3,8 @@ export * from './errors.js';
 export * from './health.js';
 export * from './rules.js';
 export * from './socket-events.js';
+export * from './api/common.js';
+export * from './api/auth.js';
+export * from './api/tournament.js';
+export * from './api/team.js';
+export * from './api/upload.js';

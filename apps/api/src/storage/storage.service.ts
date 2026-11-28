@@ -1,0 +1,104 @@
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  CreateBucketCommand,
+  HeadBucketCommand,
+  PutBucketPolicyCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
+import {
+  MAX_UPLOAD_BYTES,
+  type PresignUploadRequest,
+  type PresignUploadResponse,
+} from '@s2t/shared';
+import { unprocessable } from '../common/app-exception.js';
+import { ENV, type Env } from '../config/env.js';
+
+const EXTENSIONS: Record<PresignUploadRequest['contentType'], string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+/** Presigned POST lifetime: enough for a slow mobile upload. */
+const PRESIGN_EXPIRES_SECONDS = 5 * 60;
+
+@Injectable()
+export class StorageService implements OnModuleInit {
+  private readonly logger = new Logger(StorageService.name);
+  private readonly client: S3Client;
+
+  constructor(@Inject(ENV) private readonly env: Env) {
+    this.client = new S3Client({
+      region: env.S3_REGION,
+      endpoint: env.S3_ENDPOINT,
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
+      credentials: {
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      },
+    });
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (this.env.S3_CREATE_BUCKET) await this.ensureDevBucket();
+  }
+
+  /**
+   * Browser uploads directly to the bucket. The policy enforces content type and
+   * size (1 byte .. 5 MB), so the API never streams files.
+   */
+  async presign(input: PresignUploadRequest): Promise<PresignUploadResponse> {
+    const now = new Date();
+    const key = `${input.kind}/${now.getUTCFullYear()}/${randomUUID()}.${EXTENSIONS[input.contentType]}`;
+    const { url, fields } = await createPresignedPost(this.client, {
+      Bucket: this.env.S3_BUCKET,
+      Key: key,
+      Conditions: [
+        ['content-length-range', 1, MAX_UPLOAD_BYTES],
+        ['eq', '$Content-Type', input.contentType],
+      ],
+      Fields: { 'Content-Type': input.contentType },
+      Expires: PRESIGN_EXPIRES_SECONDS,
+    });
+    return {
+      url,
+      fields,
+      publicUrl: `${this.env.S3_PUBLIC_URL}/${key}`,
+      maxBytes: MAX_UPLOAD_BYTES,
+    };
+  }
+
+  /** Only images stored in our bucket may be referenced (prevents hotlinking arbitrary URLs). */
+  assertOwnedUrl(url: string | null | undefined): void {
+    if (url == null) return;
+    const prefix = `${this.env.S3_PUBLIC_URL}/`;
+    const path = url.startsWith(prefix) ? url.slice(prefix.length) : null;
+    if (!path || path.includes('..') || !/^[a-z-]+\/\d{4}\/[\w-]+\.(jpg|png|webp)$/.test(path)) {
+      throw unprocessable('IMAGE_URL_NOT_ALLOWED', { url });
+    }
+  }
+
+  private async ensureDevBucket(): Promise<void> {
+    const Bucket = this.env.S3_BUCKET;
+    try {
+      await this.client.send(new HeadBucketCommand({ Bucket }));
+    } catch {
+      await this.client.send(new CreateBucketCommand({ Bucket }));
+      this.logger.log(`Created bucket ${Bucket}`);
+    }
+    const policy = {
+      Version: '2012-10-17',
+      Statement: [
+        {
+          Effect: 'Allow',
+          Principal: { AWS: ['*'] },
+          Action: ['s3:GetObject'],
+          Resource: [`arn:aws:s3:::${Bucket}/*`],
+        },
+      ],
+    };
+    await this.client.send(new PutBucketPolicyCommand({ Bucket, Policy: JSON.stringify(policy) }));
+  }
+}

@@ -1,0 +1,110 @@
+import { Injectable } from '@nestjs/common';
+import { acceptsRegistrations } from '@s2t/domain';
+import type { PublicRegistrationRequest } from '@s2t/shared';
+import { conflict, notFound } from '../common/app-exception.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CaptchaService } from '../teams/captcha.service.js';
+import { TeamsService } from '../teams/teams.service.js';
+import { TournamentsService } from '../tournaments/tournaments.service.js';
+
+/**
+ * Public view of a tournament. Never exposes contact data or pending registrations:
+ * only CONFIRMED teams are listed (business rule: paid teams are the ones that play).
+ */
+const publicTournamentSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  description: true,
+  location: true,
+  startsAt: true,
+  endsAt: true,
+  status: true,
+  bannerUrl: true,
+  version: true,
+  courts: { orderBy: { sortOrder: 'asc' }, select: { id: true, name: true, sortOrder: true } },
+  divisions: {
+    orderBy: { sortOrder: 'asc' },
+    select: {
+      id: true,
+      modality: true,
+      category: true,
+      rules: true,
+      sortOrder: true,
+      teams: {
+        where: { registrationStatus: 'CONFIRMED' },
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          crestUrl: true,
+          players: {
+            orderBy: { sortOrder: 'asc' },
+            select: { player: { select: { id: true, name: true, photoUrl: true } } },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.TournamentSelect;
+
+@Injectable()
+export class PublicService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tournaments: TournamentsService,
+    private readonly teams: TeamsService,
+    private readonly captcha: CaptchaService,
+  ) {}
+
+  /** Snapshot for the home page (tournament chosen by the admin), or null. */
+  async featured() {
+    const id = await this.tournaments.getFeaturedId();
+    if (!id) return { tournament: null };
+    const tournament = await this.prisma.tournament.findFirst({
+      where: { id, status: { not: 'DRAFT' } },
+      select: publicTournamentSelect,
+    });
+    return { tournament };
+  }
+
+  async bySlug(slug: string) {
+    const tournament = await this.prisma.tournament.findFirst({
+      where: { slug, status: { not: 'DRAFT' } },
+      select: publicTournamentSelect,
+    });
+    if (!tournament) throw notFound('tournament');
+    return tournament;
+  }
+
+  async register(slug: string, input: PublicRegistrationRequest, remoteIp: string | undefined) {
+    await this.captcha.verify(input.captchaToken, remoteIp);
+
+    const tournament = await this.prisma.tournament.findUnique({
+      where: { slug },
+      select: { id: true, status: true, registrationInstructions: true },
+    });
+    if (!tournament) throw notFound('tournament');
+    if (!acceptsRegistrations(tournament.status)) throw conflict('REGISTRATION_CLOSED');
+
+    const division = await this.teams.loadDivision(input.divisionId);
+    if (division.tournamentId !== tournament.id) throw notFound('division');
+
+    const team = await this.teams.create(input.divisionId, {
+      name: input.teamName,
+      crestUrl: input.crestUrl,
+      contact: input.contact,
+      players: input.players,
+      status: 'PENDING_PAYMENT',
+      source: 'PUBLIC_FORM',
+      consentAt: new Date(),
+    });
+
+    return {
+      teamId: team.id,
+      status: team.registrationStatus,
+      registrationInstructions: tournament.registrationInstructions,
+    };
+  }
+}

@@ -12,7 +12,22 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: s2t
+          POSTGRES_PASSWORD: s2t
+          POSTGRES_DB: s2t
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U s2t -d s2t"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
+      # e2e tests derive <db>_test from this URL and create it automatically.
       DATABASE_URL: postgresql://s2t:s2t@localhost:5432/s2t?schema=public
       REDIS_URL: redis://localhost:6379
     steps:
@@ -27,4 +42,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm exec turbo run test:e2e
       - run: pnpm build

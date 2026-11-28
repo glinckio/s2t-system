@@ -87,8 +87,25 @@ model User {
   rallies        MatchRally[]
   scoreAudits    ScoreAudit[]
   assignedCourts Court[]       @relation("CourtScorekeeper")
+  refreshTokens  RefreshToken[]
 
   @@map("users")
+}
+
+/// Opaque refresh tokens (stored as SHA-256). Rotated on every use; a reused
+/// revoked token revokes the whole family (all sessions of the user).
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
 }
 
 // ─── Tournament structure ────────────────────────────────────────────────────

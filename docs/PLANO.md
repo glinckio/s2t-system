@@ -241,16 +241,19 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 2 — API core (semana 2–3)
 
-- [ ] Auth: login, JWT access/refresh, guards por papel (`ADMIN`, `SCOREKEEPER`), seed de admin.
-- [ ] Módulos REST: tournaments, divisions, courts, teams, players, settings (featured).
-- [ ] Inscrição pública: endpoint sem auth (rate limit + Turnstile), status `PENDING_PAYMENT`; admin confirma pagamento / cancela.
-- [ ] Upload de foto (presigned URL S3), redimensionamento/thumbnail.
-- [ ] DTOs validados com schemas Zod de `shared`.
-- [ ] Tratamento de erro padronizado, rate limit, CORS, Helmet.
-- [ ] OpenAPI/Swagger.
-- [ ] Testes de integração com Postgres de teste.
+- [x] Auth: login, JWT access (15 min) + refresh opaco rotativo (7 dias, hash no banco, reuso revoga todas as sessões), cookies httpOnly `SameSite=Strict`, guards por papel (`ADMIN`, `SCOREKEEPER`), seed de admin.
+- [x] Módulos REST: tournaments, divisions, courts, teams (com jogadores), settings (featured) + leitura pública (`/api/public/featured`, `/api/public/tournaments/:slug`) sem dados de contato e só com times confirmados.
+- [x] Inscrição pública: endpoint sem auth (rate limit 5/min + Turnstile + honeypot + consentimento LGPD), status `PENDING_PAYMENT`; admin confirma pagamento / cancela.
+- [x] Upload de foto: POST pré-assinado direto no S3/MinIO (jpg/png/webp, até 5 MB, validado pelo próprio S3); API só aceita URLs do próprio bucket.
+- [ ] Redimensionamento/thumbnail — **movido p/ Etapa 5/7** (crop/resize no navegador antes do upload).
+- [x] DTOs validados com schemas Zod de `shared` (`StandardSchemaValidationPipe`).
+- [x] Erro padronizado `{ statusCode, code, message, details }`, rate limit, CORS, Helmet, concorrência otimista (`version` → 409 `VERSION_CONFLICT`).
+- [ ] OpenAPI/Swagger — **adiado**: Nest 12 ainda não documenta geração a partir de Zod; reavaliar depois (contratos já tipados em `packages/shared`).
+- [x] Testes de integração com Postgres de teste (`s2t_test` criado/migrado automaticamente; CI com serviço Postgres).
 
-**Aceite:** dá p/ criar torneio completo (divisões, quadras, times com fotos) via API.
+**Aceite:** dá p/ criar torneio completo (divisões, quadras, times com fotos) via API. ✅ 30 testes e2e + fluxo real de upload no MinIO validado.
+
+> Pendências técnicas p/ etapas seguintes: rate limit e sockets com storage em Redis quando houver mais de 1 instância da API (Etapa 4); web deve fazer proxy de `/api` p/ a API (cookies first-party) (Etapa 5).
 
 ### Etapa 3 — Competição na API (semana 3–4)
 

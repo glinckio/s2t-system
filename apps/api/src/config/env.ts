@@ -1,20 +1,58 @@
 import { z } from 'zod';
 
+const booleanString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
+  /** Number of reverse proxies in front of the API (for real client IP in rate limiting). */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_ACCESS_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15 * 60),
+  REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  COOKIE_SECURE: booleanString.default(false),
+
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().min(3),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  /** Base URL used to build public image URLs (CDN or bucket URL, no trailing slash). */
+  S3_PUBLIC_URL: z.url().transform((v) => v.replace(/\/+$/, '')),
+  S3_FORCE_PATH_STYLE: booleanString.default(false),
+  /** Dev only: create the bucket with public-read policy on boot. */
+  S3_CREATE_BUCKET: booleanString.default(false),
+
+  /** Cloudflare Turnstile secret. When empty, captcha is skipped (dev/test). */
+  TURNSTILE_SECRET_KEY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+/** Injection token for the validated environment. */
+export const ENV = Symbol('ENV');
 
 /** Fails fast on boot with a readable list of invalid variables. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
+  }
+  if (parsed.data.NODE_ENV === 'production') {
+    if (!parsed.data.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production');
+    if (!parsed.data.TURNSTILE_SECRET_KEY) {
+      throw new Error('TURNSTILE_SECRET_KEY is required in production');
+    }
   }
   return parsed.data;
 }

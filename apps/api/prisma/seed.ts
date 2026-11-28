@@ -6,6 +6,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { validateRoster } from '@s2t/domain';
 import { DivisionRules, type Category, type Gender, type Modality } from '@s2t/shared';
+import { hashPassword } from '../src/auth/password.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 try {
@@ -152,7 +153,24 @@ const divisions: DivisionSeed[] = [
   },
 ];
 
+async function seedAdmin() {
+  const email = process.env['SEED_ADMIN_EMAIL']?.trim().toLowerCase();
+  const password = process.env['SEED_ADMIN_PASSWORD'];
+  if (!email || !password) {
+    console.log('SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD not set: skipping admin user');
+    return;
+  }
+  const passwordHash = await hashPassword(password);
+  await prisma.user.upsert({
+    where: { email },
+    create: { email, name: 'Admin', passwordHash, role: 'ADMIN' },
+    update: { passwordHash, role: 'ADMIN', active: true },
+  });
+  console.log(`Admin user ready: ${email}`);
+}
+
 async function main() {
+  await seedAdmin();
   await prisma.tournament.deleteMany({ where: { slug: SLUG } });
   await prisma.player.deleteMany({ where: { teams: { none: {} } } });
 

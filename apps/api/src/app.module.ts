@@ -1,9 +1,42 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module.js';
+import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
+import { ConfigModule } from './config/config.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PublicController } from './public/public.controller.js';
+import { PublicService } from './public/public.service.js';
+import { StorageModule } from './storage/storage.module.js';
+import { CaptchaService } from './teams/captcha.service.js';
+import { TeamsController } from './teams/teams.controller.js';
+import { TeamsService } from './teams/teams.service.js';
+import { CourtsService } from './tournaments/courts.service.js';
+import { DivisionsService } from './tournaments/divisions.service.js';
+import { TournamentsController } from './tournaments/tournaments.controller.js';
+import { TournamentsService } from './tournaments/tournaments.service.js';
 
 @Module({
-  imports: [PrismaModule],
-  controllers: [HealthController],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    StorageModule,
+    // Default limit for every route; sensitive routes override with @Throttle.
+    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }] }),
+    AuthModule,
+  ],
+  controllers: [HealthController, TournamentsController, TeamsController, PublicController],
+  providers: [
+    TournamentsService,
+    DivisionsService,
+    CourtsService,
+    TeamsService,
+    CaptchaService,
+    PublicService,
+    // AuthGuard is registered globally by AuthModule.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
 })
 export class AppModule {}

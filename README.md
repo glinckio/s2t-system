@@ -18,12 +18,15 @@ docker compose up -d
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 pnpm --filter @s2t/api db:migrate
+pnpm --filter @s2t/api db:seed   # torneio de exemplo + admin local
 pnpm dev
 ```
 
 - Web: http://localhost:3000
 - API: http://localhost:3333 (health em `/health`, rotas REST em `/api`)
 - MinIO console: http://localhost:9021
+- Admin local (seed): credenciais em `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` do `apps/api/.env`
+- Testes e2e: `pnpm exec turbo run test:e2e` (usa o banco `s2t_test`, criado automaticamente)
 
 ## Scripts
 
