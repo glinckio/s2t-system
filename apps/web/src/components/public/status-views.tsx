@@ -1,7 +1,8 @@
 import type { PublicDivision, PublicTournament } from '@s2t/shared';
 import { TrophyIcon } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { cn } from 'cn';
+import { buttonVariants } from '@/components/ui/button';
 import { divisionLabel } from '@/lib/format';
 import { podiumFor } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
@@ -34,14 +35,16 @@ export function RegistrationOpenView({ tournament }: { tournament: PublicTournam
             </p>
           )}
         </div>
-        <Button
-          size="lg"
-          className="bg-brand text-brand-foreground hover:bg-brand/90 h-12 px-6 text-base"
-          nativeButton={false}
-          render={<Link href="/register" />}
+        {/* Navigation: a real link styled as a button (announced as "link"). */}
+        <Link
+          href="/register"
+          className={cn(
+            buttonVariants({ size: 'lg' }),
+            'bg-brand text-brand-foreground hover:bg-brand/90 h-12 px-6 text-base',
+          )}
         >
           {t.register}
-        </Button>
+        </Link>
       </div>
       <DivisionsGrid tournament={tournament} showTeams={false} />
     </div>

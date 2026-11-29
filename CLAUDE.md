@@ -11,6 +11,7 @@ pnpm workspaces + Turborepo.
 - `packages/shared` — Zod schemas, enums, socket contracts used by both apps.
 - `packages/domain` — pure business rules (scoring, standings, brackets). No DB, no Nest.
 - `packages/config` — base tsconfigs.
+- `apps/e2e` — Playwright full-flow browser test (`pnpm test:browser`, own API/web/DB).
 
 Internal packages compile to `dist/` with `tsc`; turbo runs `^build` before dev/test/typecheck.
 

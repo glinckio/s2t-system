@@ -26,6 +26,10 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false
+    },
+    "test:browser": {
+      "dependsOn": ["^build", "@s2t/api#build"],
+      "cache": false
     }
   }
 }

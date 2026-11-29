@@ -28,6 +28,7 @@ pnpm dev
 - Admin local (seed): credenciais em `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` do `apps/api/.env`
 - Teste de carga do tempo real: `node apps/api/scripts/load-test-live.mjs --clients 500 --points 20 --match <id>` (dentro de `apps/api`, com `.env` carregado)
 - Testes e2e: `pnpm exec turbo run test:e2e` (usa o banco `s2t_test`, criado automaticamente)
+- Teste no navegador (Playwright, fluxo completo): `pnpm test:browser` — sobe API (3334) e web (3100) próprias com o banco `s2t_e2e`, recriado a cada execução. Usa o Chrome instalado; no CI baixa o Chromium.
 
 ## Scripts
 

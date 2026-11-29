@@ -35,6 +35,10 @@ const EnvSchema = z.object({
   /** Dev only: create the bucket with public-read policy on boot. */
   S3_CREATE_BUCKET: booleanString.default(false),
 
+  /** Error monitoring (optional). Read by instrument.ts before the app boots. */
+  SENTRY_DSN: z.union([z.url(), z.literal('')]).optional(),
+  LOG_FORMAT: z.enum(['text', 'json']).default('text'),
+
   /** Cloudflare Turnstile secret. When empty, captcha is skipped (dev/test). */
   TURNSTILE_SECRET_KEY: z.string().optional(),
 });

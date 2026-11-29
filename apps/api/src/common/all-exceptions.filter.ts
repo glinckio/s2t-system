@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 import { DomainError } from '@s2t/domain';
 import { type ApiError, type ErrorCode } from '@s2t/shared';
 import { ThrottlerException } from '@nestjs/throttler';
@@ -86,6 +87,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    Sentry.captureException(exception); // no-op when Sentry is off
     return { statusCode: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' };
   }
 }

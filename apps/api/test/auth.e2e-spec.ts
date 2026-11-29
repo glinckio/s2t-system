@@ -30,6 +30,11 @@ describe('Auth (e2e)', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('GET /health/ready checks the database', async () => {
+    const res = await ctx.http().get('/health/ready').expect(200);
+    expect(res.body.status).toBe('ok');
+  });
+
   it('rejects wrong credentials with the same error for unknown email', async () => {
     const user = await createUser(ctx.prisma);
     const wrong = await ctx

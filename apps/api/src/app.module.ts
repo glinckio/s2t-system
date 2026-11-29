@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
-import { HttpThrottlerGuard } from './common/http-throttler.guard.js';
 import { CompetitionModule } from './competition/competition.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { EventsModule } from './events/events.module.js';
@@ -50,8 +49,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     CaptchaService,
     PublicService,
     UsersService,
-    // AuthGuard is registered globally by AuthModule.
-    { provide: APP_GUARD, useClass: HttpThrottlerGuard },
+    // AuthGuard and HttpThrottlerGuard are registered globally by AuthModule (in that order).
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

@@ -19,7 +19,7 @@ import { Field } from '@/components/admin/field';
 import { FormError } from '@/components/admin/form-error';
 import { ImageUpload } from '@/components/admin/image-upload';
 import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/public/turnstile';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -114,9 +114,9 @@ export function RegisterForm() {
           <Button variant="outline" onClick={() => setResult(null)}>
             {t.newRegistration}
           </Button>
-          <Button nativeButton={false} render={<Link href="/" />}>
+          <Link href="/" className={buttonVariants()}>
             {t.backHome}
-          </Button>
+          </Link>
         </div>
       </main>
     );

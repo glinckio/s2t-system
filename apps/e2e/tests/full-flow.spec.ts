@@ -1,0 +1,188 @@
+import { type Browser, type Page, expect, test } from '@playwright/test';
+import { SEED_ADMIN, SEED_SCOREKEEPER } from '../env';
+
+/**
+ * The whole tournament story, the way people use it on the day:
+ * organizer builds the tournament → teams register on the public site → organizer
+ * confirms payments, draws and schedules → scorekeeper scores a match on the phone
+ * while the public screen updates live → organizer closes the tournament → podium.
+ */
+
+const TOURNAMENT = `Copa E2E ${Date.now().toString(36)}`;
+const COURT = 'Quadra Central';
+const TEAMS = [
+  { name: 'Tubarões', players: ['Bruno Alves', 'Caio Souza'] },
+  { name: 'Gaviões', players: ['Diego Lima', 'Enzo Rocha'] },
+  { name: 'Ventania', players: ['Felipe Dias', 'Gabriel Melo'] },
+];
+
+test.describe.configure({ mode: 'serial' });
+
+async function login(browser: Browser, user: { email: string; password: string }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(user.email);
+  await page.getByLabel('Senha').fill(user.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  return page;
+}
+
+/** Status buttons ask for confirmation before changing the tournament. */
+async function changeStatus(admin: Page, action: string) {
+  await admin.getByRole('button', { name: action }).click();
+  await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(admin.getByRole('alertdialog')).toBeHidden();
+}
+
+async function openTab(admin: Page, name: string) {
+  await admin.getByRole('tab', { name }).click();
+}
+
+test('full tournament flow', async ({ browser }) => {
+  const admin = await login(browser, SEED_ADMIN);
+  await expect(admin).toHaveURL(/\/admin/);
+
+  // ── Organizer builds the tournament ──
+  await admin.getByRole('link', { name: 'Torneios' }).first().click();
+  await admin.getByRole('button', { name: 'Novo torneio' }).click();
+  const dialog = admin.getByRole('dialog');
+  await dialog.getByLabel('Nome').fill(TOURNAMENT);
+  await dialog.getByLabel('Local (opcional)').fill('Praia de Teste');
+  await dialog.getByLabel('Início').fill('2027-02-13T08:00');
+  await dialog.getByLabel('Fim').fill('2027-02-13T18:00');
+  await dialog.getByRole('button', { name: 'Criar' }).click();
+  await expect(admin).toHaveURL(/\/admin\/tournaments\/[\w-]+/);
+  await expect(admin.getByRole('heading', { name: TOURNAMENT })).toBeVisible();
+
+  await openTab(admin, 'Divisões');
+  await admin.getByRole('button', { name: 'Nova divisão' }).click();
+  const divisionForm = admin.getByRole('dialog');
+  await divisionForm.getByLabel('Modalidade').selectOption('DUO');
+  await divisionForm.getByLabel('Categoria').selectOption('MALE');
+  await divisionForm.getByLabel('Quantidade de grupos').fill('1');
+  await divisionForm.getByLabel('Classificados por grupo').fill('0');
+  await divisionForm.getByLabel('Sets nos grupos').selectOption('1');
+  await divisionForm.getByRole('button', { name: 'Salvar' }).click();
+  await expect(divisionForm).toBeHidden();
+  await expect(admin.getByText('Dupla Masculino')).toBeVisible();
+
+  await openTab(admin, 'Quadras');
+  await admin.getByPlaceholder(/Quadra 1/).fill(COURT);
+  await admin.getByRole('button', { name: 'Nova quadra' }).click();
+  const courtRow = admin.getByRole('listitem').filter({ has: admin.getByLabel('Mesário') });
+  await expect(courtRow).toHaveCount(1);
+  await courtRow.getByLabel('Mesário').selectOption({ index: 1 });
+  await courtRow.getByRole('button', { name: 'Salvar' }).click();
+  await expect(admin.getByText('Quadra salva.')).toBeVisible();
+
+  await changeStatus(admin, 'Abrir inscrições');
+  const tournamentUrl = admin.url();
+
+  // Show it on the public home page.
+  await admin.getByRole('link', { name: 'Torneios' }).first().click();
+  await admin
+    .getByRole('row', { name: new RegExp(TOURNAMENT) })
+    .getByRole('button', { name: 'Mostrar na página inicial' })
+    .click();
+  await expect(admin.getByText('Página inicial atualizada.')).toBeVisible();
+
+  // ── Public site: registration open ──
+  const publicPage = await (await browser.newContext()).newPage();
+  await publicPage.goto('/');
+  await expect(publicPage.getByRole('heading', { name: TOURNAMENT })).toBeVisible();
+  await expect(publicPage.getByText('Inscrições abertas!')).toBeVisible();
+
+  await publicPage.getByRole('link', { name: 'Inscrever meu time' }).click();
+  for (const [i, team] of TEAMS.entries()) {
+    if (i > 0) await publicPage.getByRole('button', { name: 'Fazer outra inscrição' }).click();
+    await publicPage.getByLabel('Nome do time').fill(team.name);
+    await publicPage.getByLabel('Nome completo 1').fill(team.players[0]!);
+    await publicPage.getByLabel('Nome completo 2').fill(team.players[1]!);
+    await publicPage.getByLabel('Nome', { exact: true }).fill(team.players[0]!);
+    await publicPage.getByLabel('WhatsApp').fill('(48) 99999-0000');
+    await publicPage.getByRole('checkbox', { name: /Li e aceito/ }).click();
+    await publicPage.getByRole('button', { name: 'Enviar inscrição' }).click();
+    await expect(publicPage.getByText('Inscrição recebida!')).toBeVisible();
+  }
+
+  // ── Organizer confirms payments and closes registration ──
+  await admin.goto(tournamentUrl);
+  await openTab(admin, 'Inscrições');
+  for (const team of TEAMS) {
+    const row = admin.getByRole('row', { name: new RegExp(team.name) });
+    await row.getByRole('button', { name: 'Confirmar pagamento' }).click();
+    await expect(row.getByText('Confirmado')).toBeVisible();
+  }
+  await changeStatus(admin, 'Encerrar inscrições');
+
+  // The public page follows without reloading (socket invalidation).
+  await publicPage.goto('/');
+  await expect(publicPage.getByRole('heading', { name: 'Times inscritos' })).toBeVisible();
+  for (const team of TEAMS) await expect(publicPage.getByText(team.name)).toBeVisible();
+
+  // ── Draw and schedule ──
+  await openTab(admin, 'Grupos e chaves');
+  await admin.getByRole('button', { name: 'Sortear grupos' }).click();
+  await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(admin.getByText('Sorteio realizado.')).toBeVisible();
+
+  await openTab(admin, 'Agenda');
+  const slots = admin.getByRole('listitem').filter({ has: admin.getByLabel('Horário') });
+  await expect(slots).toHaveCount(3); // 3 teams, round robin
+  for (let i = 0; i < 3; i++) {
+    const slot = slots.nth(i);
+    await slot.getByLabel('Quadra').selectOption({ label: COURT });
+    await slot.getByLabel('Horário').fill(`2027-02-13T${String(9 + i).padStart(2, '0')}:00`);
+  }
+  await admin.getByRole('button', { name: 'Salvar agenda' }).click();
+  await expect(admin.getByText('Agenda salva.')).toBeVisible();
+
+  await changeStatus(admin, 'Iniciar torneio');
+  await expect(publicPage.getByText('Classificação')).toBeVisible();
+
+  // ── Scorekeeper scores the first match on the phone; public updates live ──
+  const scorekeeper = await login(browser, SEED_SCOREKEEPER);
+  await expect(scorekeeper).toHaveURL(/\/scorekeeper/);
+  await scorekeeper.locator('a[href^="/scorekeeper/matches/"]').first().click();
+  await scorekeeper.getByRole('button', { name: 'Iniciar jogo' }).click();
+  await scorekeeper.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
+
+  const pointA = scorekeeper.getByRole('button', { name: /^Ponto para/ }).first();
+  for (let i = 0; i < 5; i++) await pointA.click();
+  await expect(scorekeeper.getByText('Sincronizado')).toBeVisible();
+
+  const liveCard = publicPage.getByRole('article', { name: /Ao vivo/ });
+  await expect(liveCard).toBeVisible();
+  await expect(liveCard.getByLabel('5 a 0')).toBeVisible();
+
+  for (let i = 5; i < 21; i++) await pointA.click();
+  await expect(scorekeeper.getByText(/Jogo encerrado/)).toBeVisible();
+  await expect(liveCard).toBeHidden();
+
+  // ── Organizer types in the other two results ──
+  await admin.goto(tournamentUrl);
+  await openTab(admin, 'Jogos');
+  for (let i = 0; i < 2; i++) {
+    await admin
+      .getByRole('button', { name: /Agendado/ })
+      .first()
+      .click();
+    const match = admin.getByRole('dialog');
+    await match.getByLabel('Set 1 A').fill('21');
+    await match.getByLabel('Set 1 B').fill(String(15 + i));
+    await match.getByRole('button', { name: 'Lançar/corrigir placar' }).click();
+    await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
+    await expect(admin.getByRole('alertdialog')).toBeHidden();
+    await match.getByRole('button', { name: 'Close' }).click();
+    await expect(match).toBeHidden();
+  }
+  await expect(admin.getByRole('button', { name: /Agendado/ })).toHaveCount(0);
+
+  await changeStatus(admin, 'Finalizar torneio');
+
+  // ── Podium ──
+  await expect(publicPage.getByRole('heading', { name: 'Resultados' })).toBeVisible();
+  await expect(publicPage.getByText('Campeão')).toBeVisible();
+  await expect(publicPage.getByText('Vice')).toBeVisible();
+});

@@ -316,10 +316,16 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 8 — Qualidade e ensaio (semana 8–9)
 
-- [ ] E2E Playwright do fluxo completo: criar torneio → inscrições → fechar → gerar → jogar → finalizar.
-- [ ] **Ensaio geral**: simular o dia do torneio com dados reais, várias pessoas, várias telas.
-- [ ] Revisão de segurança (auth, uploads, rate limit, CORS).
-- [ ] Monitoramento: Sentry (web + api), logs estruturados, uptime check.
+- [x] E2E Playwright do fluxo completo: criar torneio → inscrições → fechar → gerar → jogar → finalizar (`apps/e2e`, `pnpm test:browser`, no CI). Três navegadores ao mesmo tempo: admin, mesário marcando pontos e público vendo o placar mudar ao vivo.
+- [ ] **Ensaio geral**: simular o dia do torneio com dados reais, várias pessoas, várias telas. Roteiro pronto em `docs/ENSAIO.md`; depende do staging (Etapa 9).
+- [x] Revisão de segurança (auth, uploads, rate limit, CORS):
+  - Limite de requisições por **conta** para quem está logado (mesários na mesma rede Wi-Fi não se bloqueiam) e por IP para anônimos; leituras públicas com limite maior (público do local divide o mesmo IP).
+  - `TRUST_PROXY` documentado: o `/api` do site repassa o `X-Forwarded-For` mas não cria; configurar conforme a hospedagem (Etapa 9).
+  - Cabeçalhos de segurança no site (nosniff, frame DENY, referrer, permissions, HSTS). CSP fica para depois (precisa de nonce por causa do Turnstile).
+  - Conferido: dados de contato não saem nas rotas públicas; upload com tipo, tamanho e nome aleatório; socket só leitura com limite de salas; cookies httpOnly + SameSite.
+- [x] Monitoramento: Sentry na API e no site (desligado sem `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`; sem corpo, cookies ou query para não vazar telefone e nome), logs em JSON (`LOG_FORMAT=json`) com requisições lentas/5xx, `/health/ready` que testa o banco para o monitor de disponibilidade. Falta criar a conta do Sentry e o monitor (Etapa 9).
+
+**Aceite:** 🟡 Fluxo completo automatizado e estável; segurança e monitoramento prontos no código. Falta o ensaio geral com pessoas reais, que depende do staging.
 
 ### Etapa 9 — Deploy e operação (semana 9–10)
 
@@ -377,6 +383,7 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 - [ ] Internet principal + 4G backup testados.
 - [ ] Admin com acesso no celular p/ correções.
 - [ ] Backup do banco antes de começar.
+- [ ] Monitor de disponibilidade em `/health/ready` e alertas do Sentry ativos.
 
 ---
 
