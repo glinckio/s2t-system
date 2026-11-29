@@ -294,10 +294,14 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 6 — Painel do mesário (semana 6)
 
-- [ ] Tela mobile de placar, fila offline com retry, desfazer.
-- [ ] Teste real no celular, sol, uma mão só.
+- [x] Login único em `/login` com redirecionamento por papel (admin → `/admin`, mesário → `/scorekeeper`; mesário nunca vai para o admin).
+- [x] Lista de jogos por quadra; tela de placar com metades da tela como botões gigantes, placar do set, sets anteriores, aviso "Trocar de lado!" (a cada 7 pontos / 5 no set de 15), inverter lados na tela, desfazer, tela sempre acesa (Wake Lock) e vibração.
+- [x] Fila offline: ponto aparece na hora (calculado com as regras do domínio), fila guardada no aparelho (sobrevive a recarregar), envio em ordem com reenvio automático; desfazer de ponto não enviado funciona sem internet.
+- [x] Reenvio seguro na API: ponto com id gerado no aparelho e desfazer com o número do ponto → reenviar nunca conta duas vezes.
+- [x] Conflito (placar alterado em outro aparelho): a fila para e o mesário escolhe reenviar ou descartar os pontos pendentes.
+- [x] Recarregar a página sem internet abre a tela com a última cópia salva (usuário, jogo e estado confirmado).
 
-**Aceite:** marcar um jogo completo em celular com rede 3G simulada sem perder ponto.
+**Aceite:** marcar um jogo completo em celular com rede ruim sem perder ponto. ✅ Validado no navegador em 375 px: API derrubada no meio do jogo → pontos pendentes → página recarregada offline → API de volta → envio automático; conflito com outro aparelho resolvido sem perda nem duplicidade (conferido no banco: nenhum ponto repetido).
 
 ### Etapa 7 — Tela pública (semana 6–8)
 

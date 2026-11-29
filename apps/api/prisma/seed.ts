@@ -153,24 +153,37 @@ const divisions: DivisionSeed[] = [
   },
 ];
 
-async function seedAdmin() {
-  const email = process.env['SEED_ADMIN_EMAIL']?.trim().toLowerCase();
-  const password = process.env['SEED_ADMIN_PASSWORD'];
+/** Local dev users from env (never used in production). */
+async function seedUser(
+  role: 'ADMIN' | 'SCOREKEEPER',
+  emailVar: string,
+  passwordVar: string,
+  name: string,
+) {
+  const email = process.env[emailVar]?.trim().toLowerCase();
+  const password = process.env[passwordVar];
   if (!email || !password) {
-    console.log('SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD not set: skipping admin user');
-    return;
+    console.log(`${emailVar}/${passwordVar} not set: skipping ${role.toLowerCase()} user`);
+    return null;
   }
   const passwordHash = await hashPassword(password);
-  await prisma.user.upsert({
+  const user = await prisma.user.upsert({
     where: { email },
-    create: { email, name: 'Admin', passwordHash, role: 'ADMIN' },
-    update: { passwordHash, role: 'ADMIN', active: true },
+    create: { email, name, passwordHash, role },
+    update: { passwordHash, role, active: true },
   });
-  console.log(`Admin user ready: ${email}`);
+  console.log(`${role} user ready: ${email}`);
+  return user;
 }
 
 async function main() {
-  await seedAdmin();
+  await seedUser('ADMIN', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'Admin');
+  const scorekeeper = await seedUser(
+    'SCOREKEEPER',
+    'SEED_SCOREKEEPER_EMAIL',
+    'SEED_SCOREKEEPER_PASSWORD',
+    'Mesa Quadra 1',
+  );
   await prisma.tournament.deleteMany({ where: { slug: SLUG } });
   await prisma.player.deleteMany({ where: { teams: { none: {} } } });
 
@@ -185,7 +198,12 @@ async function main() {
       status: 'REGISTRATION_OPEN',
       registrationInstructions: 'Envie o comprovante do Pix para a organização.',
       courts: {
-        create: [1, 2, 3].map((n) => ({ name: `Quadra ${n}`, sortOrder: n })),
+        create: [1, 2, 3].map((n) => ({
+          name: `Quadra ${n}`,
+          sortOrder: n,
+          // Seeded scorekeeper owns court 1; the others accept any scorekeeper.
+          scorekeeperId: n === 1 ? (scorekeeper?.id ?? null) : null,
+        })),
       },
     },
   });

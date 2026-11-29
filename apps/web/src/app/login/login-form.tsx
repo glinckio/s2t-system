@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoginRequest } from '@s2t/shared';
+import { type AuthUser, LoginRequest } from '@s2t/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -12,15 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { qk } from '@/lib/admin-queries';
 import { ApiError, api } from '@/lib/api';
+import { destinationFor } from '@/lib/auth-redirect';
 import { errorMessage } from '@/messages/errors.pt-BR';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.admin.login;
-
-/** Only same-site relative paths are accepted as redirect targets (no open redirect). */
-function safeNext(value: string | null): string {
-  return value && value.startsWith('/admin') && !value.startsWith('//') ? value : '/admin';
-}
 
 export function LoginForm() {
   const router = useRouter();
@@ -32,9 +28,9 @@ export function LoginForm() {
   async function onSubmit(values: LoginRequest) {
     setError(null);
     try {
-      const user = await api.post('/auth/login', values);
+      const user = await api.post<AuthUser>('/auth/login', values);
       queryClient.setQueryData(qk.me, user);
-      router.replace(safeNext(params.get('next')));
+      router.replace(destinationFor(user.role, params.get('next')));
     } catch (e) {
       setError(errorMessage(e instanceof ApiError ? e.code : undefined));
     }

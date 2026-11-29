@@ -4,6 +4,7 @@ import {
   PointRequest,
   ReopenRequest,
   ScheduleRequest,
+  UndoRequest,
   Uuid,
   VersionRequest,
   WalkoverRequest,
@@ -87,6 +88,12 @@ export class CompetitionController {
   }
 
   @Roles('ADMIN', 'SCOREKEEPER')
+  @Get('scorekeeper/matches/:id')
+  scorekeeperMatch(@Param('id', id) matchId: string) {
+    return this.queries.scorekeeperMatch(matchId);
+  }
+
+  @Roles('ADMIN', 'SCOREKEEPER')
   @Get('matches/:id')
   match(@Param('id', id) matchId: string) {
     return this.queries.match(matchId);
@@ -130,7 +137,7 @@ export class CompetitionController {
   @HttpCode(200)
   undo(
     @Param('id', id) matchId: string,
-    @Body({ schema: VersionRequest }) body: VersionRequest,
+    @Body({ schema: UndoRequest }) body: UndoRequest,
     @CurrentUser() user: RequestUser,
   ) {
     return this.scoring.undo(matchId, body, user);

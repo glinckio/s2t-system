@@ -9,3 +9,4 @@ export * from './bracket/bracket.js';
 export * from './roster/roster.js';
 export * from './schedule/schedule.js';
 export * from './bracket/knockout.js';
+export * from './scoring/sides.js';

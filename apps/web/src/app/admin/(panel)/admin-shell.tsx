@@ -40,15 +40,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const notAdmin = me.data && me.data.role !== 'ADMIN';
 
   useEffect(() => {
-    if (unauthenticated || notAdmin) {
-      router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
-    }
+    if (unauthenticated) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // Scorekeepers have their own area.
+    else if (notAdmin) router.replace('/scorekeeper');
   }, [unauthenticated, notAdmin, router, pathname]);
 
   async function logout() {
     await api.post('/auth/logout').catch(() => undefined);
     queryClient.clear();
-    router.replace('/admin/login');
+    router.replace('/login');
   }
 
   const nav = (

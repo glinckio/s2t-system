@@ -12,6 +12,7 @@ import type {
   ManualScoreRequest,
   PointRequest,
   ReopenRequest,
+  UndoRequest,
   VersionRequest,
   WalkoverRequest,
 } from '@s2t/shared';
@@ -23,6 +24,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadDivisionContext, rulesForStage, type Db } from './division-context.js';
 import { setNextRoundSlot } from './knockout.service.js';
+import { matchViewSelect } from './competition-queries.service.js';
 import { isClosed, parseSets } from './match-mapping.js';
 
 const matchSelect = {
@@ -59,7 +61,7 @@ export class ScoringService {
   ) {}
 
   start(matchId: string, input: VersionRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match, ctx) => {
+    return this.mutate(matchId, input.version, user, NEVER, async (tx, match, ctx) => {
       requireInProgress(ctx.tournamentStatus);
       requireTeams(match);
       if (match.status !== 'SCHEDULED') throw invalidTransition(match.status, 'IN_PROGRESS');
@@ -70,7 +72,7 @@ export class ScoringService {
 
   /** Match started by mistake: back to scheduled while no point was scored. */
   unstart(matchId: string, input: VersionRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match) => {
+    return this.mutate(matchId, input.version, user, NEVER, async (tx, match) => {
       if (match.status !== 'IN_PROGRESS') throw invalidTransition(match.status, 'SCHEDULED');
       if ((await tx.matchRally.count({ where: { matchId } })) > 0)
         throw conflict('MATCH_HAS_POINTS');
@@ -80,7 +82,14 @@ export class ScoringService {
   }
 
   point(matchId: string, input: PointRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match, ctx) => {
+    // Retry of a point already recorded (lost response / offline queue): no-op.
+    const alreadyApplied = async (tx: Db) =>
+      input.clientActionId !== undefined &&
+      (await tx.matchRally.count({
+        where: { matchId, clientActionId: input.clientActionId },
+      })) > 0;
+
+    return this.mutate(matchId, input.version, user, alreadyApplied, async (tx, match, ctx) => {
       if (isClosed(match.status)) throw conflict('MATCH_ALREADY_FINISHED');
       if (match.status !== 'IN_PROGRESS') throw invalidTransition(match.status, 'IN_PROGRESS');
       const rules = rulesForStage(ctx.rules, match.stage);
@@ -88,7 +97,13 @@ export class ScoringService {
       const rallies = await loadRallies(tx, matchId);
       const sets = replayRallies([...rallies, input.side], rules);
       await tx.matchRally.create({
-        data: { matchId, sequence: rallies.length + 1, side: input.side, createdById: user.id },
+        data: {
+          matchId,
+          sequence: rallies.length + 1,
+          side: input.side,
+          clientActionId: input.clientActionId ?? null,
+          createdById: user.id,
+        },
       });
 
       const state = computeMatchState(sets, rules);
@@ -104,13 +119,23 @@ export class ScoringService {
     });
   }
 
-  undo(matchId: string, input: VersionRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match, ctx) => {
+  undo(matchId: string, input: UndoRequest, user: RequestUser) {
+    // Retry of an undo whose rally is already gone: no-op.
+    const alreadyApplied = async (tx: Db) =>
+      input.sequence !== undefined &&
+      (await tx.matchRally.count({ where: { matchId, sequence: input.sequence } })) === 0;
+
+    return this.mutate(matchId, input.version, user, alreadyApplied, async (tx, match, ctx) => {
       if (match.status !== 'IN_PROGRESS' && match.status !== 'FINISHED') {
         throw invalidTransition(match.status, 'IN_PROGRESS');
       }
       const rules = rulesForStage(ctx.rules, match.stage);
-      const rallies = undoLastRally(await loadRallies(tx, matchId));
+      const all = await loadRallies(tx, matchId);
+      // The device asked to remove a specific rally that is no longer the last one.
+      if (input.sequence !== undefined && input.sequence !== all.length) {
+        throw conflict('VERSION_CONFLICT', { currentVersion: match.version });
+      }
+      const rallies = undoLastRally(all);
       await tx.matchRally.deleteMany({ where: { matchId, sequence: rallies.length + 1 } });
 
       const sets = replayRallies(rallies, rules);
@@ -130,7 +155,7 @@ export class ScoringService {
   }
 
   walkover(matchId: string, input: WalkoverRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match, ctx) => {
+    return this.mutate(matchId, input.version, user, NEVER, async (tx, match, ctx) => {
       requireInProgress(ctx.tournamentStatus);
       requireTeams(match);
       if (match.status !== 'SCHEDULED') throw invalidTransition(match.status, 'WALKOVER');
@@ -152,7 +177,7 @@ export class ScoringService {
 
   /** Admin types the final score: manual entry (no live scoring) or correction. */
   manualScore(matchId: string, input: ManualScoreRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match, ctx) => {
+    return this.mutate(matchId, input.version, user, NEVER, async (tx, match, ctx) => {
       requireInProgress(ctx.tournamentStatus);
       requireTeams(match);
       const state = validateFinalScore(input.sets, rulesForStage(ctx.rules, match.stage));
@@ -185,7 +210,7 @@ export class ScoringService {
 
   /** Admin override: wipes score and points, back to scheduled. */
   reset(matchId: string, input: ReopenRequest, user: RequestUser) {
-    return this.mutate(matchId, input.version, user, async (tx, match) => {
+    return this.mutate(matchId, input.version, user, NEVER, async (tx, match) => {
       if (match.status === 'SCHEDULED') throw invalidTransition(match.status, 'SCHEDULED');
       await tx.matchRally.deleteMany({ where: { matchId } });
       await this.save(tx, match, {
@@ -209,23 +234,29 @@ export class ScoringService {
     matchId: string,
     version: number,
     user: RequestUser,
+    /** Returns true when this exact request was already applied (safe retry). */
+    alreadyApplied: (tx: Db) => Promise<boolean>,
     run: (
       tx: Db,
       match: LoadedMatch,
       ctx: Awaited<ReturnType<typeof loadDivisionContext>>,
     ) => Promise<Omit<Outcome, 'tournamentId' | 'divisionId'>>,
   ) {
-    const outcome = await this.prisma.$transaction(async (tx): Promise<Outcome> => {
+    const outcome = await this.prisma.$transaction(async (tx): Promise<Outcome | null> => {
       const match = await tx.match.findUnique({ where: { id: matchId }, select: matchSelect });
       if (!match) throw notFound('match');
+      authorize(user, match);
+      // Checked before the version: a retry carries the version it was first sent with.
+      if (await alreadyApplied(tx)) return null;
       if (match.version !== version) {
         throw conflict('VERSION_CONFLICT', { currentVersion: match.version });
       }
-      authorize(user, match);
       const ctx = await loadDivisionContext(tx, match.divisionId);
       const result = await run(tx, match, ctx);
       return { ...result, tournamentId: ctx.tournamentId, divisionId: match.divisionId };
     });
+
+    if (outcome === null) return this.view(matchId);
 
     const events: DomainEvent[] = outcome.matchIds.map((id) => ({
       type: 'match.updated',
@@ -242,7 +273,16 @@ export class ScoringService {
     }
     this.events.publish(...events);
 
-    return this.prisma.match.findUniqueOrThrow({ where: { id: matchId } });
+    return this.view(matchId);
+  }
+
+  /** Match state returned to clients, with the rally count (next undo target). */
+  private async view(matchId: string) {
+    const { _count, ...match } = await this.prisma.match.findUniqueOrThrow({
+      where: { id: matchId },
+      select: { ...matchViewSelect, _count: { select: { rallies: true } } },
+    });
+    return { ...match, rallyCount: _count.rallies };
   }
 
   /** Version-checked update (a concurrent writer makes this fail with 409). */
@@ -258,6 +298,8 @@ export class ScoringService {
     );
   }
 }
+
+const NEVER = () => Promise.resolve(false);
 
 function authorize(user: RequestUser, match: LoadedMatch): void {
   if (user.role === 'ADMIN') return;

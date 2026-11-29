@@ -30,8 +30,24 @@ export const ScheduleRequest = z.object({
 });
 export type ScheduleRequest = z.infer<typeof ScheduleRequest>;
 
-export const PointRequest = VersionField.extend({ side: SideSchema });
+/**
+ * `clientActionId` (uuid generated on the device) makes retries safe: the same id is
+ * never counted twice.
+ */
+export const PointRequest = VersionField.extend({
+  side: SideSchema,
+  clientActionId: z.uuid().optional(),
+});
 export type PointRequest = z.infer<typeof PointRequest>;
+
+/**
+ * `sequence` = number of the rally to remove (the current last one). If it was already
+ * removed (retry after a lost response), the request is a no-op.
+ */
+export const UndoRequest = VersionField.extend({
+  sequence: z.number().int().positive().optional(),
+});
+export type UndoRequest = z.infer<typeof UndoRequest>;
 
 export const WalkoverRequest = VersionField.extend({
   winner: SideSchema,

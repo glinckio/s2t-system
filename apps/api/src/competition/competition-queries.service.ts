@@ -92,6 +92,40 @@ export class CompetitionQueriesService {
     });
   }
 
+  /** Everything the scoring screen needs in one request. */
+  async scorekeeperMatch(matchId: string) {
+    const teamSelect = {
+      id: true,
+      name: true,
+      crestUrl: true,
+      players: {
+        orderBy: { sortOrder: 'asc' },
+        select: { player: { select: { id: true, name: true, photoUrl: true } } },
+      },
+    } satisfies Prisma.TeamSelect;
+    const row = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      select: {
+        ...matchViewSelect,
+        _count: { select: { rallies: true } },
+        court: { select: { id: true, name: true, scorekeeperId: true } },
+        teamA: { select: teamSelect },
+        teamB: { select: teamSelect },
+        division: {
+          select: {
+            modality: true,
+            category: true,
+            rules: true,
+            tournament: { select: { id: true, name: true, status: true } },
+          },
+        },
+      },
+    });
+    if (!row) throw notFound('match');
+    const { _count, ...match } = row;
+    return { ...match, rallyCount: _count.rallies };
+  }
+
   async match(matchId: string) {
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
