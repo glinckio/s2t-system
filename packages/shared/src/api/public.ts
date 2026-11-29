@@ -1,5 +1,6 @@
 import type { Category, Modality, TournamentStatus } from '../enums.js';
 import type { DivisionRules } from '../rules.js';
+import type { DisplaySettings } from './admin.js';
 import type { LiveGroup, LiveMatch } from '../socket-events.js';
 
 /** Shapes returned by the public endpoints (JSON: dates as ISO strings). */
@@ -50,4 +51,5 @@ export interface PublicTournament {
 
 export interface FeaturedResponse {
   tournament: PublicTournament | null;
+  display: DisplaySettings;
 }

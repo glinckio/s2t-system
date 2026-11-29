@@ -70,6 +70,7 @@ describe('Auth (e2e)', () => {
     expect(access).toMatch(/HttpOnly/);
     expect(access).toMatch(/SameSite=Strict/);
     expect(refresh).toMatch(/Path=\/api\/auth/);
+    expect(cookies.some((c) => c.startsWith('s2t_session=1'))).toBe(true);
 
     const token = cookieValue(cookies, 's2t_access')!;
     await ctx.http().get('/api/auth/me').set('Authorization', `Bearer ${token}`).expect(200);

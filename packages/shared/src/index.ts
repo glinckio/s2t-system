@@ -10,3 +10,4 @@ export * from './api/team.js';
 export * from './api/upload.js';
 export * from './api/competition.js';
 export * from './api/public.js';
+export * from './api/admin.js';

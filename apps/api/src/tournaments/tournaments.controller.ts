@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from
 import {
   ChangeTournamentStatusRequest,
   CourtRequest,
+  DisplaySettings,
   CreateDivisionRequest,
   CreateTournamentRequest,
   SetFeaturedTournamentRequest,
@@ -124,6 +125,16 @@ export class TournamentsController {
   @Get('settings/featured-tournament')
   async getFeatured() {
     return { tournamentId: await this.tournaments.getFeaturedId() };
+  }
+
+  @Get('settings/display')
+  getDisplay() {
+    return this.tournaments.getDisplay();
+  }
+
+  @Put('settings/display')
+  setDisplay(@Body({ schema: DisplaySettings }) body: DisplaySettings) {
+    return this.tournaments.setDisplay(body);
   }
 
   @Put('settings/featured-tournament')

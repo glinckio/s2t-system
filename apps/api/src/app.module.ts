@@ -16,6 +16,8 @@ import { StorageModule } from './storage/storage.module.js';
 import { CaptchaService } from './teams/captcha.service.js';
 import { TeamsController } from './teams/teams.controller.js';
 import { TeamsService } from './teams/teams.service.js';
+import { UsersController } from './users/users.controller.js';
+import { UsersService } from './users/users.service.js';
 import { CourtsService } from './tournaments/courts.service.js';
 import { DivisionsService } from './tournaments/divisions.service.js';
 import { TournamentsController } from './tournaments/tournaments.controller.js';
@@ -33,7 +35,13 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     CompetitionModule,
     RealtimeModule,
   ],
-  controllers: [HealthController, TournamentsController, TeamsController, PublicController],
+  controllers: [
+    HealthController,
+    TournamentsController,
+    TeamsController,
+    PublicController,
+    UsersController,
+  ],
   providers: [
     TournamentsService,
     DivisionsService,
@@ -41,6 +49,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     TeamsService,
     CaptchaService,
     PublicService,
+    UsersService,
     // AuthGuard is registered globally by AuthModule.
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

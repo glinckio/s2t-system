@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { assertTournamentTransition } from '@s2t/domain';
-import type {
-  ChangeTournamentStatusRequest,
-  CreateTournamentRequest,
-  UpdateTournamentRequest,
+import {
+  DisplaySettings,
+  type ChangeTournamentStatusRequest,
+  type CreateTournamentRequest,
+  type UpdateTournamentRequest,
 } from '@s2t/shared';
 import { conflict, notFound } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
@@ -12,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
 const FEATURED_KEY = 'featuredTournamentId';
+const DISPLAY_KEY = 'display';
 
 @Injectable()
 export class TournamentsService {
@@ -107,6 +109,23 @@ export class TournamentsService {
     await assertVersionedUpdate(count, () => this.findVersion(id), 'tournament');
     this.events.publish({ type: 'tournament.updated', tournamentId: id });
     return this.get(id);
+  }
+
+  async getDisplay(): Promise<DisplaySettings> {
+    const setting = await this.prisma.systemSetting.findUnique({ where: { key: DISPLAY_KEY } });
+    const parsed = DisplaySettings.safeParse(setting?.value ?? {});
+    return parsed.success ? parsed.data : DisplaySettings.parse({});
+  }
+
+  async setDisplay(input: DisplaySettings): Promise<DisplaySettings> {
+    await this.prisma.systemSetting.upsert({
+      where: { key: DISPLAY_KEY },
+      create: { key: DISPLAY_KEY, value: input },
+      update: { value: input },
+    });
+    // Home/TV clients refetch the snapshot (which carries display settings).
+    this.events.publish({ type: 'featured.changed', tournamentId: await this.getFeaturedId() });
+    return input;
   }
 
   async getFeaturedId(): Promise<string | null> {

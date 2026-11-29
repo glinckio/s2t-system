@@ -55,7 +55,7 @@ export function useLiveFeatured() {
       queryClient.setQueryData<FeaturedResponse>(featuredQueryKey, (data) => {
         if (!data?.tournament) return data;
         const next = fn(data.tournament);
-        return next === data.tournament ? data : { tournament: next };
+        return next === data.tournament ? data : { ...data, tournament: next };
       });
 
     const onConnect = () => {

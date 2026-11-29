@@ -1,0 +1,111 @@
+import type {
+  Category,
+  DivisionRules,
+  Gender,
+  LiveGroup,
+  LiveMatch,
+  Modality,
+  RegistrationSource,
+  TeamRegistrationStatus,
+  TournamentStatus,
+  UserRole,
+} from '@s2t/shared';
+
+/** Admin API responses (JSON: dates are ISO strings). */
+export interface Tournament {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: TournamentStatus;
+  bannerUrl: string | null;
+  registrationInstructions: string | null;
+  version: number;
+  createdAt: string;
+}
+
+export interface TournamentListItem extends Tournament {
+  _count: { divisions: number; courts: number };
+}
+
+export interface Division {
+  id: string;
+  tournamentId: string;
+  modality: Modality;
+  category: Category;
+  rules: DivisionRules;
+  drawOrder: string[];
+  sortOrder: number;
+  version: number;
+  _count?: { teams: number; matches: number };
+}
+
+export interface Court {
+  id: string;
+  tournamentId: string;
+  name: string;
+  sortOrder: number;
+  scorekeeperId: string | null;
+}
+
+export interface TournamentDetail extends Tournament {
+  divisions: Division[];
+  courts: Court[];
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  gender: Gender;
+  photoUrl: string | null;
+}
+
+export interface Team {
+  id: string;
+  divisionId: string;
+  name: string;
+  crestUrl: string | null;
+  seed: number | null;
+  registrationStatus: TeamRegistrationStatus;
+  source: RegistrationSource;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  consentAt: string | null;
+  paymentConfirmedAt: string | null;
+  version: number;
+  createdAt: string;
+  players: { sortOrder: number; player: Player }[];
+}
+
+export interface DivisionCompetition {
+  groups: LiveGroup[];
+  matches: LiveMatch[];
+}
+
+export interface ScoreAuditEntry {
+  id: string;
+  action: string;
+  before: unknown;
+  after: unknown;
+  reason: string | null;
+  createdAt: string;
+  user: { id: string; name: string } | null;
+}
+
+export interface MatchDetail extends LiveMatch {
+  _count: { rallies: number };
+  audits: ScoreAuditEntry[];
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  active: boolean;
+  createdAt: string;
+}

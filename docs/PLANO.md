@@ -282,12 +282,15 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 5 — Painel admin (semana 5–6)
 
-- [ ] Layout admin, login, rotas protegidas (middleware Next).
-- [ ] Telas da seção 4 (Admin).
-- [ ] Formulários com react-hook-form + Zod (mesmo schema da API).
-- [ ] Confirmações em ações destrutivas/irreversíveis (mudar status, gerar chave, finalizar jogo).
+- [x] Layout admin (menu lateral no desktop, menu em gaveta no celular), login, rotas protegidas por `proxy.ts` (Next 16) com cookie marcador de sessão; renovação automática da sessão em 401.
+- [x] Telas: torneios (criar, editar, banner, status com confirmação, destaque, excluir rascunho), divisões (regras), quadras (+ mesário por quadra), inscrições (filtros, confirmar pagamento, cancelar, reativar, cadastro/edição de time com fotos e brasão), grupos e chaves (sorteio, classificação, sorteio de desempate, mata-mata), agenda (lote, conflitos destacados), jogos (iniciar, WO, lançar/corrigir placar, zerar, histórico), usuários (mesários/admins) e exibição (destaque + tempo do carrossel).
+- [x] Formulários com react-hook-form + Zod (schemas de `packages/shared` sempre que possível).
+- [x] Confirmações em ações destrutivas/irreversíveis; erros da API em pt-BR (dicionário completo checado pelo TypeScript) e mostrados dentro do diálogo.
+- [x] API: usuários (`/users`) e configuração de exibição (`/settings/display`) adicionados.
 
-**Aceite:** montar o torneio de fevereiro inteiro só pelo painel.
+**Aceite:** montar o torneio de fevereiro inteiro só pelo painel. ✅ Validado no navegador: login → encerrar inscrições → sorteio → agenda (conflito bloqueado e corrigido) → iniciar torneio → lançar placar (inválido rejeitado, válido aceito com histórico) → criar mesário → logout. Layout conferido em 375 px.
+
+> Não testado no navegador: escolher arquivo no upload de imagem (a ferramenta de teste não seleciona arquivos). O fluxo de upload foi testado na API contra o MinIO na Etapa 2. Em produção, o bucket (R2/S3) precisa de CORS liberando o domínio do site para o POST direto.
 
 ### Etapa 6 — Painel do mesário (semana 6)
 

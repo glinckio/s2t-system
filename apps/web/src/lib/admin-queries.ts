@@ -1,0 +1,111 @@
+'use client';
+
+import type { AuthUser, DisplaySettings, LiveMatch } from '@s2t/shared';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import type {
+  Court,
+  Division,
+  DivisionCompetition,
+  MatchDetail,
+  Team,
+  TournamentDetail,
+  TournamentListItem,
+  User,
+} from './admin-types';
+import { api } from './api';
+
+/** Query keys in one place so mutations invalidate the right caches. */
+export const qk = {
+  me: ['admin', 'me'] as const,
+  tournaments: ['admin', 'tournaments'] as const,
+  tournament: (id: string) => ['admin', 'tournament', id] as const,
+  divisions: (tournamentId: string) => ['admin', 'divisions', tournamentId] as const,
+  courts: (tournamentId: string) => ['admin', 'courts', tournamentId] as const,
+  teams: (divisionId: string) => ['admin', 'teams', divisionId] as const,
+  allTeams: ['admin', 'teams'] as const,
+  competition: (divisionId: string) => ['admin', 'competition', divisionId] as const,
+  allCompetition: ['admin', 'competition'] as const,
+  match: (id: string) => ['admin', 'match', id] as const,
+  matches: (tournamentId: string) => ['admin', 'matches', tournamentId] as const,
+  users: ['admin', 'users'] as const,
+  featured: ['admin', 'settings', 'featured'] as const,
+  display: ['admin', 'settings', 'display'] as const,
+};
+
+export const useMe = () =>
+  useQuery({ queryKey: qk.me, queryFn: () => api.get<AuthUser>('/auth/me'), retry: false });
+
+export const useTournaments = () =>
+  useQuery({
+    queryKey: qk.tournaments,
+    queryFn: () => api.get<TournamentListItem[]>('/tournaments'),
+  });
+
+export const useTournament = (id: string) =>
+  useQuery({
+    queryKey: qk.tournament(id),
+    queryFn: () => api.get<TournamentDetail>(`/tournaments/${id}`),
+  });
+
+export const useDivisions = (tournamentId: string) =>
+  useQuery({
+    queryKey: qk.divisions(tournamentId),
+    queryFn: () => api.get<Division[]>(`/tournaments/${tournamentId}/divisions`),
+  });
+
+export const useCourts = (tournamentId: string) =>
+  useQuery({
+    queryKey: qk.courts(tournamentId),
+    queryFn: () => api.get<Court[]>(`/tournaments/${tournamentId}/courts`),
+  });
+
+export const useTeams = (divisionId: string | undefined) =>
+  useQuery({
+    queryKey: qk.teams(divisionId ?? ''),
+    queryFn: () => api.get<Team[]>(`/divisions/${divisionId}/teams`),
+    enabled: Boolean(divisionId),
+  });
+
+export const useCompetition = (divisionId: string | undefined) =>
+  useQuery({
+    queryKey: qk.competition(divisionId ?? ''),
+    queryFn: () => api.get<DivisionCompetition>(`/divisions/${divisionId}/competition`),
+    enabled: Boolean(divisionId),
+  });
+
+export const useMatch = (id: string | undefined) =>
+  useQuery({
+    queryKey: qk.match(id ?? ''),
+    queryFn: () => api.get<MatchDetail>(`/matches/${id}`),
+    enabled: Boolean(id),
+  });
+
+export const useUsers = () =>
+  useQuery({ queryKey: qk.users, queryFn: () => api.get<User[]>('/users') });
+
+export const useFeatured = () =>
+  useQuery({
+    queryKey: qk.featured,
+    queryFn: () => api.get<{ tournamentId: string | null }>('/settings/featured-tournament'),
+  });
+
+export const useDisplay = () =>
+  useQuery({ queryKey: qk.display, queryFn: () => api.get<DisplaySettings>('/settings/display') });
+
+export const useTournamentMatches = (tournamentId: string) =>
+  useQuery({
+    queryKey: qk.matches(tournamentId),
+    queryFn: () => api.get<LiveMatch[]>(`/tournaments/${tournamentId}/matches`),
+  });
+
+/** teamId → name across all divisions of a tournament. */
+export function useTeamNames(divisionIds: string[]): Map<string, string> {
+  return useQueries({
+    queries: divisionIds.map((id) => ({
+      queryKey: qk.teams(id),
+      queryFn: () => api.get<Team[]>(`/divisions/${id}/teams`),
+    })),
+    combine: (results) =>
+      new Map(results.flatMap((r) => (r.data ?? []).map((team) => [team.id, team.name] as const))),
+  });
+}

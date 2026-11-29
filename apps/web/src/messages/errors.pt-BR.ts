@@ -1,0 +1,70 @@
+import type { ErrorCode } from '@s2t/shared';
+
+/** pt-BR copy for every API error code. `satisfies` breaks the build if a code is missing. */
+export const errorMessages = {
+  TOURNAMENT_INVALID_TRANSITION: 'Essa mudança de status não é permitida.',
+  TOURNAMENT_NO_DIVISIONS: 'Cadastre ao menos uma divisão antes de abrir as inscrições.',
+  TOURNAMENT_MATCHES_NOT_GENERATED:
+    'Faça o sorteio dos grupos em todas as divisões antes de iniciar.',
+  TOURNAMENT_MATCHES_ALREADY_GENERATED:
+    'Já existem jogos gerados. Desfaça o sorteio antes de voltar.',
+  TOURNAMENT_MATCHES_PENDING: 'Ainda há jogos não encerrados.',
+  MATCH_INVALID_TRANSITION: 'Ação não permitida no estado atual do jogo.',
+  MATCH_ALREADY_FINISHED: 'O jogo já terminou.',
+  MATCH_NOTHING_TO_UNDO: 'Não há ponto para desfazer.',
+  SCORE_INVALID_SET: 'Placar de set inválido (precisa fechar com 2 pontos de vantagem).',
+  SCORE_SETS_AFTER_DECIDED: 'Há sets depois que o jogo já estava decidido.',
+  SCORE_MATCH_NOT_DECIDED: 'O placar não define um vencedor.',
+  SCORE_TOO_MANY_SETS: 'Sets demais para a regra desta divisão.',
+  ROSTER_TOO_FEW_PLAYERS: 'Faltam jogadores no elenco.',
+  ROSTER_TOO_MANY_PLAYERS: 'Jogadores demais no elenco.',
+  ROSTER_GENDER_MISMATCH: 'Há jogador de gênero diferente da categoria.',
+  ROSTER_MIXED_COMPOSITION:
+    'No misto, o elenco precisa ter metade homens e metade mulheres em quadra.',
+  GROUPS_NOT_ENOUGH_TEAMS: 'Times confirmados insuficientes para a quantidade de grupos.',
+  GROUPS_INVALID_COUNT: 'Quantidade de grupos inválida.',
+  BRACKET_NOT_ENOUGH_QUALIFIERS: 'Classificados insuficientes para o mata-mata.',
+  BRACKET_QUALIFIERS_EXCEED_GROUP: 'Há grupos menores que o número de classificados.',
+  VERSION_CONFLICT:
+    'Outra pessoa alterou isso agora há pouco. Os dados foram atualizados, tente de novo.',
+  VALIDATION_FAILED: 'Verifique os campos informados.',
+  UNAUTHORIZED: 'Sua sessão expirou. Entre novamente.',
+  FORBIDDEN: 'Você não tem permissão para isso.',
+  NOT_FOUND: 'Não encontrado.',
+  RATE_LIMITED: 'Muitas tentativas. Aguarde um minuto.',
+  INTERNAL_ERROR: 'Erro inesperado. Tente novamente.',
+  INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
+  INVALID_REFRESH_TOKEN: 'Sua sessão expirou. Entre novamente.',
+  EMAIL_TAKEN: 'Já existe um usuário com esse e-mail.',
+  CANNOT_MODIFY_SELF: 'Você não pode desativar nem rebaixar a própria conta.',
+  SLUG_TAKEN: 'Esse endereço já está em uso por outro torneio.',
+  TOURNAMENT_NOT_DELETABLE: 'Só é possível excluir torneios em rascunho e sem times.',
+  DIVISION_ALREADY_EXISTS: 'Essa modalidade + categoria já existe neste torneio.',
+  DIVISION_HAS_TEAMS: 'A divisão tem times inscritos.',
+  DIVISION_LOCKED: 'A divisão está travada (jogos já gerados ou torneio em andamento).',
+  COURT_NAME_TAKEN: 'Já existe uma quadra com esse nome.',
+  TEAM_NAME_TAKEN: 'Já existe um time com esse nome nesta divisão.',
+  TEAM_INVALID_STATUS_CHANGE: 'Mudança de status do time não permitida.',
+  REGISTRATION_CLOSED: 'As inscrições estão encerradas.',
+  CAPTCHA_FAILED: 'Não foi possível validar o captcha.',
+  UPLOAD_INVALID: 'Arquivo inválido.',
+  IMAGE_URL_NOT_ALLOWED: 'Imagem inválida. Envie a imagem pelo formulário.',
+  TOURNAMENT_NOT_IN_PROGRESS: 'O torneio não está em andamento.',
+  DRAW_NOT_ALLOWED: 'O sorteio só pode ser feito com as inscrições encerradas.',
+  DRAW_ALREADY_GENERATED: 'O sorteio já foi feito.',
+  DRAW_LOCKED: 'Não é possível desfazer: já há jogos iniciados.',
+  MATCH_TEAMS_UNDEFINED: 'Os times deste jogo ainda não estão definidos.',
+  MATCH_HAS_POINTS: 'O jogo já tem pontos marcados.',
+  MATCH_NEXT_ALREADY_STARTED: 'O jogo da fase seguinte já começou.',
+  MATCH_COURT_FORBIDDEN: 'Este jogo é de uma quadra que não está atribuída a você.',
+  SCHEDULE_CONFLICT: 'Conflito na agenda (mesma quadra ou mesmo time no mesmo horário).',
+  COURT_NOT_IN_TOURNAMENT: 'Quadra não pertence a este torneio.',
+  KNOCKOUT_NOT_CONFIGURED: 'Esta divisão não tem mata-mata configurado.',
+  KNOCKOUT_ALREADY_GENERATED: 'O mata-mata já foi gerado.',
+  GROUP_MATCHES_PENDING: 'Ainda há jogos de grupo não encerrados.',
+  STANDINGS_DRAW_REQUIRED: 'Há empate que exige sorteio antes de gerar o mata-mata.',
+} satisfies Record<ErrorCode, string>;
+
+export function errorMessage(code: string | undefined): string {
+  return (code && (errorMessages as Record<string, string>)[code]) || errorMessages.INTERNAL_ERROR;
+}

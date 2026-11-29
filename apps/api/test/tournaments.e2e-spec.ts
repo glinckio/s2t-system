@@ -184,7 +184,7 @@ describe('Tournaments (e2e)', () => {
     });
 
     const draftView = await ctx.http().get('/api/public/featured').expect(200);
-    expect(draftView.body).toEqual({ tournament: null });
+    expect(draftView.body).toEqual({ tournament: null, display: { carouselSeconds: 15 } });
 
     await admin
       .post(`/api/tournaments/${t.id}/divisions`)
@@ -203,6 +203,6 @@ describe('Tournaments (e2e)', () => {
     await ctx.http().get('/api/public/tournaments/verao-2027').expect(200);
 
     await admin.put('/api/settings/featured-tournament').send({ tournamentId: null }).expect(200);
-    expect((await ctx.http().get('/api/public/featured')).body).toEqual({ tournament: null });
+    expect((await ctx.http().get('/api/public/featured')).body.tournament).toBeNull();
   });
 });

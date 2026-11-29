@@ -1,0 +1,90 @@
+import { decodeSource } from '@s2t/domain';
+import type { Category, Modality } from '@s2t/shared';
+import { messages } from '@/messages/pt-BR';
+
+export const TIME_ZONE = 'America/Sao_Paulo';
+
+const dateTime = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: TIME_ZONE,
+});
+const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: TIME_ZONE });
+const time = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short', timeZone: TIME_ZONE });
+
+export const formatDateTime = (iso: string | null | undefined) =>
+  iso ? dateTime.format(new Date(iso)) : '—';
+export const formatDate = (iso: string | null | undefined) =>
+  iso ? date.format(new Date(iso)) : '—';
+export const formatTime = (iso: string | null | undefined) =>
+  iso ? time.format(new Date(iso)) : '—';
+
+export const divisionLabel = (d: { modality: Modality; category: Category }) =>
+  `${messages.modality[d.modality]} ${messages.category[d.category]}`;
+
+/** Group index → "A", "B"... */
+export const groupLetter = (index: number) => String.fromCharCode(65 + index);
+
+/** Knockout round size → "Final", "Semifinal", "Quartas de final"... */
+export function roundLabel(round: number): string {
+  return (
+    (messages.rounds as Record<number, string>)[round] ?? `${messages.rounds.roundOf} ${round}`
+  );
+}
+
+/** "G:0:1" → "1º Grupo A"; "W:4:0" → "Vencedor Semifinal 1". */
+export function sourceLabel(value: string | null | undefined): string {
+  if (!value) return messages.home.toBeDefined;
+  const source = decodeSource(value);
+  if (!source) return messages.home.toBeDefined;
+  if (source.kind === 'GROUP') {
+    return `${source.position}º ${messages.competition.group} ${groupLetter(source.groupIndex)}`;
+  }
+  return `${messages.competition.winnerOf} ${roundLabel(source.round)} ${source.position + 1}`;
+}
+
+/**
+ * <input type="datetime-local"> works in the browser's local time.
+ * The event happens in Brazil and admins use Brazilian devices, so local == São Paulo.
+ */
+export function toDateTimeLocal(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function fromDateTimeLocal(value: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** "Verão 2027 — Praia!" → "verao-2027-praia" */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '') // strip accents (combining marks)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+/**
+ * Display order for match lists: scheduled time first (unscheduled last), then group
+ * stage before knockout, group rounds ascending, knockout rounds from first to final.
+ */
+export function compareMatches(
+  a: { scheduledAt: string | null; stage: string; round: number; position: number },
+  b: { scheduledAt: string | null; stage: string; round: number; position: number },
+): number {
+  if (a.scheduledAt !== b.scheduledAt) {
+    if (!a.scheduledAt) return 1;
+    if (!b.scheduledAt) return -1;
+    return a.scheduledAt < b.scheduledAt ? -1 : 1;
+  }
+  if (a.stage !== b.stage) return a.stage === 'GROUP' ? -1 : 1;
+  if (a.round !== b.round) return a.stage === 'GROUP' ? a.round - b.round : b.round - a.round;
+  return a.position - b.position;
+}

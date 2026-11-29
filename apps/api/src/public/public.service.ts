@@ -63,12 +63,13 @@ export class PublicService {
   /** Snapshot for the home page (tournament chosen by the admin), or null. */
   async featured() {
     const id = await this.tournaments.getFeaturedId();
-    if (!id) return { tournament: null };
+    const display = await this.tournaments.getDisplay();
+    if (!id) return { tournament: null, display };
     const tournament = await this.prisma.tournament.findFirst({
       where: { id, status: { not: 'DRAFT' } },
       select: publicTournamentSelect,
     });
-    return { tournament: tournament ? await this.withCompetition(tournament) : null };
+    return { tournament: tournament ? await this.withCompetition(tournament) : null, display };
   }
 
   async bySlug(slug: string) {
