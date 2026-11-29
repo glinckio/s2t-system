@@ -1,0 +1,105 @@
+import type { LiveMatch, PublicDivision, PublicTournament } from '@s2t/shared';
+import { compareMatches } from '@/lib/format';
+
+/** One court row on a carousel slide: what is being played now and what comes next. */
+export interface CourtLane {
+  courtId: string | null;
+  courtName: string | null;
+  current: LiveMatch | null;
+  next: LiveMatch[];
+}
+
+export interface CarouselSlide {
+  division: PublicDivision;
+  lanes: CourtLane[];
+  liveCount: number;
+}
+
+const isOpen = (m: LiveMatch) => m.status === 'IN_PROGRESS' || m.status === 'SCHEDULED';
+
+/**
+ * Live carousel: one slide per division that still has matches to play today
+ * (in progress or scheduled). Divisions with live matches come first. Inside a slide,
+ * one lane per court (court order), with the match in progress and the next ones.
+ */
+export function buildSlides(tournament: PublicTournament, maxNext = 2): CarouselSlide[] {
+  const courtOrder = new Map(tournament.courts.map((c) => [c.id, c]));
+  const slides: CarouselSlide[] = [];
+
+  for (const division of tournament.divisions) {
+    const open = division.matches.filter(isOpen).sort(compareMatches);
+    if (open.length === 0) continue;
+
+    const byCourt = new Map<string | null, LiveMatch[]>();
+    for (const match of open) {
+      const key = match.courtId && courtOrder.has(match.courtId) ? match.courtId : null;
+      byCourt.set(key, [...(byCourt.get(key) ?? []), match]);
+    }
+
+    const lanes: CourtLane[] = [...byCourt.entries()]
+      .sort(([a], [b]) => {
+        if (a === null) return 1;
+        if (b === null) return -1;
+        return courtOrder.get(a)!.sortOrder - courtOrder.get(b)!.sortOrder;
+      })
+      .map(([courtId, matches]) => {
+        const current = matches.find((m) => m.status === 'IN_PROGRESS') ?? null;
+        return {
+          courtId,
+          courtName: courtId ? courtOrder.get(courtId)!.name : null,
+          current,
+          next: matches.filter((m) => m !== current && m.status === 'SCHEDULED').slice(0, maxNext),
+        };
+      });
+
+    slides.push({
+      division,
+      lanes,
+      liveCount: open.filter((m) => m.status === 'IN_PROGRESS').length,
+    });
+  }
+
+  return slides.sort(
+    (a, b) =>
+      Number(b.liveCount > 0) - Number(a.liveCount > 0) ||
+      a.division.sortOrder - b.division.sortOrder,
+  );
+}
+
+export interface Podium {
+  champion: string;
+  runnerUp: string | null;
+  /** Beach volleyball has no 3rd-place match: both semifinal losers share 3rd. */
+  third: string[];
+}
+
+const closed = (m: LiveMatch) => m.status === 'FINISHED' || m.status === 'WALKOVER';
+const loserOf = (m: LiveMatch) => (m.winnerId === m.teamAId ? m.teamBId : m.teamAId);
+
+/** Final placings of a division, or null while it is still being played. */
+export function podiumFor(division: PublicDivision): Podium | null {
+  const knockout = division.matches.filter((m) => m.stage === 'KNOCKOUT');
+  if (knockout.length > 0) {
+    const final = knockout.find((m) => m.round === 2);
+    if (!final || !closed(final) || !final.winnerId) return null;
+    const semis = knockout.filter((m) => m.round === 4 && closed(m));
+    return {
+      champion: final.winnerId,
+      runnerUp: loserOf(final),
+      third: semis.map(loserOf).filter((id): id is string => id !== null),
+    };
+  }
+
+  // No knockout: a single group decides it, once every match is closed.
+  const group = division.groups[0];
+  const qualifiers = division.rules.groupStage.qualifiersPerGroup;
+  if (division.groups.length !== 1 || !group || qualifiers > 0) return null;
+  if (!division.matches.every(closed) || division.matches.length === 0) return null;
+  const [first, second, third] = group.rows;
+  if (!first) return null;
+  return {
+    champion: first.teamId,
+    runnerUp: second?.teamId ?? null,
+    third: third ? [third.teamId] : [],
+  };
+}

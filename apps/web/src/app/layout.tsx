@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { messages } from '@/messages/pt-BR';
 import { Providers } from './providers';
@@ -15,8 +15,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: messages.app.name,
+  title: { default: messages.app.name, template: `%s · ${messages.app.name}` },
   description: messages.app.description,
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    siteName: messages.app.name,
+    title: messages.app.name,
+    description: messages.app.description,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0a0a0a',
+  colorScheme: 'dark light',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

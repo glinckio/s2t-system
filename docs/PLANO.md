@@ -305,14 +305,14 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 7 — Tela pública (semana 6–8)
 
-- [ ] Home por status (seção 4).
-- [ ] Formulário público de inscrição.
-- [ ] Carrossel ao vivo + cards de jogo (dupla com fotos, quarteto com nome do time) + tabela.
-- [ ] Layouts mobile / desktop / TV.
-- [ ] SEO básico + Open Graph (compartilhar link no WhatsApp com banner).
-- [ ] Página de detalhe do jogo / divisão (opcional, mas útil no celular).
+- [x] Home por status (seção 4).
+- [x] Formulário público de inscrição (`/register`, com honeypot, aceite LGPD e Turnstile opcional) + página `/privacy`.
+- [x] Carrossel ao vivo + cards de jogo (dupla com fotos, quarteto com nome do time) + tabela.
+- [x] Layouts mobile / desktop / TV (`/tv`: tela sempre acesa, recarga diária às 4h, 1 próximo jogo por quadra para caber sem rolagem).
+- [x] SEO básico + Open Graph (compartilhar link no WhatsApp com banner).
+- [ ] Página de detalhe do jogo / divisão (opcional, fica para depois).
 
-**Aceite:** testado em celular Android/iOS, notebook e numa TV real do local (resolução e distância).
+**Aceite:** testado em celular Android/iOS, notebook e numa TV real do local (resolução e distância). 🟡 Validado no navegador com tamanhos emulados (375 px, 800 px, 1440 px e 1920×1080): inscrição real enviada; troca de status refletida ao vivo sem recarregar; pontos ao vivo; rotação automática no desktop/TV e abas no celular; pódio conferido (3º lugar = perdedores da semifinal; sem mata-mata, desempate por razão de pontos). **Falta:** conferir em aparelhos reais e na TV do local (Etapa 8).
 
 ### Etapa 8 — Qualidade e ensaio (semana 8–9)
 

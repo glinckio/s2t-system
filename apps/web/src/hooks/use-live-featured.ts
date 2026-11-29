@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  DisplaySettings,
   FeaturedResponse,
   MatchUpdatedPayload,
   PublicTournament,
@@ -19,6 +20,8 @@ import {
 } from '@/lib/live/socket';
 
 export const featuredQueryKey = ['public', 'featured'] as const;
+
+const DEFAULT_DISPLAY: DisplaySettings = { carouselSeconds: 15 };
 
 export type { ConnectionState };
 
@@ -88,5 +91,10 @@ export function useLiveFeatured() {
     };
   }, [queryClient, tournamentId]);
 
-  return { ...query, tournament: query.data?.tournament ?? null, connection };
+  return {
+    ...query,
+    tournament: query.data?.tournament ?? null,
+    display: query.data?.display ?? DEFAULT_DISPLAY,
+    connection,
+  };
 }

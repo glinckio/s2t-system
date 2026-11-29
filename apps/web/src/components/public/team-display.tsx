@@ -1,0 +1,138 @@
+import type { PublicTeam } from '@s2t/shared';
+import { cn } from 'cn';
+import { sourceLabel } from '@/lib/format';
+
+type Size = 'sm' | 'md' | 'lg' | 'xl';
+
+const AVATAR: Record<Size, string> = {
+  sm: 'size-7 text-[10px]',
+  md: 'size-10 text-xs',
+  lg: 'size-14 text-sm',
+  xl: 'size-20 text-base',
+};
+/** Overlap of the two duo photos, proportional to the avatar size. */
+const OVERLAP: Record<Size, string> = {
+  sm: '-space-x-1.5',
+  md: '-space-x-2.5',
+  lg: '-space-x-3',
+  xl: '-space-x-4',
+};
+const NAME: Record<Size, string> = {
+  sm: 'text-sm',
+  md: 'text-base',
+  lg: 'text-base sm:text-lg',
+  xl: 'text-2xl',
+};
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+}
+
+/** Round photo with initials fallback (photos are optional). */
+export function Avatar({
+  name,
+  url,
+  size = 'md',
+}: {
+  name: string;
+  url: string | null;
+  size?: Size;
+}) {
+  return (
+    <span
+      className={cn(
+        'bg-muted text-muted-foreground ring-background inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-2',
+        AVATAR[size],
+      )}
+      aria-hidden
+    >
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small, pre-resized uploads
+        <img src={url} alt="" className="size-full object-cover" loading="lazy" />
+      ) : (
+        initials(name)
+      )}
+    </span>
+  );
+}
+
+interface TeamDisplayProps {
+  team: PublicTeam | undefined;
+  /** Shown when the team is not defined yet (knockout slot). */
+  source?: string | null;
+  isDuo: boolean;
+  size?: Size;
+  align?: 'start' | 'end' | 'center';
+  /** Stacked (photo above name) for score cards. */
+  stacked?: boolean;
+  className?: string;
+}
+
+/**
+ * Duo: both players' photos + names (more personal, the format's highlight).
+ * Quartet: crest + team name.
+ */
+export function TeamDisplay({
+  team,
+  source,
+  isDuo,
+  size = 'md',
+  align = 'start',
+  stacked = false,
+  className,
+}: TeamDisplayProps) {
+  if (!team) {
+    return (
+      <span className={cn('text-muted-foreground italic', NAME[size], className)}>
+        {sourceLabel(source)}
+      </span>
+    );
+  }
+
+  const players = team.players.map((p) => p.player);
+  const title = isDuo ? players.map((p) => p.name.split(' ')[0]).join(' / ') : team.name;
+  const subtitle = isDuo ? team.name : null;
+
+  const pictures = isDuo ? (
+    <span className={cn('flex shrink-0', OVERLAP[size])}>
+      {players.slice(0, 2).map((p) => (
+        <Avatar key={p.id} name={p.name} url={p.photoUrl} size={size} />
+      ))}
+    </span>
+  ) : (
+    <Avatar name={team.name} url={team.crestUrl} size={size} />
+  );
+
+  return (
+    <span
+      className={cn(
+        'flex min-w-0 gap-3',
+        stacked ? 'flex-col items-center text-center' : 'items-center',
+        !stacked && align === 'end' && 'flex-row-reverse text-right',
+        className,
+      )}
+    >
+      {pictures}
+      <span className={cn('min-w-0', stacked && 'w-full')}>
+        <span
+          className={cn(
+            'block leading-tight font-semibold',
+            // Score cards are narrow on phones: wrap the names instead of cutting them.
+            stacked ? 'line-clamp-2 text-balance break-words' : 'truncate',
+            NAME[size],
+          )}
+        >
+          {title}
+        </span>
+        {subtitle && (
+          <span className="text-muted-foreground block truncate text-xs">{subtitle}</span>
+        )}
+      </span>
+    </span>
+  );
+}
