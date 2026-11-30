@@ -96,17 +96,17 @@ Aba **Dados**, complete e **Salvar**:
 Aba **Divisões** → **Nova divisão**. Primeiro escolha o **Tipo de competição**; os campos mudam
 conforme o tipo. Crie as três:
 
-| Campo                                               | Dupla Mista                   | Dupla Masculina   | Quarteto Misto       |
-| --------------------------------------------------- | ----------------------------- | ----------------- | -------------------- |
-| Modalidade / Categoria                              | Dupla / Misto                 | Dupla / Masculino | Quarteto / Misto     |
-| Tipo de competição                                  | Fase de grupos + eliminatória | Pontos corridos   | Eliminatória simples |
-| Quantidade de grupos                                | 2                             | —                 | —                    |
-| Quantos times passam para a eliminatória (no total) | 4                             | —                 | —                    |
-| Jogos da fase de grupos / da tabela                 | 1 set                         | 1 set             | —                    |
-| Jogos da eliminatória                               | Melhor de 3 sets              | —                 | 1 set                |
-| Pontos do set de desempate                          | 15                            | —                 | —                    |
-| Reservas por time                                   | —                             | —                 | 2                    |
-| Duração média de um jogo (minutos)                  | 30                            | 30                | 40                   |
+| Campo                               | Dupla Mista                   | Dupla Masculina   | Quarteto Misto       |
+| ----------------------------------- | ----------------------------- | ----------------- | -------------------- |
+| Modalidade / Categoria              | Dupla / Misto                 | Dupla / Masculino | Quarteto / Misto     |
+| Tipo de competição                  | Fase de grupos + eliminatória | Pontos corridos   | Eliminatória simples |
+| Quantidade de grupos                | 2                             | —                 | —                    |
+| Quantos times passam                | 4                             | —                 | —                    |
+| Jogos da fase de grupos / da tabela | 1 set                         | 1 set             | —                    |
+| Jogos da eliminatória               | Melhor de 3 sets              | —                 | 1 set                |
+| Pontos do set de desempate          | 15                            | —                 | —                    |
+| Reservas por time                   | —                             | —                 | 2                    |
+| Duração média de um jogo (minutos)  | 30                            | 30                | 40                   |
 
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
 - [ ] Crie também uma divisão extra de **Dupla eliminatória** (ex.: Dupla Feminina, 6 times) para

@@ -332,7 +332,7 @@ export const messages = {
         category: 'Categoria',
         groupCount: 'Quantidade de grupos',
         groupCountHint: 'Os times confirmados são divididos igualmente entre os grupos no sorteio.',
-        qualifiers: 'Quantos times passam para a eliminatória (no total)',
+        qualifiers: 'Quantos times passam',
         qualifiersHint:
           'Sai da tabela geral: primeiro os 1º colocados de cada grupo, depois os 2º, os 3º… Ex.: 3 grupos e 8 passam = 2 de cada grupo + os 2 melhores 3º.',
         groupBestOf: 'Jogos da fase de grupos',
