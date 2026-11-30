@@ -329,7 +329,7 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Etapa 9 — Deploy e operação (semana 9–10)
 
-- [x] Ambientes `staging` e `production` no mesmo VPS (Hetzner, com EasyPanel) via Docker (`infra/`): Traefik do EasyPanel com HTTPS → Caddy interno separando os caminhos, Postgres, Garage (fotos), migrações, API, site e backup por ambiente.
+- [x] Ambientes `staging` e `production` no mesmo VPS (Hetzner, dedicada) via Docker (`infra/`): Caddy com HTTPS automático na frente, Postgres, Garage (fotos), migrações, API, site e backup por ambiente.
 - [x] **Deploy automático**: merge na `main` → CI → imagens publicadas no GHCR → staging → produção, via SSH (`.github/workflows/deploy.yml`). Volta de versão com _Re-run_ do deploy anterior.
 - [x] Backup automático do banco (diário às 5h, 14 dias, e antes de cada deploy). Restauração testada.
 - [x] **Plano B do dia** documentado em `docs/DEPLOY.md` (internet, mesário sem celular, placar errado, TV, servidor fora, deploy que deu errado).
@@ -373,7 +373,7 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 
 ### Em aberto (não bloqueiam o início)
 
-- **Hospedagem** — VPS da Hetzner que já roda o EasyPanel (decidido em 29/11/2026); o S2T entra pelo Traefik do EasyPanel: produção e staging no mesmo servidor, sem domínio por enquanto (endereços sslip.io). Fotos no Garage (o MinIO parou de publicar versões gratuitas em 2025; segue só no ambiente local de dev).
+- **Hospedagem** — VPS da Hetzner dedicada ao S2T (decidido em 29/11/2026; EasyPanel removido em 30/11/2026): produção e staging no mesmo servidor, sem domínio por enquanto (endereços sslip.io). Fotos no Garage (o MinIO parou de publicar versões gratuitas em 2025; segue só no ambiente local de dev).
 - **Regras especiais de formato** — detalhar depois; motor de formato já nasce extensível.
 - **Pagamento online** — por ora confirmação manual; Pix integrado vai p/ backlog.
 

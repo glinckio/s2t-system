@@ -1,19 +1,11 @@
-{
-	# TLS ends at EasyPanel's Traefik; Caddy only routes paths over plain HTTP.
-	auto_https off
-	servers {
-		# Keep the client IP that Traefik puts in X-Forwarded-For (API uses TRUST_PROXY=2).
-		trusted_proxies static private_ranges
-	}
-}
-
 # One origin per environment: the browser only ever talks to this host.
+# Caddy gets and renews the Let's Encrypt certificates for both hosts by itself.
 # {args[0]} = stack name (prod | staging); containers join the s2t-edge network with
 # aliases <stack>-web, <stack>-api and <stack>-garage.
 (s2t) {
 	encode zstd gzip
 
-	# API and realtime go straight to the API (Traefik + Caddy in front → TRUST_PROXY=2).
+	# API and realtime go straight to the API (one proxy hop → TRUST_PROXY=1).
 	handle /api/* {
 		reverse_proxy {args[0]}-api:3333
 	}
@@ -57,10 +49,10 @@
 	}
 }
 
-http://{$PROD_HOST} {
+{$PROD_HOST} {
 	import s2t prod
 }
 
-http://{$STAGING_HOST} {
+{$STAGING_HOST} {
 	import s2t staging
 }

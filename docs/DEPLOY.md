@@ -1,18 +1,19 @@
 # Deploy e operação
 
-Tudo roda na **VPS da Hetzner que já tem o EasyPanel**: produção e staging lado a lado, cada um
-com seu banco, suas fotos e seu backup. O **Traefik do EasyPanel** continua dono das portas 80/443 e
-do HTTPS (Let's Encrypt); ele entrega os dois endereços do S2T para um Caddy interno, que separa os
-caminhos. Os outros sites do EasyPanel não são afetados.
+Tudo roda na **VPS da Hetzner (`2.29.32.232`), dedicada ao S2T**: produção e staging lado a lado,
+cada um com seu banco, suas fotos e seu backup. O Caddy recebe tudo nas portas 80/443 e cuida do
+HTTPS sozinho (certificados Let's Encrypt, renovados automaticamente).
 
 ```
-navegador ──https──▶ Traefik (EasyPanel) ──▶ Caddy ─┬─ /api, /socket.io, /health/ready ─▶ API (NestJS)
-                                                    ├─ /s2t-media ───────────────────────▶ Garage (fotos)
-                                                    └─ resto ────────────────────────────▶ site (Next.js)
+navegador ──https──▶ Caddy ─┬─ /api, /socket.io, /health/ready ─▶ API (NestJS)
+                            ├─ /s2t-media ───────────────────────▶ Garage (fotos)
+                            └─ resto ────────────────────────────▶ site (Next.js)
 ```
 
-Os containers do S2T não aparecem no painel do EasyPanel (são gerenciados pelo deploy do GitHub);
-veja com `docker ps` na VPS.
+| Ambiente | Endereço                                 |
+| -------- | ---------------------------------------- |
+| Produção | https://s2t.2-29-32-232.sslip.io         |
+| Staging  | https://staging.s2t.2-29-32-232.sslip.io |
 
 Arquivos: `infra/edge` (Caddy, compartilhado), `infra/app` (um ambiente), `infra/deploy.sh`,
 `.github/workflows/deploy.yml`.
@@ -38,28 +39,17 @@ A VPS não precisa acessar o repositório nem construir nada: só baixa as image
 
 ## 1. Servidor (só na primeira vez)
 
-- A VPS já tem Docker e o EasyPanel. Recomendado: pelo menos 4 GB de RAM livres para os dois
-  ambientes, e os **backups automáticos** da Hetzner ligados (cópia do servidor inteiro, com as fotos).
+- VPS **Ubuntu** com 4 vCPU e 8 GB de RAM. Deixe os **backups automáticos** da Hetzner ligados
+  (cópia do servidor inteiro, com as fotos).
 
-Como `root` na VPS:
+Como `root` na VPS (já feito na configuração inicial):
 
 ```bash
-# Usuário só para deploy (o GitHub entra com ele)
-adduser --disabled-password --gecos "" deploy
+curl -fsSL https://get.docker.com | sh          # se o Docker não estiver instalado
+adduser --disabled-password --gecos "" deploy   # usuário só para o deploy do GitHub
 usermod -aG docker deploy
-mkdir -p /srv/s2t/app && chown -R deploy:deploy /srv/s2t
+mkdir -p /srv/s2t/app /srv/s2t/backups && chown -R deploy:deploy /srv/s2t
 ```
-
-**Ligar os endereços no Traefik do EasyPanel** (uma vez):
-
-1. Confira os nomes usados pelo EasyPanel (normalmente `http`, `https` e `letsencrypt`):
-   `grep -nE "entryPoints|certResolver|letsencrypt" /etc/easypanel/traefik/config/main.yaml`
-2. Copie `infra/edge/traefik-easypanel.yaml` do repositório para
-   `/etc/easypanel/traefik/config/custom.yaml`, trocando os dois endereços pelos seus (e os nomes,
-   se forem diferentes). O Traefik lê o arquivo sozinho.
-3. Confira que a rede do EasyPanel existe: `docker network ls | grep easypanel`.
-
-> Atenção: o EasyPanel não pode ter outro app usando os mesmos endereços.
 
 **Chave SSH do GitHub** (no seu computador, uma chave só para isso):
 
@@ -91,7 +81,7 @@ Crie os arquivos a partir dos exemplos do repositório (`infra/edge/.env.example
 `infra/app/.env.example`):
 
 ```
-/srv/s2t/app/infra/edge/.env          # PROD_HOST, STAGING_HOST, PROXY_NETWORK
+/srv/s2t/app/infra/edge/.env          # PROD_HOST, STAGING_HOST
 /srv/s2t/app/infra/app/.env.prod      # STACK=prod
 /srv/s2t/app/infra/app/.env.staging   # STACK=staging, PUBLIC_HOST de staging
 ```

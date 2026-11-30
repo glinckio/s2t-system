@@ -1,12 +1,16 @@
-# Path router shared by production and staging. EasyPanel's Traefik owns ports 80/443 and the
-# HTTPS certificates, and forwards both hosts to this Caddy over the `easypanel` network
-# (see infra/edge/traefik-easypanel.yaml). infra/deploy.sh starts and reloads it.
+# Shared HTTPS entry point for production and staging on the same server.
+# Owns ports 80/443 and gets Let's Encrypt certificates automatically.
+# infra/deploy.sh starts it and reloads its config on every deploy.
 name: s2t-edge
 
 services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
     environment:
       PROD_HOST: ${PROD_HOST:?set PROD_HOST}
       STAGING_HOST: ${STAGING_HOST:?set STAGING_HOST}
@@ -15,16 +19,11 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     networks:
-      edge:
-      easypanel:
-        aliases: ['s2t-edge']
+      - edge
 
 networks:
   edge:
     name: s2t-edge
-  easypanel:
-    name: ${PROXY_NETWORK:-easypanel}
-    external: true
 
 volumes:
   caddy-data:
