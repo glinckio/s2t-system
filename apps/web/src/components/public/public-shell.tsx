@@ -19,18 +19,33 @@ export function Wordmark({ className }: { className?: string }) {
   );
 }
 
+/** Logo + theme switch, for public pages without their own navigation. */
+export function PublicTopBar() {
+  return (
+    <div className="relative z-20 mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <Link href="/" className="rounded-md" aria-label={messages.app.name}>
+        <Wordmark />
+      </Link>
+      <ThemeToggle />
+    </div>
+  );
+}
+
 /**
  * Frame for every public screen (phones, desktop, TVs). Follows the visitor's theme;
- * `tv` forces the dark arena look and hides the top bar (no interaction on TVs).
+ * `tv` forces the dark arena look (no interaction on TVs). `bar={false}` when the page
+ * draws its own navigation (the home).
  */
 export function PublicShell({
   children,
   className,
   tv = false,
+  bar = !tv,
 }: {
   children: ReactNode;
   className?: string;
   tv?: boolean;
+  bar?: boolean;
 }) {
   return (
     <div
@@ -40,14 +55,7 @@ export function PublicShell({
         className,
       )}
     >
-      {!tv && (
-        <div className="relative z-20 mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-          <Link href="/" className="rounded-md" aria-label={messages.app.name}>
-            <Wordmark />
-          </Link>
-          <ThemeToggle />
-        </div>
-      )}
+      {bar && <PublicTopBar />}
       {children}
     </div>
   );

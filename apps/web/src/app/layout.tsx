@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow_Condensed, Fraunces, Geist, Geist_Mono } from 'next/font/google';
+import {
+  Barlow_Condensed,
+  Geist_Mono,
+  Instrument_Serif,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 import { messages } from '@/messages/pt-BR';
 import { Providers } from './providers';
 import './globals.css';
 
-const geistSans = Geist({
+/** UI / body text. */
+const jakarta = Plus_Jakarta_Sans({
   variable: '--font-sans',
   subsets: ['latin'],
 });
@@ -14,10 +20,11 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-/** Hero headlines (elegant serif, italic accents). */
-const fraunces = Fraunces({
-  variable: '--font-fraunces',
+/** Headlines: fine editorial serif (regular weight, italic accents). */
+const instrumentSerif = Instrument_Serif({
+  variable: '--font-serif',
   subsets: ['latin'],
+  weight: '400',
   style: ['normal', 'italic'],
 });
 
@@ -54,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       lang="pt-BR"
       // next-themes sets the theme class before hydration.
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${barlow.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${geistMono.variable} ${instrumentSerif.variable} ${barlow.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>

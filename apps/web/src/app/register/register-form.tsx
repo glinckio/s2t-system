@@ -101,7 +101,7 @@ export function RegisterForm() {
     return (
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <CheckCircle2Icon className="text-brand-ink size-14" aria-hidden />
-        <h1 className="font-display text-4xl font-medium tracking-tight">{t.successTitle}</h1>
+        <h1 className="font-display text-4xl tracking-tight">{t.successTitle}</h1>
         <p className="text-muted-foreground">{t.successBody}</p>
         {result.registrationInstructions && (
           <div className="surface w-full rounded-2xl p-5 text-left">
@@ -201,9 +201,7 @@ function Form({
         <Link href="/" className="text-muted-foreground text-sm hover:underline">
           ← {t.backHome}
         </Link>
-        <h1 className="font-display mt-4 text-4xl font-medium tracking-tight sm:text-5xl">
-          {t.title}
-        </h1>
+        <h1 className="font-display mt-4 text-4xl tracking-tight sm:text-5xl">{t.title}</h1>
         <p className="text-muted-foreground">{t.subtitle(tournamentName)}</p>
       </div>
 

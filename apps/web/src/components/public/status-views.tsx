@@ -19,7 +19,7 @@ function SectionTitle({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="flex flex-col gap-2">
       {kicker && <p className="eyebrow text-brand-ink">{kicker}</p>}
-      <h2 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">{title}</h2>
+      <h2 className="font-display text-4xl tracking-tight sm:text-5xl">{title}</h2>
     </div>
   );
 }
@@ -44,15 +44,6 @@ export function RegistrationClosedView({ tournament }: { tournament: PublicTourn
   );
 }
 
-/** Per-category art: sunset for women, ocean for men, lagoon for mixed. */
-const ART: Record<PublicDivision['category'], string> = {
-  FEMALE:
-    'bg-[linear-gradient(135deg,oklch(0.78_0.15_40),oklch(0.62_0.2_10)_55%,oklch(0.42_0.14_330))]',
-  MALE: 'bg-[linear-gradient(135deg,oklch(0.75_0.12_220),oklch(0.5_0.16_250)_55%,oklch(0.3_0.1_265))]',
-  MIXED:
-    'bg-[linear-gradient(135deg,oklch(0.85_0.14_90),oklch(0.65_0.13_170)_55%,oklch(0.4_0.1_220))]',
-};
-
 function DivisionsGrid({
   tournament,
   showTeams,
@@ -67,48 +58,37 @@ function DivisionsGrid({
         const max = division.rules.maxTeams;
         const soldOut = filled >= max;
         return (
-          <article key={division.id} className="surface flex flex-col gap-4 rounded-[1.75rem] p-3">
-            <div
-              className={cn(
-                'relative isolate flex h-40 flex-col justify-between overflow-hidden rounded-[1.25rem] p-4 text-white',
-                ART[division.category],
-              )}
-            >
-              {/* Big modality word as a watermark (decorative). */}
+          <article key={division.id} className="surface flex flex-col gap-4 rounded-[1.5rem] p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-display text-3xl leading-none">{divisionLabel(division)}</h3>
               <span
-                className="font-score absolute -top-5 -right-2 -z-10 text-8xl font-extrabold tracking-tight uppercase opacity-20"
-                aria-hidden
+                className={cn(
+                  'shrink-0 rounded-full px-3 py-1 text-xs font-semibold',
+                  soldOut ? 'bg-live/10 text-live' : 'bg-brand/10 text-brand-ink',
+                )}
               >
-                {messages.modality[division.modality]}
-              </span>
-              <span className="relative self-start rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
                 {soldOut ? t.soldOut : t.spots(filled, max)}
               </span>
-              <h3 className="font-score text-3xl leading-none font-bold tracking-wide uppercase drop-shadow">
-                {divisionLabel(division)}
-              </h3>
             </div>
-            <div className="flex flex-col gap-3 px-2 pb-2">
-              <p className="text-muted-foreground text-sm">{formatSummary(division)}</p>
-              <div className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden>
-                <div
-                  className={cn('h-full rounded-full', soldOut ? 'bg-live' : 'bg-brand')}
-                  style={{ width: `${Math.min(100, Math.round((filled / max) * 100))}%` }}
-                />
-              </div>
-              {showTeams && (
-                <ul className="mt-1 flex flex-col gap-2">
-                  {division.teams.length === 0 && (
-                    <li className="text-muted-foreground text-sm">{t.noTeamsYet}</li>
-                  )}
-                  {division.teams.map((team) => (
-                    <li key={team.id}>
-                      <TeamDisplay team={team} isDuo={division.modality === 'DUO'} size="md" />
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <p className="text-muted-foreground text-sm">{formatSummary(division)}</p>
+            <div className="bg-muted h-1 overflow-hidden rounded-full" aria-hidden>
+              <div
+                className={cn('h-full rounded-full', soldOut ? 'bg-live' : 'bg-brand')}
+                style={{ width: `${Math.min(100, Math.round((filled / max) * 100))}%` }}
+              />
             </div>
+            {showTeams && (
+              <ul className="mt-1 flex flex-col gap-2">
+                {division.teams.length === 0 && (
+                  <li className="text-muted-foreground text-sm">{t.noTeamsYet}</li>
+                )}
+                {division.teams.map((team) => (
+                  <li key={team.id}>
+                    <TeamDisplay team={team} isDuo={division.modality === 'DUO'} size="md" />
+                  </li>
+                ))}
+              </ul>
+            )}
           </article>
         );
       })}

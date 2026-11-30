@@ -43,7 +43,7 @@ export function UsersScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{t.title}</h1>
+        <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{t.title}</h1>
         <NewUserDialog />
       </div>
       {users.isPending ? (

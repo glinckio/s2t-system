@@ -3,7 +3,7 @@ import { PublicShell } from '@/components/public/public-shell';
 
 export default function HomePage() {
   return (
-    <PublicShell>
+    <PublicShell bar={false}>
       <LiveHome />
     </PublicShell>
   );

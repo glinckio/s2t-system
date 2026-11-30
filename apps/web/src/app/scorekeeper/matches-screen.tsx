@@ -36,7 +36,7 @@ export function MatchesScreen() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <h1 className="font-display text-3xl font-medium tracking-tight">{t.matches}</h1>
+      <h1 className="font-display text-3xl tracking-tight">{t.matches}</h1>
       {list.length === 0 && <p className="text-muted-foreground">{t.empty}</p>}
       {[...byCourt.entries()].map(([court, items]) => (
         <section key={court} className="flex flex-col gap-2">

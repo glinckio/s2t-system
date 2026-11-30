@@ -130,6 +130,8 @@ export const messages = {
     bracket: 'Eliminatória',
     divisions: 'Categorias',
     seeDivisions: 'Ver categorias',
+    navHome: 'Início',
+    navPrivacy: 'Privacidade',
     spotsLabel: 'Vagas',
     teamsRegistered: 'Times inscritos',
     teamsCount: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,

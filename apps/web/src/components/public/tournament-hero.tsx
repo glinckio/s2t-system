@@ -60,7 +60,7 @@ export function TournamentHero({
           </p>
           <h1
             className={cn(
-              'font-display font-medium tracking-tight text-balance',
+              'font-display tracking-tight text-balance',
               compact
                 ? tv
                   ? 'text-4xl'
