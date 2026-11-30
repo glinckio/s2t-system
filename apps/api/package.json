@@ -25,6 +25,7 @@
     "postinstall": "prisma generate",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
+    "db:seed-teams": "tsx prisma/seed-teams.ts",
     "db:fresh": "prisma migrate reset --force && prisma db seed -- --admin-only"
   },
   "dependencies": {
