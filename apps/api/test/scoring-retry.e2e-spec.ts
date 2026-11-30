@@ -4,6 +4,7 @@ import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } f
 
 const rules = {
   format: 'ROUND_ROBIN',
+  maxTeams: 16,
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

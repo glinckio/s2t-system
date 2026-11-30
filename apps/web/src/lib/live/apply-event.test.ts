@@ -42,6 +42,7 @@ const snapshot = (): PublicTournament => ({
       rules: {
         maxReserves: 0,
         format: 'ROUND_ROBIN',
+        maxTeams: 16,
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },
@@ -57,6 +58,7 @@ const snapshot = (): PublicTournament => ({
       rules: {
         maxReserves: 0,
         format: 'ROUND_ROBIN',
+        maxTeams: 16,
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },

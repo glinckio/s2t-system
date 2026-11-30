@@ -210,11 +210,15 @@ function Form({
             })}
           >
             <option value="">{t.chooseDivision}</option>
-            {divisions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {divisionLabel(d)}
-              </option>
-            ))}
+            {divisions.map((d) => {
+              const full = d.teams.length >= d.rules.maxTeams;
+              return (
+                <option key={d.id} value={d.id} disabled={full}>
+                  {divisionLabel(d)}
+                  {full && ` (${t.soldOut})`}
+                </option>
+              );
+            })}
           </NativeSelect>
         </Field>
 

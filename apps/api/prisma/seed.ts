@@ -98,6 +98,7 @@ const divisions: DivisionSeed[] = [
     category: 'MIXED',
     rules: {
       format: 'GROUPS_KNOCKOUT',
+      maxTeams: 16,
       groupStage: { groupCount: 2, qualifiers: 4 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 3, tieBreakPoints: 15 },
@@ -118,6 +119,7 @@ const divisions: DivisionSeed[] = [
     category: 'MALE',
     rules: {
       format: 'GROUPS_KNOCKOUT',
+      maxTeams: 16,
       groupStage: { groupCount: 2, qualifiers: 4 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 3, tieBreakPoints: 15 },
@@ -137,6 +139,7 @@ const divisions: DivisionSeed[] = [
     rules: {
       maxReserves: 2,
       format: 'ROUND_ROBIN',
+      maxTeams: 16,
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       estimatedMatchMinutes: 30,
     },
@@ -148,6 +151,7 @@ const divisions: DivisionSeed[] = [
     rules: {
       maxReserves: 2,
       format: 'GROUPS_KNOCKOUT',
+      maxTeams: 16,
       groupStage: { groupCount: 1, qualifiers: 2 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 1, tieBreakPoints: 21 },

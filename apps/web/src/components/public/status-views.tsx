@@ -69,7 +69,9 @@ function DivisionsGrid({
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-lg font-bold">{divisionLabel(division)}</h3>
             <span className="text-muted-foreground text-sm">
-              {t.teamsCount(division.teams.length)}
+              {division.teams.length >= division.rules.maxTeams
+                ? t.soldOut
+                : t.spots(division.teams.length, division.rules.maxTeams)}
             </span>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">{formatSummary(division)}</p>

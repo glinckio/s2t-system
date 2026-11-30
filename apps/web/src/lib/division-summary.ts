@@ -11,8 +11,8 @@ export interface FormatInput {
   groupCount: number;
   /** Total teams that reach the bracket (groups + elimination only). */
   qualifiers: number;
-  /** Confirmed teams, when known (editing). Otherwise an example is shown. */
-  teams?: number;
+  /** Division spots: the summary describes a full division. */
+  maxTeams: number;
 }
 
 const roundRobinMatches = (n: number) => (n * (n - 1)) / 2;
@@ -28,13 +28,18 @@ function groupSizes(teams: number, groups: number): number[] {
  * Plain-language description of a division format for the organizer, recalculated as the
  * form changes. Lines starting with "Atenção" are warnings.
  */
-export function describeFormat({ format, groupCount, qualifiers, teams }: FormatInput): string[] {
-  const known = teams !== undefined && teams > 1;
+export function describeFormat({
+  format,
+  groupCount,
+  qualifiers,
+  maxTeams,
+}: FormatInput): string[] {
+  if (!Number.isInteger(maxTeams) || maxTeams < 2) return [];
   const lines: string[] = [];
-  const prefix = (line: string) => (known ? line : `${t.example}: ${line}`);
+  const prefix = (line: string) => `${t.full}: ${line}`;
 
   if (format === 'DOUBLE_ELIMINATION') {
-    const n = known ? teams : 8;
+    const n = maxTeams;
     const size = bracketSizeFor(n);
     lines.push(prefix(t.doubleElimination(n, size, roundLabel(size))));
     if (size > n) lines.push(t.byes(size - n, roundLabel(size)));
@@ -44,14 +49,14 @@ export function describeFormat({ format, groupCount, qualifiers, teams }: Format
   }
 
   if (format === 'ROUND_ROBIN') {
-    const n = known ? teams : 5;
+    const n = maxTeams;
     lines.push(prefix(t.roundRobin(n)));
     lines.push(t.totalMatches(roundRobinMatches(n)));
     return lines;
   }
 
   if (format === 'SINGLE_ELIMINATION') {
-    const n = known ? teams : 8;
+    const n = maxTeams;
     const size = bracketSizeFor(n);
     lines.push(prefix(t.singleElimination(n, size, roundLabel(size))));
     if (size > n) lines.push(t.byes(size - n, roundLabel(size)));
@@ -61,7 +66,7 @@ export function describeFormat({ format, groupCount, qualifiers, teams }: Format
 
   // GROUPS_KNOCKOUT
   if (!Number.isInteger(groupCount) || groupCount < 1) return [];
-  const n = known ? teams : Math.max(groupCount * 4, qualifiers);
+  const n = maxTeams;
   const sizes = groupSizes(n, groupCount);
   lines.push(prefix(t.groups(n, groupCount, Math.min(...sizes), Math.max(...sizes))));
 

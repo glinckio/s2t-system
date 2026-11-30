@@ -92,7 +92,12 @@ export function TeamsTab({ tournament }: { tournament: TournamentDetail }) {
         </Button>
       </div>
 
-      <p className="text-muted-foreground text-sm">{t.counts(confirmed, pending)}</p>
+      <p className="text-muted-foreground text-sm">
+        {t.counts(confirmed, selected.rules.maxTeams, pending)}
+      </p>
+      {confirmed >= selected.rules.maxTeams && (
+        <p className="text-sm font-medium text-amber-600">{t.full}</p>
+      )}
       {locked && <p className="text-muted-foreground text-sm">{t.locked}</p>}
 
       {teams.isPending ? (

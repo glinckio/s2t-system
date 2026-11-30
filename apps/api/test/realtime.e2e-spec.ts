@@ -15,6 +15,7 @@ type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const rules = {
   format: 'ROUND_ROBIN',
+  maxTeams: 16,
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

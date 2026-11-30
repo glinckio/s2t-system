@@ -66,7 +66,15 @@ export class DivisionsService {
     if (changesStructure && (division.hasMatches || !division.editable)) {
       throw conflict('DIVISION_LOCKED');
     }
-    if (data.rules) assertPlayable(data.rules);
+    if (data.rules) {
+      assertPlayable(data.rules);
+      const confirmed = await this.prisma.team.count({
+        where: { divisionId: id, registrationStatus: 'CONFIRMED' },
+      });
+      if (data.rules.maxTeams < confirmed) {
+        throw conflict('DIVISION_MAX_TEAMS_TOO_LOW', { confirmed });
+      }
+    }
 
     const { count } = await this.prisma.division.updateMany({
       where: { id, version },

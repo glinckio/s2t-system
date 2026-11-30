@@ -26,6 +26,8 @@ export const errorMessages = {
   BRACKET_NOT_ENOUGH_QUALIFIERS: 'A eliminatória precisa de pelo menos 2 times.',
   BRACKET_QUALIFIERS_EXCEED_TEAMS: 'Passam mais times para a eliminatória do que há confirmados.',
   FORMAT_NOT_AVAILABLE: 'Este tipo de competição ainda não está disponível.',
+  DIVISION_FULL: 'As vagas desta divisão já estão preenchidas.',
+  DIVISION_MAX_TEAMS_TOO_LOW: 'Já há mais times confirmados do que esse máximo.',
   VERSION_CONFLICT:
     'Outra pessoa alterou isso agora há pouco. Os dados foram atualizados, tente de novo.',
   VALIDATION_FAILED: 'Verifique os campos informados.',

@@ -64,6 +64,7 @@ export async function loginAgent(ctx: TestContext, role: UserRole = 'ADMIN') {
 export const divisionRules = {
   maxReserves: 2,
   format: 'ROUND_ROBIN',
+  maxTeams: 16,
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

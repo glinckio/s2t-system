@@ -47,19 +47,25 @@ const FORMATS: CompetitionFormat[] = [
   'DOUBLE_ELIMINATION',
 ];
 
-const Form = z.object({
-  format: z.enum(FORMATS as [CompetitionFormat, ...CompetitionFormat[]]),
-  modality: z.enum(['DUO', 'QUARTET']),
-  category: z.enum(['FEMALE', 'MALE', 'MIXED']),
-  groupCount: z.coerce.number().int().min(1).max(32),
-  qualifiers: z.coerce.number().int().min(2).max(64),
-  groupBestOf: z.coerce.number(),
-  groupTieBreakPoints: z.coerce.number().int().min(1).max(99),
-  knockoutBestOf: z.coerce.number(),
-  knockoutTieBreakPoints: z.coerce.number().int().min(1).max(99),
-  maxReserves: z.coerce.number().int().min(0).max(10),
-  estimatedMatchMinutes: z.coerce.number().int().min(5).max(240),
-});
+const Form = z
+  .object({
+    format: z.enum(FORMATS as [CompetitionFormat, ...CompetitionFormat[]]),
+    maxTeams: z.coerce.number().int().min(2).max(128),
+    modality: z.enum(['DUO', 'QUARTET']),
+    category: z.enum(['FEMALE', 'MALE', 'MIXED']),
+    groupCount: z.coerce.number().int().min(1).max(32),
+    qualifiers: z.coerce.number().int().min(2).max(64),
+    groupBestOf: z.coerce.number(),
+    groupTieBreakPoints: z.coerce.number().int().min(1).max(99),
+    knockoutBestOf: z.coerce.number(),
+    knockoutTieBreakPoints: z.coerce.number().int().min(1).max(99),
+    maxReserves: z.coerce.number().int().min(0).max(10),
+    estimatedMatchMinutes: z.coerce.number().int().min(5).max(240),
+  })
+  .refine((v) => v.format !== 'GROUPS_KNOCKOUT' || v.qualifiers <= v.maxTeams, {
+    message: messages.admin.divisions.qualifiersOverMax,
+    path: ['qualifiers'],
+  });
 type FormInput = z.input<typeof Form>;
 type FormValues = z.output<typeof Form>;
 
@@ -71,6 +77,7 @@ function toRules(v: FormValues): DivisionRules {
   });
   return DivisionRules.parse({
     format: v.format,
+    maxTeams: v.maxTeams,
     maxReserves: v.modality === 'QUARTET' ? v.maxReserves : 0,
     groupStage:
       v.format === 'GROUPS_KNOCKOUT'
@@ -87,6 +94,7 @@ function toRules(v: FormValues): DivisionRules {
 function toForm(d?: Division): FormInput {
   return {
     format: d?.rules.format ?? 'GROUPS_KNOCKOUT',
+    maxTeams: d?.rules.maxTeams ?? 16,
     modality: d?.modality ?? 'DUO',
     category: d?.category ?? 'MIXED',
     groupCount: d?.rules.groupStage?.groupCount ?? 2,
@@ -211,17 +219,32 @@ function DivisionDialog({
     { invalidate, success: t.saved, onSuccess: onClose },
   );
 
-  const [format, modality, groupCountRaw, qualifiersRaw, groupBestOfRaw, knockoutBestOfRaw] =
-    useWatch({
-      control: form.control,
-      name: ['format', 'modality', 'groupCount', 'qualifiers', 'groupBestOf', 'knockoutBestOf'],
-    });
+  const [
+    format,
+    modality,
+    maxTeamsRaw,
+    groupCountRaw,
+    qualifiersRaw,
+    groupBestOfRaw,
+    knockoutBestOfRaw,
+  ] = useWatch({
+    control: form.control,
+    name: [
+      'format',
+      'modality',
+      'maxTeams',
+      'groupCount',
+      'qualifiers',
+      'groupBestOf',
+      'knockoutBestOf',
+    ],
+  });
   const playable = PLAYABLE_FORMATS.includes(format);
   const summary = describeFormat({
     format,
     groupCount: Number(groupCountRaw),
     qualifiers: Number(qualifiersRaw),
-    teams: division?._count?.teams,
+    maxTeams: Number(maxTeamsRaw),
   });
   const groupBestOf = Number(groupBestOfRaw);
   const knockoutBestOf = Number(knockoutBestOfRaw);
@@ -265,6 +288,9 @@ function DivisionDialog({
                     </option>
                   ))}
                 </NativeSelect>
+              </Field>
+              <Field id="dv-max" label={t.fields.maxTeams} hint={t.fields.maxTeamsHint}>
+                <Input id="dv-max" type="number" min={2} {...form.register('maxTeams')} />
               </Field>
               {modality === 'QUARTET' && (
                 <Field id="dv-res" label={t.fields.maxReserves} hint={t.fields.maxReservesHint}>

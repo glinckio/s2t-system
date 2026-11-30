@@ -100,6 +100,7 @@ conforme o tipo. Crie as três:
 | ----------------------------------- | ----------------------------- | ----------------- | -------------------- |
 | Modalidade / Categoria              | Dupla / Misto                 | Dupla / Masculino | Quarteto / Misto     |
 | Tipo de competição                  | Fase de grupos + eliminatória | Pontos corridos   | Eliminatória simples |
+| Máximo de times                     | 12                            | 6                 | 6                    |
 | Quantidade de grupos                | 2                             | —                 | —                    |
 | Quantos times passam                | 4                             | —                 | —                    |
 | Jogos da fase de grupos / da tabela | 1 set                         | 1 set             | —                    |
@@ -109,6 +110,8 @@ conforme o tipo. Crie as três:
 | Duração média de um jogo (minutos)  | 30                            | 30                | 40                   |
 
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
+- [ ] O quadro **Como vai ficar** usa o máximo de times ("Divisão cheia: 12 times → …").
+- [ ] Máximo menor que "Quantos times passam" → não deixa salvar.
 - [ ] Crie também uma divisão extra de **Dupla eliminatória** (ex.: Dupla Feminina, 6 times) para
       testar a seção 7.6.
 - [ ] O quadro **Como vai ficar** muda enquanto você digita. Teste o exemplo dos melhores 3º:
@@ -187,7 +190,15 @@ Use **Fazer outra inscrição**:
 - [ ] Depois de **5 inscrições em menos de 1 minuto**, a próxima é bloqueada por alguns
       instantes (proteção contra robô). Espere 1 minuto e continue.
 
-### 3.3 Ainda na página inicial
+### 3.3 Vagas
+
+- [ ] Na página inicial, cada divisão mostra "X de Y vagas preenchidas" (só contam confirmados).
+- [ ] Quando uma divisão enche (confirme pagamentos até o máximo), ela aparece como **Esgotada** e
+      fica desabilitada no formulário de inscrição.
+- [ ] No painel, confirmar pagamento de mais um time numa divisão cheia → "As vagas desta divisão
+      já estão preenchidas". Times novos ainda podem ser adicionados como pendentes (lista de espera).
+
+### 3.4 Ainda na página inicial
 
 - [ ] As divisões continuam mostrando **0 times** — inscrição só conta depois que o pagamento
       é confirmado.

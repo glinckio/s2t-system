@@ -32,6 +32,7 @@ const oneSet = { bestOf: 1, tieBreakPoints: 21 };
 /** Groups + knockout: `qualifiers` = total teams that reach the bracket. */
 const groupsKnockout = (groupCount: number, qualifiers: number) => ({
   format: 'GROUPS_KNOCKOUT',
+  maxTeams: 16,
   groupStage: { groupCount, qualifiers },
   groupMatchRules: oneSet,
   knockoutMatchRules: oneSet,
@@ -39,10 +40,11 @@ const groupsKnockout = (groupCount: number, qualifiers: number) => ({
 });
 const singleElimination = {
   format: 'SINGLE_ELIMINATION',
+  maxTeams: 16,
   groupMatchRules: oneSet,
   knockoutMatchRules: oneSet,
 };
-const roundRobin = { format: 'ROUND_ROBIN', groupMatchRules: oneSet };
+const roundRobin = { format: 'ROUND_ROBIN', maxTeams: 16, groupMatchRules: oneSet };
 
 describe('Competition flow (e2e)', () => {
   let ctx: TestContext;

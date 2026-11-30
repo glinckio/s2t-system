@@ -37,6 +37,7 @@ const division = (
   rules: {
     maxReserves: 0,
     format: 'ROUND_ROBIN',
+    maxTeams: 16,
     groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
     estimatedMatchMinutes: 40,
   },

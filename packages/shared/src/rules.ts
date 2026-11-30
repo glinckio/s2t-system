@@ -56,6 +56,8 @@ export type GroupStageConfig = z.infer<typeof GroupStageConfig>;
 export const DivisionRules = z
   .object({
     format: CompetitionFormat,
+    /** Spots in the division: confirmed (paid) teams can never exceed it. */
+    maxTeams: z.number().int().min(2).max(128),
     /** Max reserve players on a quartet roster. Ignored for duos. */
     maxReserves: z.number().int().min(0).max(10).default(0),
     /** Only for GROUPS_KNOCKOUT. */
@@ -69,6 +71,13 @@ export const DivisionRules = z
   })
   .strict()
   .superRefine((r, ctx) => {
+    if (r.groupStage && r.groupStage.qualifiers > r.maxTeams) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'more qualifiers than spots',
+        path: ['groupStage', 'qualifiers'],
+      });
+    }
     if (r.format === 'GROUPS_KNOCKOUT' && !r.groupStage) {
       ctx.addIssue({
         code: 'custom',

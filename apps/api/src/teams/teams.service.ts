@@ -69,23 +69,30 @@ export class TeamsService {
 
     const confirmed = input.status === 'CONFIRMED';
     try {
-      const team = await this.prisma.team.create({
-        data: {
-          divisionId,
-          name: input.name,
-          crestUrl: input.crestUrl ?? null,
-          seed: input.seed ?? null,
-          registrationStatus: input.status,
-          source: input.source,
-          contactName: input.contact.name,
-          contactPhone: input.contact.phone,
-          contactEmail: input.contact.email ?? null,
-          consentAt: input.consentAt ?? null,
-          paymentConfirmedAt: confirmed ? new Date() : null,
-          paymentConfirmedById: confirmed ? (input.confirmedById ?? null) : null,
-          players: { create: toPlayerCreates(input.players) },
-        },
-        include: teamInclude,
+      const team = await this.prisma.$transaction(async (tx) => {
+        // Spots: a confirmed team, or a public registration, needs a free spot.
+        // Pending teams added by the admin are allowed beyond it (waiting list).
+        if (confirmed || input.source === 'PUBLIC_FORM') {
+          await assertFreeSpot(tx, divisionId, division.rules.maxTeams);
+        }
+        return tx.team.create({
+          data: {
+            divisionId,
+            name: input.name,
+            crestUrl: input.crestUrl ?? null,
+            seed: input.seed ?? null,
+            registrationStatus: input.status,
+            source: input.source,
+            contactName: input.contact.name,
+            contactPhone: input.contact.phone,
+            contactEmail: input.contact.email ?? null,
+            consentAt: input.consentAt ?? null,
+            paymentConfirmedAt: confirmed ? new Date() : null,
+            paymentConfirmedById: confirmed ? (input.confirmedById ?? null) : null,
+            players: { create: toPlayerCreates(input.players) },
+          },
+          include: teamInclude,
+        });
       });
       this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
       return team;
@@ -168,14 +175,18 @@ export class TeamsService {
     }
 
     const confirmed = input.status === 'CONFIRMED';
-    const { count } = await this.prisma.team.updateMany({
-      where: { id, version: input.version, registrationStatus: team.registrationStatus },
-      data: {
-        registrationStatus: input.status,
-        paymentConfirmedAt: confirmed ? new Date() : null,
-        paymentConfirmedById: confirmed ? adminId : null,
-        version: { increment: 1 },
-      },
+    const count = await this.prisma.$transaction(async (tx) => {
+      if (confirmed) await assertFreeSpot(tx, team.divisionId, division.rules.maxTeams);
+      const result = await tx.team.updateMany({
+        where: { id, version: input.version, registrationStatus: team.registrationStatus },
+        data: {
+          registrationStatus: input.status,
+          paymentConfirmedAt: confirmed ? new Date() : null,
+          paymentConfirmedById: confirmed ? adminId : null,
+          version: { increment: 1 },
+        },
+      });
+      return result.count;
     });
     await assertVersionedUpdate(
       count,
@@ -244,4 +255,21 @@ function toPlayerCreates(players: PlayerInput[]) {
     sortOrder,
     player: { create: { name: p.name, gender: p.gender, photoUrl: p.photoUrl ?? null } },
   }));
+}
+
+/**
+ * Fails with DIVISION_FULL when the confirmed teams already fill the division. The
+ * division row is locked first, so two confirmations racing for the last spot cannot
+ * both pass.
+ */
+async function assertFreeSpot(
+  tx: Prisma.TransactionClient,
+  divisionId: string,
+  maxTeams: number,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM divisions WHERE id = ${divisionId}::uuid FOR UPDATE`;
+  const confirmed = await tx.team.count({
+    where: { divisionId, registrationStatus: 'CONFIRMED' },
+  });
+  if (confirmed >= maxTeams) throw conflict('DIVISION_FULL', { maxTeams, confirmed });
 }

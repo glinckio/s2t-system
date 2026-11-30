@@ -127,6 +127,8 @@ export const messages = {
     divisions: 'Categorias',
     teamsRegistered: 'Times inscritos',
     teamsCount: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
+    spots: (confirmed: number, max: number) => `${confirmed} de ${max} vagas preenchidas`,
+    soldOut: 'Esgotada',
     noTeamsYet: 'Nenhum time confirmado ainda.',
     register: 'Inscrever meu time',
     registrationOpen: 'Inscrições abertas!',
@@ -154,6 +156,8 @@ export const messages = {
     closed: 'As inscrições não estão abertas no momento.',
     division: 'Categoria',
     chooseDivision: 'Escolha a categoria',
+    soldOut: 'esgotada',
+    soldOutHint: 'Esta categoria está com as vagas preenchidas.',
     teamName: 'Nome do time',
     crest: 'Brasão do time',
     players: 'Jogadores',
@@ -328,6 +332,9 @@ export const messages = {
       },
       fields: {
         format: 'Tipo de competição',
+        maxTeams: 'Máximo de times',
+        maxTeamsHint:
+          'Vagas da divisão. Só times com pagamento confirmado ocupam vaga; quando enche, a inscrição pelo site fecha.',
         modality: 'Modalidade',
         category: 'Categoria',
         groupCount: 'Quantidade de grupos',
@@ -354,12 +361,13 @@ export const messages = {
       setPointsNote: 'Cada set vai até 21 pontos, com 2 de vantagem.',
       locked: 'Regras travadas: os jogos desta divisão já foram gerados.',
       notAvailable: 'Este tipo ainda não está disponível. Escolha outro para salvar.',
+      qualifiersOverMax: 'Não podem passar mais times do que o máximo de times da divisão.',
       rulesSummary: {
         groups: (groups: number) => `${groups} ${groups === 1 ? 'grupo' : 'grupos'}`,
         qualifiers: (n: number) => `passam ${n}`,
       },
       summaryLive: {
-        example: 'Exemplo',
+        full: 'Divisão cheia',
         groups: (teams: number, groups: number, min: number, max: number) =>
           `${teams} ${teams === 1 ? 'time' : 'times'} → ${groups} ${groups === 1 ? 'grupo' : 'grupos'} de ${
             min === max ? min : `${min} a ${max}`
@@ -384,7 +392,7 @@ export const messages = {
           `${teams} times numa chave de ${size}, começando ${inRound(round)}.`,
         totalMatches: (n: number) => `Total: ${n} ${n === 1 ? 'jogo' : 'jogos'}.`,
         tooManyQualifiers: (teams: number) =>
-          `Atenção: passam mais times do que os ${teams} inscritos.`,
+          `Atenção: passam mais times do que as ${teams} vagas.`,
         everyoneAdvances: 'Atenção: todos os times passam — a fase de grupos não elimina ninguém.',
         notEveryWinner: (groups: number) =>
           `Atenção: com menos de ${groups} classificados, nem todo 1º colocado passa.`,
@@ -442,8 +450,9 @@ export const messages = {
       },
       rosterHint: (min: number, max: number) =>
         min === max ? `${min} jogadores.` : `De ${min} a ${max} jogadores.`,
-      counts: (confirmed: number, pending: number) =>
-        `${confirmed} confirmados · ${pending} aguardando pagamento`,
+      counts: (confirmed: number, max: number, pending: number) =>
+        `${confirmed} de ${max} vagas confirmadas · ${pending} aguardando pagamento`,
+      full: 'Divisão cheia: novos times entram como pendentes (lista de espera).',
     },
     upload: {
       choose: 'Escolher imagem',
