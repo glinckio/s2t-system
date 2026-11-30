@@ -112,8 +112,8 @@ conforme o tipo. Crie as três:
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
 - [ ] O quadro **Como vai ficar** usa o máximo de times ("Divisão cheia: 12 times → …").
 - [ ] Máximo menor que "Quantos times passam" → não deixa salvar.
-- [ ] Crie também uma divisão extra de **Dupla eliminatória** (ex.: Dupla Feminina, 6 times) para
-      testar a seção 7.6.
+- [ ] Crie também uma 4ª divisão para a seção 7.6: **Dupla / Feminino**, tipo **Dupla
+      eliminatória**, máximo **6** times, jogos da eliminatória **1 set**.
 - [ ] O quadro **Como vai ficar** muda enquanto você digita. Teste o exemplo dos melhores 3º:
       tipo "Fase de grupos + eliminatória", **3 grupos** e **8 passam** → "Passam 8: os 2 primeiros de
       cada grupo + os 2 melhores 3º colocados" e "A eliminatória começa nas Quartas de final".
@@ -179,6 +179,9 @@ Use **Fazer outra inscrição**:
 | Dupla Misto     | `Sol & Mar`     | `Pedro Lima` (M) + `Ana Rocha` (F)            |
 | Dupla Misto     | `Pé na Areia`   | `Lucas Melo` (M) + `Bia Costa` (F)            |
 | Dupla Misto     | `Maré Alta`     | `Rafa Dias` (M) + `Julia Reis` (F)            |
+| Dupla Misto     | `Ponta Firme`   | `Igor Reis` (M) + `Lia Mota` (F)              |
+| Dupla Misto     | `Rede Alta`     | `João Cruz` (M) + `Rita Luz` (F)              |
+| Dupla Misto     | `Saque Viagem`  | `Leo Brito` (M) + `Nina Paz` (F)              |
 | Dupla Masculino | `Tubarões`      | `Caio Nunes` + `Davi Prado`                   |
 | Dupla Masculino | `Gaviões`       | `Enzo Paz` + `Felipe Gil`                     |
 | Dupla Masculino | `Ventania`      | `Gabriel Sá` + `Hugo Leal`                    |
@@ -200,8 +203,8 @@ Use **Fazer outra inscrição**:
 
 ### 3.4 Ainda na página inicial
 
-- [ ] As divisões continuam mostrando **0 times** — inscrição só conta depois que o pagamento
-      é confirmado.
+- [ ] As divisões continuam mostrando **"0 de N vagas preenchidas"** — inscrição só ocupa vaga
+      depois que o pagamento é confirmado.
 
 ---
 
@@ -215,8 +218,11 @@ Aba **Inscrições** (filtre por divisão):
 - [ ] Em `Maré Alta`: menu `⋯` → **Cancelar inscrição** → **Cancelado**.
 - [ ] **Adicionar time** (pelo painel): Quarteto Misto, `Galera do Vôlei`, 2H + 2M,
       marque **Pagamento já confirmado** → entra já confirmado, origem **Admin**.
-- [ ] Página inicial do celular: agora mostra a quantidade de times confirmados por divisão
-      (sem precisar recarregar, ou ao recarregar).
+- [ ] **Adicionar time** na Dupla Feminina (dupla eliminatória): 6 times com **Pagamento já
+      confirmado**, nomes livres (ex.: `F1`…`F6`, duas jogadoras cada). O 7º → "As vagas desta
+      divisão já estão preenchidas" se marcar confirmado; sem marcar, entra como pendente.
+- [ ] Página inicial do celular: mostra "X de Y vagas preenchidas" por divisão e **Esgotada** na
+      Dupla Feminina (sem precisar recarregar, ou ao recarregar).
 
 ---
 
@@ -239,9 +245,11 @@ Aba **Grupos e chaves**. O botão depende do tipo: **Sortear grupos** (Dupla Mis
 tabela** (Dupla Masculina) e **Montar chave** (Quarteto). Confirme cada um:
 
 - [ ] A confirmação diz quantos times confirmados entram.
-- [ ] Dupla Mista: 3 times em 2 grupos. Dupla Masculina: uma tabela com os 3.
+- [ ] Dupla Mista: 6 times confirmados em **2 grupos de 3**. Dupla Masculina: uma tabela com os 3.
 - [ ] Quarteto (eliminatória simples): a chave já aparece montada com os jogos, sem grupos. Com 3
       times, um deles passa direto para a final (folga).
+- [ ] Dupla Feminina (dupla eliminatória): chave dos vencedores, repescagem e grande final — 10
+      jogos com 6 times.
 - [ ] Tabelas de classificação zeradas.
 - [ ] Aba **Inscrições**: aviso de que, com sorteio feito, não dá para mudar quem joga.
 - [ ] **Desfazer sorteio** e sortear de novo funciona (antes de qualquer jogo começar).
