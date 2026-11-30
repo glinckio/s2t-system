@@ -23,8 +23,9 @@ export const errorMessages = {
     'No misto, o elenco precisa ter metade homens e metade mulheres em quadra.',
   GROUPS_NOT_ENOUGH_TEAMS: 'Times confirmados insuficientes para a quantidade de grupos.',
   GROUPS_INVALID_COUNT: 'Quantidade de grupos inválida.',
-  BRACKET_NOT_ENOUGH_QUALIFIERS: 'Classificados insuficientes para o mata-mata.',
-  BRACKET_QUALIFIERS_EXCEED_GROUP: 'Há grupos menores que o número de classificados.',
+  BRACKET_NOT_ENOUGH_QUALIFIERS: 'A eliminatória precisa de pelo menos 2 times.',
+  BRACKET_QUALIFIERS_EXCEED_TEAMS: 'Passam mais times para a eliminatória do que há confirmados.',
+  FORMAT_NOT_AVAILABLE: 'Este tipo de competição ainda não está disponível.',
   VERSION_CONFLICT:
     'Outra pessoa alterou isso agora há pouco. Os dados foram atualizados, tente de novo.',
   VALIDATION_FAILED: 'Verifique os campos informados.',
@@ -59,10 +60,10 @@ export const errorMessages = {
   MATCH_COURT_FORBIDDEN: 'Este jogo é de uma quadra que não está atribuída a você.',
   SCHEDULE_CONFLICT: 'Conflito na agenda (mesma quadra ou mesmo time no mesmo horário).',
   COURT_NOT_IN_TOURNAMENT: 'Quadra não pertence a este torneio.',
-  KNOCKOUT_NOT_CONFIGURED: 'Esta divisão não tem mata-mata configurado.',
-  KNOCKOUT_ALREADY_GENERATED: 'O mata-mata já foi gerado.',
+  KNOCKOUT_NOT_CONFIGURED: 'Esta divisão não tem eliminatória depois dos grupos.',
+  KNOCKOUT_ALREADY_GENERATED: 'A eliminatória já foi gerada.',
   GROUP_MATCHES_PENDING: 'Ainda há jogos de grupo não encerrados.',
-  STANDINGS_DRAW_REQUIRED: 'Há empate que exige sorteio antes de gerar o mata-mata.',
+  STANDINGS_DRAW_REQUIRED: 'Há empate que exige sorteio antes de gerar a eliminatória.',
 } satisfies Record<ErrorCode, string>;
 
 export function errorMessage(code: string | undefined): string {

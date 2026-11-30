@@ -32,8 +32,9 @@ export class KnockoutService {
   async generate(divisionId: string) {
     const tournamentId = await this.prisma.$transaction(async (tx) => {
       const ctx = await loadDivisionContext(tx, divisionId);
-      const { qualifiersPerGroup } = ctx.rules.groupStage;
-      if (qualifiersPerGroup === 0 || !ctx.rules.knockoutMatchRules) {
+      // Only "groups + knockout" builds its bracket after the group stage.
+      const groupStage = ctx.rules.format === 'GROUPS_KNOCKOUT' ? ctx.rules.groupStage : undefined;
+      if (!groupStage || !ctx.rules.knockoutMatchRules) {
         throw unprocessable('KNOCKOUT_NOT_CONFIGURED');
       }
       if (ctx.tournamentStatus !== 'IN_PROGRESS') throw conflict('TOURNAMENT_NOT_IN_PROGRESS');
@@ -48,7 +49,7 @@ export class KnockoutService {
       const standings = await computeDivisionStandings(tx, divisionId);
       const needDraw = groupsNeedingDraw(
         standings.map((g) => g.rows),
-        qualifiersPerGroup,
+        groupStage.qualifiers,
       );
       if (needDraw.length > 0) {
         throw conflict('STANDINGS_DRAW_REQUIRED', {
@@ -56,9 +57,10 @@ export class KnockoutService {
         });
       }
 
+      // Overall table → the N best, seeded by campaign (1st × last…).
       const seeded = rankQualifiers(
         standings.map((g) => g.rows),
-        qualifiersPerGroup,
+        groupStage.qualifiers,
       );
       const plan = planKnockout(buildFirstRound(seeded));
       await tx.match.createMany({

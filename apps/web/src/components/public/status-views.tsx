@@ -3,6 +3,7 @@ import { TrophyIcon } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
+import { rulesSummary } from '@/lib/division-summary';
 import { divisionLabel } from '@/lib/format';
 import { podiumFor } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
@@ -10,16 +11,9 @@ import { DivisionStandings } from './standings';
 import { TeamDisplay } from './team-display';
 
 const t = messages.public;
-const d = messages.admin.divisions;
 
 function formatSummary(division: PublicDivision): string {
-  const r = division.rules;
-  const parts = [d.summary(r.groupStage.groupCount, r.groupStage.qualifiersPerGroup)];
-  parts.push(`${messages.competition.groupStage}: ${d.bestOf[r.groupMatchRules.bestOf]}`);
-  if (r.knockoutMatchRules) {
-    parts.push(`${messages.competition.knockout}: ${d.bestOf[r.knockoutMatchRules.bestOf]}`);
-  }
-  return parts.join(' · ');
+  return rulesSummary(division.rules).join(' · ');
 }
 
 /** REGISTRATION_OPEN: what the tournament is + call to action. */

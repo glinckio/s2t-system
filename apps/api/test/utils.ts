@@ -63,7 +63,7 @@ export async function loginAgent(ctx: TestContext, role: UserRole = 'ADMIN') {
 
 export const divisionRules = {
   maxReserves: 2,
-  groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+  format: 'ROUND_ROBIN',
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

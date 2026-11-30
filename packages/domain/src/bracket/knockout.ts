@@ -1,10 +1,11 @@
 import type { StandingRow } from '../standings/standings.js';
 import type { Side } from '../scoring/types.js';
-import type { FirstRound } from './bracket.js';
+import { type FirstRound, overallTable } from './bracket.js';
 
 /** Where a knockout slot's team comes from. */
 export type SlotSource =
   | { kind: 'GROUP'; groupIndex: number; position: number }
+  | { kind: 'SEED'; seed: number }
   | { kind: 'WINNER'; round: number; position: number };
 
 export interface PlannedKnockoutMatch {
@@ -20,14 +21,21 @@ export interface PlannedKnockoutMatch {
 
 /** Language-neutral encoding stored in the DB; the web app renders it in pt-BR. */
 export function encodeSource(source: SlotSource): string {
-  return source.kind === 'GROUP'
-    ? `G:${source.groupIndex}:${source.position}`
-    : `W:${source.round}:${source.position}`;
+  switch (source.kind) {
+    case 'GROUP':
+      return `G:${source.groupIndex}:${source.position}`;
+    case 'SEED':
+      return `S:${source.seed}`;
+    case 'WINNER':
+      return `W:${source.round}:${source.position}`;
+  }
 }
 
 export function decodeSource(value: string): SlotSource | null {
   const [kind, a, b] = value.split(':');
   const x = Number(a);
+  if (kind === 'S')
+    return Number.isInteger(x) && x > 0 && b === undefined ? { kind: 'SEED', seed: x } : null;
   const y = Number(b);
   if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
   if (kind === 'G') return { kind: 'GROUP', groupIndex: x, position: y };
@@ -71,11 +79,7 @@ export function planKnockout(firstRound: FirstRound): PlannedKnockoutMatch[] {
 
   const first: PlannedKnockoutMatch[] = [];
   firstRound.pairs.forEach((pair, position) => {
-    const sourceA: SlotSource = {
-      kind: 'GROUP',
-      groupIndex: pair.a.groupIndex,
-      position: pair.a.position,
-    };
+    const sourceA = pair.a.source;
     if (pair.b) {
       first.push({
         round: firstRound.size,
@@ -83,7 +87,7 @@ export function planKnockout(firstRound: FirstRound): PlannedKnockoutMatch[] {
         teamAId: pair.a.teamId,
         teamBId: pair.b.teamId,
         sourceA,
-        sourceB: { kind: 'GROUP', groupIndex: pair.b.groupIndex, position: pair.b.position },
+        sourceB: pair.b.source,
       });
       return;
     }
@@ -105,21 +109,21 @@ export function planKnockout(firstRound: FirstRound): PlannedKnockoutMatch[] {
 }
 
 /**
- * Groups whose unresolved draw (tiedByDraw) affects qualification or seeding:
- * any flagged team inside the qualifying places, or a flagged team right at the cut
- * tied with the last qualifier. The admin must record the draw first.
+ * Groups whose unresolved draw (tiedByDraw) can change who qualifies or the bracket seeds.
+ * The overall table compares teams position by position (all 1st places, then 2nd…), so
+ * every position down to the last qualifying one matters: a flagged team there means the
+ * admin must record the draw first.
  */
 export function groupsNeedingDraw(
   groupStandings: readonly (readonly StandingRow[])[],
-  qualifiersPerGroup: number,
+  qualifiers: number,
 ): number[] {
+  const table = overallTable(groupStandings);
+  const lastQualifier = table[Math.min(qualifiers, table.length) - 1];
+  if (!lastQualifier) return [];
   const result: number[] = [];
   groupStandings.forEach((rows, groupIndex) => {
-    const insideQualifiers = rows.slice(0, qualifiersPerGroup).some((r) => r.tiedByDraw);
-    const atCut =
-      rows[qualifiersPerGroup]?.tiedByDraw === true &&
-      rows[qualifiersPerGroup - 1]?.tiedByDraw === true;
-    if (insideQualifiers || atCut) result.push(groupIndex);
+    if (rows.slice(0, lastQualifier.position).some((r) => r.tiedByDraw)) result.push(groupIndex);
   });
   return result;
 }

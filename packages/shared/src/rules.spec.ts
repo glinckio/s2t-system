@@ -12,22 +12,42 @@ describe('MatchRules', () => {
 });
 
 describe('DivisionRules', () => {
-  const base = {
-    groupStage: { groupCount: 2, qualifiersPerGroup: 0 },
-    groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
-  };
+  const match = { bestOf: 1, tieBreakPoints: 21 } as const;
 
-  it('accepts group-only division with defaults', () => {
-    const parsed = DivisionRules.parse(base);
+  it('accepts a round robin with defaults', () => {
+    const parsed = DivisionRules.parse({ format: 'ROUND_ROBIN', groupMatchRules: match });
     expect(parsed.maxReserves).toBe(0);
     expect(parsed.estimatedMatchMinutes).toBe(40);
   });
 
-  it('requires knockout rules when teams qualify', () => {
-    const result = DivisionRules.safeParse({
-      ...base,
-      groupStage: { groupCount: 2, qualifiersPerGroup: 2 },
-    });
-    expect(result.success).toBe(false);
+  it('requires groups and bracket rules for groups + knockout', () => {
+    expect(
+      DivisionRules.safeParse({ format: 'GROUPS_KNOCKOUT', groupMatchRules: match }).success,
+    ).toBe(false);
+    expect(
+      DivisionRules.safeParse({
+        format: 'GROUPS_KNOCKOUT',
+        groupStage: { groupCount: 3, qualifiers: 8 },
+        groupMatchRules: match,
+        knockoutMatchRules: match,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('requires bracket rules for single elimination', () => {
+    expect(
+      DivisionRules.safeParse({ format: 'SINGLE_ELIMINATION', groupMatchRules: match }).success,
+    ).toBe(false);
+  });
+
+  it('needs at least 2 qualifiers', () => {
+    expect(
+      DivisionRules.safeParse({
+        format: 'GROUPS_KNOCKOUT',
+        groupStage: { groupCount: 1, qualifiers: 1 },
+        groupMatchRules: match,
+        knockoutMatchRules: match,
+      }).success,
+    ).toBe(false);
   });
 });

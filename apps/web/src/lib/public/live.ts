@@ -1,3 +1,4 @@
+import { overallTable } from '@s2t/domain';
 import type { LiveMatch, PublicDivision, PublicTournament } from '@s2t/shared';
 import { compareMatches } from '@/lib/format';
 
@@ -90,10 +91,11 @@ export function podiumFor(division: PublicDivision): Podium | null {
     };
   }
 
-  // No knockout: a single group decides it, once every match is closed.
+  // Round robin: the table decides it, once every match is closed.
   const group = division.groups[0];
-  const qualifiers = division.rules.groupStage.qualifiersPerGroup;
-  if (division.groups.length !== 1 || !group || qualifiers > 0) return null;
+  if (division.rules.format !== 'ROUND_ROBIN' || division.groups.length !== 1 || !group) {
+    return null;
+  }
   if (!division.matches.every(closed) || division.matches.length === 0) return null;
   const [first, second, third] = group.rows;
   if (!first) return null;
@@ -102,4 +104,15 @@ export function podiumFor(division: PublicDivision): Podium | null {
     runnerUp: second?.teamId ?? null,
     third: third ? [third.teamId] : [],
   };
+}
+
+/**
+ * Teams currently inside the qualifying places of the overall table ("groups +
+ * elimination"), to highlight them in the group tables. Empty for other formats.
+ */
+export function qualifiedTeams(division: PublicDivision): Set<string> {
+  const stage = division.rules.format === 'GROUPS_KNOCKOUT' ? division.rules.groupStage : undefined;
+  if (!stage || division.groups.length === 0) return new Set();
+  const table = overallTable(division.groups.map((g) => g.rows));
+  return new Set(table.slice(0, stage.qualifiers).map((row) => row.teamId));
 }

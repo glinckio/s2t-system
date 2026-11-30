@@ -1,39 +1,97 @@
+import type { DivisionRules } from '@s2t/shared';
 import { describe, expect, it } from 'vitest';
-import { describeFormat } from './division-summary';
+import { describeFormat, rulesSummary } from './division-summary';
 
 describe('describeFormat', () => {
-  it('explains groups and the knockout entry round', () => {
-    expect(describeFormat({ groupCount: 2, qualifiersPerGroup: 2, teams: 8 })).toEqual([
-      '8 times → 2 grupos de 4.',
-      'Os 2 melhores de cada grupo avançam: 4 times começam na Semifinal.',
+  it('groups + elimination: best 3rd places and total matches', () => {
+    // The organizer's example: 3 groups of 4, 8 qualify.
+    expect(
+      describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 3, qualifiers: 8, teams: 12 }),
+    ).toEqual([
+      '12 times → 3 grupos de 4.',
+      'Passam 8: os 2 primeiros de cada grupo + os 2 melhores 3º colocados.',
+      'A eliminatória começa nas Quartas de final (chave de 8).',
+      'Total: 25 jogos.',
     ]);
   });
 
-  it('shows uneven groups and byes', () => {
-    expect(describeFormat({ groupCount: 3, qualifiersPerGroup: 2, teams: 10 })).toEqual([
-      '10 times → 3 grupos de 3 a 4.',
-      'Os 2 melhores de cada grupo avançam: 6 times começam nas Quartas de final.',
+  it('groups + elimination: even split, uneven groups and byes', () => {
+    expect(
+      describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 2, qualifiers: 4, teams: 7 }),
+    ).toEqual([
+      '7 times → 2 grupos de 3 a 4.',
+      'Passam 4: os 2 primeiros de cada grupo.',
+      'A eliminatória começa na Semifinal (chave de 4).',
+      'Total: 12 jogos.',
+    ]);
+    expect(
+      describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 3, qualifiers: 6, teams: 9 }),
+    ).toContain('2 times passam direto (folga) das Quartas de final.');
+  });
+
+  it('uses an example when teams are not known yet', () => {
+    expect(describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 2, qualifiers: 4 })[0]).toBe(
+      'Exemplo: 8 times → 2 grupos de 4.',
+    );
+    expect(describeFormat({ format: 'ROUND_ROBIN', groupCount: 1, qualifiers: 0 })).toEqual([
+      'Exemplo: 5 times jogam todos contra todos: cada time faz 4 jogos e o 1º da tabela é o campeão.',
+      'Total: 10 jogos.',
+    ]);
+  });
+
+  it('single elimination: bracket size, byes and matches', () => {
+    expect(
+      describeFormat({ format: 'SINGLE_ELIMINATION', groupCount: 1, qualifiers: 0, teams: 6 }),
+    ).toEqual([
+      '6 times numa chave de 8, começando nas Quartas de final.',
       '2 times passam direto (folga) das Quartas de final.',
+      'Total: 5 jogos.',
     ]);
   });
 
-  it('uses an example when the teams are not known yet', () => {
-    expect(describeFormat({ groupCount: 1, qualifiersPerGroup: 0 })).toEqual([
-      'Exemplo: com 4 times → 1 grupo de 4.',
-      'Sem mata-mata: todos jogam contra todos e o 1º do grupo é o campeão.',
+  it('warns about formats that make no sense', () => {
+    const tooMany = describeFormat({
+      format: 'GROUPS_KNOCKOUT',
+      groupCount: 2,
+      qualifiers: 10,
+      teams: 8,
+    });
+    expect(tooMany.at(-1)).toBe('Atenção: passam mais times do que os 8 inscritos.');
+    expect(
+      describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 2, qualifiers: 8, teams: 8 }),
+    ).toContain('Atenção: todos os times passam — a fase de grupos não elimina ninguém.');
+    expect(
+      describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 4, qualifiers: 2, teams: 16 }),
+    ).toContain('Atenção: com menos de 4 classificados, nem todo 1º colocado passa.');
+    expect(describeFormat({ format: 'DOUBLE_ELIMINATION', groupCount: 1, qualifiers: 0 })).toEqual([
+      'A dupla eliminatória chega na próxima atualização.',
     ]);
   });
+});
 
-  it('flags formats that make no sense', () => {
-    expect(describeFormat({ groupCount: 2, qualifiersPerGroup: 0, teams: 8 })[1]).toContain(
-      'mais de um campeão',
-    );
-    expect(describeFormat({ groupCount: 1, qualifiersPerGroup: 1, teams: 4 })[1]).toContain(
-      'pelo menos 2 times',
-    );
-    expect(describeFormat({ groupCount: 2, qualifiersPerGroup: 4, teams: 8 })).toContain(
-      'Atenção: todos os times do grupo avançam — a fase de grupos não elimina ninguém.',
-    );
-    expect(describeFormat({ groupCount: 0, qualifiersPerGroup: 0 })).toEqual([]);
+describe('rulesSummary', () => {
+  const oneSet = { bestOf: 1, setPoints: 21, tieBreakPoints: 15 } as const;
+  const bestOf3 = { bestOf: 3, setPoints: 21, tieBreakPoints: 15 } as const;
+
+  it('describes each format in one or two short lines', () => {
+    const groups: DivisionRules = {
+      format: 'GROUPS_KNOCKOUT',
+      maxReserves: 0,
+      groupStage: { groupCount: 3, qualifiers: 8 },
+      groupMatchRules: oneSet,
+      knockoutMatchRules: bestOf3,
+      estimatedMatchMinutes: 30,
+    };
+    expect(rulesSummary(groups)).toEqual([
+      'Fase de grupos + eliminatória · 3 grupos · passam 8',
+      'Fase de grupos: 1 set · Eliminatória: Melhor de 3 sets',
+    ]);
+    expect(rulesSummary({ ...groups, format: 'ROUND_ROBIN', groupStage: undefined })).toEqual([
+      'Pontos corridos (todos contra todos)',
+      'Fase de grupos: 1 set',
+    ]);
+    expect(
+      rulesSummary({ ...groups, format: 'SINGLE_ELIMINATION', groupStage: undefined }),
+    ).toEqual(['Eliminatória simples', 'Eliminatória: Melhor de 3 sets']);
   });
 });

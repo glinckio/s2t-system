@@ -36,7 +36,7 @@ const division = (
   category: 'MIXED',
   rules: {
     maxReserves: 0,
-    groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+    format: 'ROUND_ROBIN',
     groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
     estimatedMatchMinutes: 40,
   },

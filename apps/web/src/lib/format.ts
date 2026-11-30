@@ -65,6 +65,7 @@ export function sourceLabel(value: string | null | undefined): string {
   if (source.kind === 'GROUP') {
     return `${source.position}º ${messages.competition.group} ${groupLetter(source.groupIndex)}`;
   }
+  if (source.kind === 'SEED') return `${messages.competition.seed} ${source.seed}`;
   return `${messages.competition.winnerOf} ${roundLabel(source.round)} ${source.position + 1}`;
 }
 

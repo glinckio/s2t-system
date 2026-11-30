@@ -14,7 +14,7 @@ import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } f
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const rules = {
-  groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+  format: 'ROUND_ROBIN',
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

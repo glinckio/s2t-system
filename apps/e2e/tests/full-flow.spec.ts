@@ -59,10 +59,10 @@ test('full tournament flow', async ({ browser }) => {
   const divisionForm = admin.getByRole('dialog');
   await divisionForm.getByLabel('Modalidade').selectOption('DUO');
   await divisionForm.getByLabel('Categoria').selectOption('MALE');
-  await divisionForm.getByLabel('Em quantos grupos dividir os times').fill('1');
-  await divisionForm.getByLabel('Quantos de cada grupo avançam para o mata-mata').fill('0');
-  await divisionForm.getByLabel('Jogos da fase de grupos').selectOption('1');
-  await expect(divisionForm.getByText(/o 1º do grupo é o campeão/).last()).toBeVisible();
+  // 3 teams: everybody plays everybody (round robin), the table decides the champion.
+  await divisionForm.getByLabel('Tipo de competição').selectOption('ROUND_ROBIN');
+  await divisionForm.getByLabel('Jogos da tabela').selectOption('1');
+  await expect(divisionForm.getByText(/o 1º da tabela é o campeão/)).toBeVisible();
   await divisionForm.getByRole('button', { name: 'Salvar' }).click();
   await expect(divisionForm).toBeHidden();
   await expect(admin.getByText('Dupla Masculino')).toBeVisible();
@@ -123,7 +123,7 @@ test('full tournament flow', async ({ browser }) => {
 
   // ── Draw and schedule ──
   await openTab(admin, 'Grupos e chaves');
-  await admin.getByRole('button', { name: 'Sortear grupos' }).click();
+  await admin.getByRole('button', { name: 'Montar tabela' }).click();
   await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(admin.getByText('Sorteio realizado.')).toBeVisible();
 

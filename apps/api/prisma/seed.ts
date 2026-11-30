@@ -97,7 +97,8 @@ const divisions: DivisionSeed[] = [
     modality: 'DUO',
     category: 'MIXED',
     rules: {
-      groupStage: { groupCount: 2, qualifiersPerGroup: 2 },
+      format: 'GROUPS_KNOCKOUT',
+      groupStage: { groupCount: 2, qualifiers: 4 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 3, tieBreakPoints: 15 },
     },
@@ -116,7 +117,8 @@ const divisions: DivisionSeed[] = [
     modality: 'DUO',
     category: 'MALE',
     rules: {
-      groupStage: { groupCount: 2, qualifiersPerGroup: 2 },
+      format: 'GROUPS_KNOCKOUT',
+      groupStage: { groupCount: 2, qualifiers: 4 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 3, tieBreakPoints: 15 },
     },
@@ -134,7 +136,7 @@ const divisions: DivisionSeed[] = [
     category: 'MALE',
     rules: {
       maxReserves: 2,
-      groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+      format: 'ROUND_ROBIN',
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       estimatedMatchMinutes: 30,
     },
@@ -145,7 +147,8 @@ const divisions: DivisionSeed[] = [
     category: 'MIXED',
     rules: {
       maxReserves: 2,
-      groupStage: { groupCount: 1, qualifiersPerGroup: 2 },
+      format: 'GROUPS_KNOCKOUT',
+      groupStage: { groupCount: 1, qualifiers: 2 },
       groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       knockoutMatchRules: { bestOf: 1, tieBreakPoints: 21 },
       estimatedMatchMinutes: 30,

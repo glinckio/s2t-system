@@ -93,29 +93,30 @@ Aba **Dados**, complete e **Salvar**:
 
 ### 2.4 Divisões
 
-Aba **Divisões** → **Nova divisão**, crie as três. O formulário tem quatro blocos (Quem joga ·
-Fase de grupos · Mata-mata · Agenda):
+Aba **Divisões** → **Nova divisão**. Primeiro escolha o **Tipo de competição**; os campos mudam
+conforme o tipo. Crie as três:
 
-| Campo                                          | Dupla Mista      | Dupla Masculina | Quarteto Misto |
-| ---------------------------------------------- | ---------------- | --------------- | -------------- |
-| Modalidade                                     | Dupla            | Dupla           | Quarteto       |
-| Categoria                                      | Misto            | Masculino       | Misto          |
-| Reservas por time                              | —                | —               | 2              |
-| Em quantos grupos dividir os times             | 2                | 1               | 1              |
-| Jogos da fase de grupos                        | 1 set            | 1 set           | 1 set          |
-| Quantos de cada grupo avançam para o mata-mata | 2                | 0               | 2              |
-| Jogos do mata-mata                             | Melhor de 3 sets | —               | 1 set          |
-| Pontos do set de desempate                     | 15               | —               | —              |
-| Duração média de um jogo (minutos)             | 30               | 30              | 40             |
+| Campo                                               | Dupla Mista                   | Dupla Masculina   | Quarteto Misto       |
+| --------------------------------------------------- | ----------------------------- | ----------------- | -------------------- |
+| Modalidade / Categoria                              | Dupla / Misto                 | Dupla / Masculino | Quarteto / Misto     |
+| Tipo de competição                                  | Fase de grupos + eliminatória | Pontos corridos   | Eliminatória simples |
+| Quantidade de grupos                                | 2                             | —                 | —                    |
+| Quantos times passam para a eliminatória (no total) | 4                             | —                 | —                    |
+| Jogos da fase de grupos / da tabela                 | 1 set                         | 1 set             | —                    |
+| Jogos da eliminatória                               | Melhor de 3 sets              | —                 | 1 set                |
+| Pontos do set de desempate                          | 15                            | —                 | —                    |
+| Reservas por time                                   | —                             | —                 | 2                    |
+| Duração média de um jogo (minutos)                  | 30                            | 30                | 40                   |
 
-- [ ] Os campos do mata-mata só aparecem quando "avançam" é maior que 0.
-- [ ] "Pontos do set de desempate" só aparece em "Melhor de 3/5 sets".
-- [ ] O quadro **Como vai ficar** muda enquanto você digita. Ex. (Dupla Mista):
-      "Exemplo: com 8 times → 2 grupos de 4" e "Os 2 melhores de cada grupo avançam: 4 times
-      começam na Semifinal".
-- [ ] Teste um formato sem sentido: 2 grupos e 0 avançam → aviso em vermelho
-      ("haveria mais de um campeão"). Volte para os valores da tabela antes de salvar.
-- [ ] As três aparecem na lista com o resumo certo (ex.: "2 grupos · 2 de cada grupo avançam").
+- [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
+- [ ] "Dupla eliminatória (em breve)" aparece na lista, mas não deixa salvar.
+- [ ] O quadro **Como vai ficar** muda enquanto você digita. Teste o exemplo dos melhores 3º:
+      tipo "Fase de grupos + eliminatória", **3 grupos** e **8 passam** → "Passam 8: os 2 primeiros de
+      cada grupo + os 2 melhores 3º colocados" e "A eliminatória começa nas Quartas de final".
+- [ ] Teste um formato sem sentido: 2 grupos e 20 passam → aviso em vermelho. Volte para os
+      valores da tabela antes de salvar.
+- [ ] Cada divisão aparece na lista com o resumo (ex.: "Fase de grupos + eliminatória · 2 grupos ·
+      passam 4").
 
 ### 2.5 Quadras
 
@@ -222,11 +223,14 @@ Aba **Inscrições** (filtre por divisão):
 
 ### 6.1 Sorteio
 
-Aba **Grupos e chaves**, em cada divisão → **Sortear grupos** → confirma:
+Aba **Grupos e chaves**. O botão depende do tipo: **Sortear grupos** (Dupla Mista), **Montar
+tabela** (Dupla Masculina) e **Montar chave** (Quarteto). Confirme cada um:
 
 - [ ] A confirmação diz quantos times confirmados entram.
-- [ ] Dupla Misto: 3 times em 2 grupos. Dupla Masculina: 1 grupo com 3. Quarteto: 1 grupo com 3.
-- [ ] Tabela de classificação zerada em cada grupo.
+- [ ] Dupla Mista: 3 times em 2 grupos. Dupla Masculina: uma tabela com os 3.
+- [ ] Quarteto (eliminatória simples): a chave já aparece montada com os jogos, sem grupos. Com 3
+      times, um deles passa direto para a final (folga).
+- [ ] Tabelas de classificação zeradas.
 - [ ] Aba **Inscrições**: aviso de que, com sorteio feito, não dá para mudar quem joga.
 - [ ] **Desfazer sorteio** e sortear de novo funciona (antes de qualquer jogo começar).
 
@@ -307,13 +311,19 @@ Jogue (ou lance) todos os jogos de grupo. Na aba **Grupos e chaves** e no site:
 - [ ] Se 3 times empatarem em tudo, aparece **"Empate: precisa de sorteio"** e o botão
       **Registrar sorteio de desempate** para você ordenar.
 
-### 7.5 Mata-mata
+### 7.5 Eliminatória (depois dos grupos)
 
-Com todos os jogos de grupo da Dupla Misto encerrados → **Gerar mata-mata**:
+Na aba **Grupos e chaves**, a Dupla Mista mostra a **Tabela geral**: todos os 1º colocados, depois
+os 2º… com uma linha marcando até onde passa.
 
-- [ ] Cria semifinais com os classificados certos (1º de um grupo × 2º do outro).
+- [ ] Os times acima da linha estão marcados como "Classificado"; no site, ficam destacados nas
+      tabelas dos grupos.
+
+Com todos os jogos de grupo encerrados → **Gerar eliminatória**:
+
+- [ ] Cria a chave **por campanha**: 1º da tabela geral × último classificado, 2º × penúltimo.
 - [ ] Os jogos aparecem na **Agenda** para escolher quadra e horário.
-- [ ] Site: a direita passa a mostrar a **chave do mata-mata**.
+- [ ] Site: a direita passa a mostrar a **chave da eliminatória**.
 - [ ] Semifinal em **melhor de 3**: o 3º set vai até **15** (pontos do set decisivo do 2.4),
       com troca de lado a cada **5** pontos.
 - [ ] Vencedores das semifinais vão sozinhos para a final.
@@ -325,7 +335,8 @@ Com todos os jogos de grupo da Dupla Misto encerrados → **Gerar mata-mata**:
 - [ ] Com todos os jogos encerrados → **Finalizar torneio** → confirma.
 - [ ] Site: **Resultados** com o pódio de cada divisão — Campeão, Vice e **3º lugar** (os dois
       perdedores da semifinal, sem disputa de 3º).
-- [ ] Divisão sem mata-mata (Dupla Masculina): pódio pela classificação do grupo.
+- [ ] Pontos corridos (Dupla Masculina): pódio pela tabela.
+- [ ] Eliminatória simples (Quarteto): campeão e vice pela final.
 - [ ] Mesário: não aparece mais nenhum jogo para marcar.
 
 ---

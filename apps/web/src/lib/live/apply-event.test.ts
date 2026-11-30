@@ -41,7 +41,7 @@ const snapshot = (): PublicTournament => ({
       category: 'MALE',
       rules: {
         maxReserves: 0,
-        groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+        format: 'ROUND_ROBIN',
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },
@@ -56,7 +56,7 @@ const snapshot = (): PublicTournament => ({
       category: 'FEMALE',
       rules: {
         maxReserves: 0,
-        groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+        format: 'ROUND_ROBIN',
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },

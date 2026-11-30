@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StandingRow } from '../standings/standings.js';
-import { buildFirstRound, type Qualifier } from './bracket.js';
+import { buildFirstRound, type Seeded } from './bracket.js';
 import {
   decodeSource,
   encodeSource,
@@ -9,14 +9,9 @@ import {
   planKnockout,
 } from './knockout.js';
 
-const q = (teamId: string, groupIndex: number, position: number): Qualifier => ({
+const q = (teamId: string, groupIndex: number, position: number): Seeded => ({
   teamId,
-  groupIndex,
-  position,
-  wins: 0,
-  played: 0,
-  pointsFor: 0,
-  pointsAgainst: 0,
+  source: { kind: 'GROUP', groupIndex, position },
 });
 
 const row = (teamId: string, rank: number, tiedByDraw = false): StandingRow => ({
@@ -33,6 +28,15 @@ const row = (teamId: string, rank: number, tiedByDraw = false): StandingRow => (
 });
 
 describe('source encoding', () => {
+  it('round-trips seed sources', () => {
+    expect(decodeSource(encodeSource({ kind: 'SEED', seed: 3 }))).toEqual({
+      kind: 'SEED',
+      seed: 3,
+    });
+    expect(decodeSource('S:0')).toBeNull();
+    expect(decodeSource('S:1:2')).toBeNull();
+  });
+
   it('round-trips group and winner sources', () => {
     const g = { kind: 'GROUP', groupIndex: 1, position: 2 } as const;
     const w = { kind: 'WINNER', round: 8, position: 3 } as const;
@@ -130,16 +134,23 @@ describe('groupsNeedingDraw', () => {
       [row('A1', 1, true), row('A2', 2, true), row('A3', 3)],
       [row('B1', 1), row('B2', 2), row('B3', 3)],
     ];
-    expect(groupsNeedingDraw(groups, 2)).toEqual([0]);
+    expect(groupsNeedingDraw(groups, 4)).toEqual([0]);
   });
 
-  it('flags a draw across the qualification cut', () => {
-    const groups = [[row('A1', 1), row('A2', 2, true), row('A3', 3, true)]];
-    expect(groupsNeedingDraw(groups, 2)).toEqual([0]);
+  it('flags a draw at the position of the last qualifiers (best 3rds)', () => {
+    // 2 groups, 5 qualify: 1st and 2nd of each + the best 3rd → 3rd places matter.
+    const groups = [
+      [row('A1', 1), row('A2', 2), row('A3', 3, true), row('A4', 4, true)],
+      [row('B1', 1), row('B2', 2), row('B3', 3), row('B4', 4)],
+    ];
+    expect(groupsNeedingDraw(groups, 5)).toEqual([0]);
   });
 
   it('ignores draws below the cut', () => {
-    const groups = [[row('A1', 1), row('A2', 2), row('A3', 3, true), row('A4', 4, true)]];
-    expect(groupsNeedingDraw(groups, 2)).toEqual([]);
+    const groups = [
+      [row('A1', 1), row('A2', 2), row('A3', 3, true), row('A4', 4, true)],
+      [row('B1', 1), row('B2', 2), row('B3', 3), row('B4', 4)],
+    ];
+    expect(groupsNeedingDraw(groups, 4)).toEqual([]);
   });
 });

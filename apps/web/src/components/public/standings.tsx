@@ -1,6 +1,7 @@
 import type { LiveGroup, LiveMatch, PublicDivision } from '@s2t/shared';
 import { cn } from 'cn';
 import { roundLabel } from '@/lib/format';
+import { qualifiedTeams } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
 import { TeamDisplay } from './team-display';
 
@@ -15,13 +16,15 @@ function teamOf(division: PublicDivision, id: string | null) {
 export function GroupTable({
   group,
   division,
+  qualified,
   tv = false,
 }: {
   group: LiveGroup;
   division: PublicDivision;
+  /** Teams inside the qualifying places of the overall table (highlighted). */
+  qualified: Set<string>;
   tv?: boolean;
 }) {
-  const qualifiers = division.rules.groupStage.qualifiersPerGroup;
   const isDuo = division.modality === 'DUO';
   return (
     <div className="overflow-hidden rounded-2xl border">
@@ -49,7 +52,7 @@ export function GroupTable({
                 <span
                   className={cn(
                     'inline-flex size-6 items-center justify-center rounded-full text-xs font-bold',
-                    row.rank <= qualifiers
+                    qualified.has(row.teamId)
                       ? 'bg-brand text-brand-foreground'
                       : 'text-muted-foreground',
                   )}
@@ -145,10 +148,17 @@ export function DivisionStandings({
 }) {
   const hasKnockout = division.matches.some((m) => m.stage === 'KNOCKOUT');
   if (hasKnockout) return <Bracket division={division} tv={tv} />;
+  const qualified = qualifiedTeams(division);
   return (
     <div className="flex flex-col gap-3">
       {division.groups.map((group) => (
-        <GroupTable key={group.groupId} group={group} division={division} tv={tv} />
+        <GroupTable
+          key={group.groupId}
+          group={group}
+          division={division}
+          qualified={qualified}
+          tv={tv}
+        />
       ))}
     </div>
   );

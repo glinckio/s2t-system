@@ -1,7 +1,15 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type Category, DivisionRules, type Modality } from '@s2t/shared';
+import {
+  type Category,
+  type CompetitionFormat,
+  DivisionRules,
+  hasBracket,
+  hasGroupStage,
+  type Modality,
+  PLAYABLE_FORMATS,
+} from '@s2t/shared';
 import { PencilIcon, PlusIcon, TrashIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -25,18 +33,26 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { qk, useDivisions } from '@/lib/admin-queries';
 import type { Division, TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
-import { describeFormat } from '@/lib/division-summary';
+import { describeFormat, rulesSummary } from '@/lib/division-summary';
 import { divisionLabel } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.admin.divisions;
 
+const FORMATS: CompetitionFormat[] = [
+  'GROUPS_KNOCKOUT',
+  'ROUND_ROBIN',
+  'SINGLE_ELIMINATION',
+  'DOUBLE_ELIMINATION',
+];
+
 const Form = z.object({
+  format: z.enum(FORMATS as [CompetitionFormat, ...CompetitionFormat[]]),
   modality: z.enum(['DUO', 'QUARTET']),
   category: z.enum(['FEMALE', 'MALE', 'MIXED']),
   groupCount: z.coerce.number().int().min(1).max(32),
-  qualifiersPerGroup: z.coerce.number().int().min(0).max(16),
+  qualifiers: z.coerce.number().int().min(2).max(64),
   groupBestOf: z.coerce.number(),
   groupTieBreakPoints: z.coerce.number().int().min(1).max(99),
   knockoutBestOf: z.coerce.number(),
@@ -48,28 +64,33 @@ type FormInput = z.input<typeof Form>;
 type FormValues = z.output<typeof Form>;
 
 function toRules(v: FormValues): DivisionRules {
+  const matchRules = (bestOf: number, tieBreakPoints: number) => ({
+    bestOf,
+    setPoints: 21,
+    tieBreakPoints,
+  });
   return DivisionRules.parse({
+    format: v.format,
     maxReserves: v.modality === 'QUARTET' ? v.maxReserves : 0,
-    groupStage: { groupCount: v.groupCount, qualifiersPerGroup: v.qualifiersPerGroup },
-    groupMatchRules: {
-      bestOf: v.groupBestOf,
-      setPoints: 21,
-      tieBreakPoints: v.groupTieBreakPoints,
-    },
-    knockoutMatchRules:
-      v.qualifiersPerGroup > 0
-        ? { bestOf: v.knockoutBestOf, setPoints: 21, tieBreakPoints: v.knockoutTieBreakPoints }
+    groupStage:
+      v.format === 'GROUPS_KNOCKOUT'
+        ? { groupCount: v.groupCount, qualifiers: v.qualifiers }
         : undefined,
+    groupMatchRules: matchRules(v.groupBestOf, v.groupTieBreakPoints),
+    knockoutMatchRules: hasBracket(v.format)
+      ? matchRules(v.knockoutBestOf, v.knockoutTieBreakPoints)
+      : undefined,
     estimatedMatchMinutes: v.estimatedMatchMinutes,
   });
 }
 
 function toForm(d?: Division): FormInput {
   return {
+    format: d?.rules.format ?? 'GROUPS_KNOCKOUT',
     modality: d?.modality ?? 'DUO',
     category: d?.category ?? 'MIXED',
-    groupCount: d?.rules.groupStage.groupCount ?? 1,
-    qualifiersPerGroup: d?.rules.groupStage.qualifiersPerGroup ?? 0,
+    groupCount: d?.rules.groupStage?.groupCount ?? 2,
+    qualifiers: d?.rules.groupStage?.qualifiers ?? 4,
     groupBestOf: d?.rules.groupMatchRules.bestOf ?? 1,
     groupTieBreakPoints: d?.rules.groupMatchRules.tieBreakPoints ?? 15,
     knockoutBestOf: d?.rules.knockoutMatchRules?.bestOf ?? 3,
@@ -137,12 +158,9 @@ export function DivisionsTab({ tournament }: { tournament: TournamentDetail }) {
                   </div>
                 </CardHeader>
                 <CardContent className="text-muted-foreground flex flex-col gap-1 text-sm">
-                  <p>{t.summary(r.groupStage.groupCount, r.groupStage.qualifiersPerGroup)}</p>
-                  <p>
-                    {messages.competition.groupStage}: {t.bestOf[r.groupMatchRules.bestOf]}
-                    {r.knockoutMatchRules &&
-                      ` · ${messages.competition.knockout}: ${t.bestOf[r.knockoutMatchRules.bestOf]}`}
-                  </p>
+                  {rulesSummary(r).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
                   <p>
                     <Badge variant="secondary">
                       {division._count?.teams ?? 0} {t.teams}
@@ -193,14 +211,16 @@ function DivisionDialog({
     { invalidate, success: t.saved, onSuccess: onClose },
   );
 
-  const [modality, groupCountRaw, qualifiersRaw, groupBestOfRaw, knockoutBestOfRaw] = useWatch({
-    control: form.control,
-    name: ['modality', 'groupCount', 'qualifiersPerGroup', 'groupBestOf', 'knockoutBestOf'],
-  });
-  const qualifiers = Number(qualifiersRaw);
+  const [format, modality, groupCountRaw, qualifiersRaw, groupBestOfRaw, knockoutBestOfRaw] =
+    useWatch({
+      control: form.control,
+      name: ['format', 'modality', 'groupCount', 'qualifiers', 'groupBestOf', 'knockoutBestOf'],
+    });
+  const playable = PLAYABLE_FORMATS.includes(format);
   const summary = describeFormat({
+    format,
     groupCount: Number(groupCountRaw),
-    qualifiersPerGroup: qualifiers,
+    qualifiers: Number(qualifiersRaw),
     teams: division?._count?.teams,
   });
   const groupBestOf = Number(groupBestOfRaw);
@@ -253,36 +273,60 @@ function DivisionDialog({
               )}
             </Section>
 
-            <Section title={t.sections.groups} hint={t.sections.groupsHint}>
-              <Field id="dv-groups" label={t.fields.groupCount} hint={t.fields.groupCountHint}>
-                <Input id="dv-groups" type="number" min={1} {...form.register('groupCount')} />
-              </Field>
-              <Field id="dv-gbo" label={t.fields.groupBestOf} hint={t.setPointsNote}>
-                <NativeSelect id="dv-gbo" {...form.register('groupBestOf')}>
-                  {[1, 3, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {t.bestOf[n]}
+            <Section title={t.sections.format} hint={t.formatHints[format]} wide>
+              <Field id="dv-format" label={t.fields.format}>
+                <NativeSelect id="dv-format" {...form.register('format')}>
+                  {FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {t.formats[f]}
                     </option>
                   ))}
                 </NativeSelect>
               </Field>
-              {groupBestOf > 1 && (
-                <Field id="dv-gtb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
-                  <Input
-                    id="dv-gtb"
-                    type="number"
-                    min={1}
-                    {...form.register('groupTieBreakPoints')}
-                  />
-                </Field>
-              )}
             </Section>
 
-            <Section title={t.sections.knockout} hint={t.sections.knockoutHint}>
-              <Field id="dv-q" label={t.fields.qualifiersPerGroup} hint={t.fields.qualifiersHint}>
-                <Input id="dv-q" type="number" min={0} {...form.register('qualifiersPerGroup')} />
-              </Field>
-              {qualifiers > 0 && (
+            {playable && hasGroupStage(format) && (
+              <Section title={t.sections.groups}>
+                {format === 'GROUPS_KNOCKOUT' && (
+                  <Field id="dv-groups" label={t.fields.groupCount} hint={t.fields.groupCountHint}>
+                    <Input id="dv-groups" type="number" min={1} {...form.register('groupCount')} />
+                  </Field>
+                )}
+                <Field
+                  id="dv-gbo"
+                  label={
+                    format === 'ROUND_ROBIN' ? t.fields.roundRobinBestOf : t.fields.groupBestOf
+                  }
+                  hint={t.setPointsNote}
+                >
+                  <NativeSelect id="dv-gbo" {...form.register('groupBestOf')}>
+                    {[1, 3, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {t.bestOf[n]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                {groupBestOf > 1 && (
+                  <Field id="dv-gtb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
+                    <Input
+                      id="dv-gtb"
+                      type="number"
+                      min={1}
+                      {...form.register('groupTieBreakPoints')}
+                    />
+                  </Field>
+                )}
+              </Section>
+            )}
+
+            {playable && hasBracket(format) && (
+              <Section title={t.sections.knockout}>
+                {format === 'GROUPS_KNOCKOUT' && (
+                  <Field id="dv-q" label={t.fields.qualifiers} hint={t.fields.qualifiersHint}>
+                    <Input id="dv-q" type="number" min={2} {...form.register('qualifiers')} />
+                  </Field>
+                )}
                 <Field id="dv-kbo" label={t.fields.knockoutBestOf} hint={t.setPointsNote}>
                   <NativeSelect id="dv-kbo" {...form.register('knockoutBestOf')}>
                     {[1, 3, 5].map((n) => (
@@ -292,18 +336,18 @@ function DivisionDialog({
                     ))}
                   </NativeSelect>
                 </Field>
-              )}
-              {qualifiers > 0 && knockoutBestOf > 1 && (
-                <Field id="dv-ktb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
-                  <Input
-                    id="dv-ktb"
-                    type="number"
-                    min={1}
-                    {...form.register('knockoutTieBreakPoints')}
-                  />
-                </Field>
-              )}
-            </Section>
+                {knockoutBestOf > 1 && (
+                  <Field id="dv-ktb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
+                    <Input
+                      id="dv-ktb"
+                      type="number"
+                      min={1}
+                      {...form.register('knockoutTieBreakPoints')}
+                    />
+                  </Field>
+                )}
+              </Section>
+            )}
 
             <Section title={t.sections.schedule}>
               <Field
@@ -339,7 +383,12 @@ function DivisionDialog({
         </form>
         <FormError error={save.error} />
         <DialogFooter>
-          <Button type="submit" form="division-form" disabled={locked || save.isPending}>
+          {!playable && <p className="text-muted-foreground mr-auto text-sm">{t.notAvailable}</p>}
+          <Button
+            type="submit"
+            form="division-form"
+            disabled={locked || !playable || save.isPending}
+          >
             {save.isPending ? messages.common.saving : messages.common.save}
           </Button>
         </DialogFooter>
@@ -352,10 +401,13 @@ function DivisionDialog({
 function Section({
   title,
   hint,
+  wide = false,
   children,
 }: {
   title: string;
   hint?: string;
+  /** One column (long selects). */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -364,7 +416,7 @@ function Section({
         <h3 className="text-sm font-semibold">{title}</h3>
         {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      <div className={wide ? 'grid gap-4' : 'grid gap-4 sm:grid-cols-2'}>{children}</div>
     </section>
   );
 }

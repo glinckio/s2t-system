@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { CreateDivisionRequest, UpdateDivisionRequest } from '@s2t/shared';
-import { conflict, notFound } from '../common/app-exception.js';
+import {
+  type CreateDivisionRequest,
+  type DivisionRules,
+  PLAYABLE_FORMATS,
+  type UpdateDivisionRequest,
+} from '@s2t/shared';
+import { conflict, notFound, unprocessable } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -36,6 +41,7 @@ export class DivisionsService {
     });
     if (!tournament) throw notFound('tournament');
     if (!isEditable(tournament.status)) throw conflict('DIVISION_LOCKED');
+    assertPlayable(input.rules);
 
     try {
       const division = await this.prisma.division.create({ data: { tournamentId, ...input } });
@@ -60,6 +66,7 @@ export class DivisionsService {
     if (changesStructure && (division.hasMatches || !division.editable)) {
       throw conflict('DIVISION_LOCKED');
     }
+    if (data.rules) assertPlayable(data.rules);
 
     const { count } = await this.prisma.division.updateMany({
       where: { id, version },
@@ -103,4 +110,11 @@ export class DivisionsService {
 
 function isEditable(status: string): boolean {
   return (EDITABLE_STATUSES as readonly string[]).includes(status);
+}
+
+/** Double elimination is announced in the form but cannot be played yet. */
+function assertPlayable(rules: DivisionRules): void {
+  if (!PLAYABLE_FORMATS.includes(rules.format)) {
+    throw unprocessable('FORMAT_NOT_AVAILABLE', { format: rules.format });
+  }
 }

@@ -104,7 +104,8 @@ describe('Tournaments (e2e)', () => {
       .send({
         modality: 'DUO',
         category: 'MALE',
-        rules: { ...divisionRules, groupStage: { groupCount: 2, qualifiersPerGroup: 2 } },
+        // Groups + knockout without group settings and bracket rules is invalid.
+        rules: { ...divisionRules, format: 'GROUPS_KNOCKOUT' },
       })
       .expect(400);
     expect(invalidRules.body.code).toBe('VALIDATION_FAILED');

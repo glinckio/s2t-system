@@ -3,7 +3,7 @@ import type TestAgent from 'supertest/lib/agent.js';
 import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } from './utils.js';
 
 const rules = {
-  groupStage: { groupCount: 1, qualifiersPerGroup: 0 },
+  format: 'ROUND_ROBIN',
   groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
 };
 

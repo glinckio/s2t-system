@@ -1,5 +1,6 @@
 import type {
   Category,
+  CompetitionFormat,
   Gender,
   MatchStatus,
   Modality,
@@ -81,9 +82,10 @@ export const messages = {
   },
   competition: {
     group: 'Grupo',
+    seed: 'Cabeça de chave',
     winnerOf: 'Vencedor',
     groupStage: 'Fase de grupos',
-    knockout: 'Mata-mata',
+    knockout: 'Eliminatória',
     round: 'Rodada',
   },
   common: {
@@ -114,7 +116,7 @@ export const messages = {
     next: 'Próximos',
     noCourt: 'Quadra a definir',
     standings: 'Classificação',
-    bracket: 'Mata-mata',
+    bracket: 'Eliminatória',
     divisions: 'Categorias',
     teamsRegistered: 'Times inscritos',
     teamsCount: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
@@ -293,31 +295,42 @@ export const messages = {
       deleted: 'Divisão excluída.',
       deleteTitle: 'Excluir divisão?',
       teams: 'times',
-      summary: (groups: number, qualifiers: number) =>
-        `${groups} ${groups === 1 ? 'grupo' : 'grupos'} · ${
-          qualifiers === 0 ? 'sem mata-mata' : `${qualifiers} de cada grupo avançam`
-        }`,
+      formats: {
+        GROUPS_KNOCKOUT: 'Fase de grupos + eliminatória',
+        ROUND_ROBIN: 'Pontos corridos (todos contra todos)',
+        SINGLE_ELIMINATION: 'Eliminatória simples',
+        DOUBLE_ELIMINATION: 'Dupla eliminatória (em breve)',
+      } as Record<CompetitionFormat, string>,
+      formatHints: {
+        GROUPS_KNOCKOUT:
+          'Os times são sorteados em grupos e jogam todos contra todos dentro do grupo. Uma tabela geral define quem passa para a eliminatória.',
+        ROUND_ROBIN:
+          'Uma tabela só: todos jogam contra todos e o 1º colocado é o campeão. Bom para poucos times.',
+        SINGLE_ELIMINATION:
+          'Chave desde o início: perdeu, está fora. Os cabeças de chave ficam com as folgas.',
+        DOUBLE_ELIMINATION:
+          'Quem perde uma vez vai para a chave dos perdedores; só sai com duas derrotas. Disponível em breve.',
+      } as Record<CompetitionFormat, string>,
       sections: {
         who: 'Quem joga',
+        format: 'Como a divisão é disputada',
         groups: 'Fase de grupos',
-        groupsHint:
-          'Os times confirmados são sorteados em grupos. Dentro de cada grupo, todos jogam contra todos.',
-        knockout: 'Mata-mata',
-        knockoutHint:
-          'Depois dos grupos, os melhores de cada grupo jogam eliminatórias até a final.',
+        knockout: 'Eliminatória',
         schedule: 'Agenda',
         summary: 'Como vai ficar',
       },
       fields: {
+        format: 'Tipo de competição',
         modality: 'Modalidade',
         category: 'Categoria',
-        groupCount: 'Em quantos grupos dividir os times',
-        groupCountHint: 'Ex.: 8 times em 2 grupos = 2 grupos de 4.',
-        qualifiersPerGroup: 'Quantos de cada grupo avançam para o mata-mata',
+        groupCount: 'Quantidade de grupos',
+        groupCountHint: 'Os times confirmados são divididos igualmente entre os grupos no sorteio.',
+        qualifiers: 'Quantos times passam para a eliminatória (no total)',
         qualifiersHint:
-          '0 = não tem mata-mata: todos jogam contra todos e o 1º do grupo é o campeão (use com 1 grupo).',
+          'Sai da tabela geral: primeiro os 1º colocados de cada grupo, depois os 2º, os 3º… Ex.: 3 grupos e 8 passam = 2 de cada grupo + os 2 melhores 3º.',
         groupBestOf: 'Jogos da fase de grupos',
-        knockoutBestOf: 'Jogos do mata-mata',
+        roundRobinBestOf: 'Jogos da tabela',
+        knockoutBestOf: 'Jogos da eliminatória',
         tieBreakPoints: 'Pontos do set de desempate',
         tieBreakHint: 'O último set, jogado quando os sets ficam empatados. Normalmente até 15.',
         maxReserves: 'Reservas por time',
@@ -333,25 +346,42 @@ export const messages = {
       >,
       setPointsNote: 'Cada set vai até 21 pontos, com 2 de vantagem.',
       locked: 'Regras travadas: os jogos desta divisão já foram gerados.',
+      notAvailable: 'Este tipo ainda não está disponível. Escolha outro para salvar.',
+      rulesSummary: {
+        groups: (groups: number) => `${groups} ${groups === 1 ? 'grupo' : 'grupos'}`,
+        qualifiers: (n: number) => `passam ${n}`,
+      },
       summaryLive: {
-        groupsWithTeams: (teams: number, groups: number, min: number, max: number) =>
+        example: 'Exemplo',
+        groups: (teams: number, groups: number, min: number, max: number) =>
           `${teams} ${teams === 1 ? 'time' : 'times'} → ${groups} ${groups === 1 ? 'grupo' : 'grupos'} de ${
             min === max ? min : `${min} a ${max}`
           }.`,
-        groupsExample: (teams: number, groups: number, per: number) =>
-          `Exemplo: com ${teams} times → ${groups} ${groups === 1 ? 'grupo' : 'grupos'} de ${per}.`,
-        noKnockoutSingle: 'Sem mata-mata: todos jogam contra todos e o 1º do grupo é o campeão.',
-        noKnockoutMany: (groups: number) =>
-          `Atenção: sem mata-mata e com ${groups} grupos, haveria mais de um campeão. Use 1 grupo ou faça times avançarem.`,
-        tooFew: 'O mata-mata precisa de pelo menos 2 times: aumente quantos avançam ou os grupos.',
-        knockout: (perGroup: number, total: number, round: string) =>
-          `${perGroup === 1 ? 'O melhor' : `Os ${perGroup} melhores`} de cada grupo ${
-            perGroup === 1 ? 'avança' : 'avançam'
-          }: ${total} times começam ${inRound(round)}.`,
+        qualifiersEven: (total: number, perGroup: number) =>
+          `Passam ${total}: ${perGroup === 1 ? 'o 1º' : `os ${perGroup} primeiros`} de cada grupo.`,
+        qualifiersExtra: (total: number, perGroup: number, extra: number, place: number) =>
+          `Passam ${total}: ${
+            perGroup === 0
+              ? ''
+              : `${perGroup === 1 ? 'o 1º' : `os ${perGroup} primeiros`} de cada grupo + `
+          }${extra === 1 ? `o melhor ${place}º colocado` : `os ${extra} melhores ${place}º colocados`}.`,
+        bracketStart: (round: string, size: number) =>
+          `A eliminatória começa ${inRound(round)} (chave de ${size}).`,
         byes: (count: number, round: string) =>
           `${count} ${count === 1 ? 'time passa' : 'times passam'} direto (folga) ${fromRound(round)}.`,
-        everyoneAdvances:
-          'Atenção: todos os times do grupo avançam — a fase de grupos não elimina ninguém.',
+        roundRobin: (teams: number) =>
+          `${teams} times jogam todos contra todos: cada time faz ${teams - 1} ${
+            teams - 1 === 1 ? 'jogo' : 'jogos'
+          } e o 1º da tabela é o campeão.`,
+        singleElimination: (teams: number, size: number, round: string) =>
+          `${teams} times numa chave de ${size}, começando ${inRound(round)}.`,
+        totalMatches: (n: number) => `Total: ${n} ${n === 1 ? 'jogo' : 'jogos'}.`,
+        tooManyQualifiers: (teams: number) =>
+          `Atenção: passam mais times do que os ${teams} inscritos.`,
+        everyoneAdvances: 'Atenção: todos os times passam — a fase de grupos não elimina ninguém.',
+        notEveryWinner: (groups: number) =>
+          `Atenção: com menos de ${groups} classificados, nem todo 1º colocado passa.`,
+        comingSoon: 'A dupla eliminatória chega na próxima atualização.',
       },
     },
     courts: {
@@ -415,6 +445,12 @@ export const messages = {
     },
     competition: {
       draw: 'Sortear grupos',
+      drawByFormat: {
+        GROUPS_KNOCKOUT: 'Sortear grupos',
+        ROUND_ROBIN: 'Montar tabela',
+        SINGLE_ELIMINATION: 'Montar chave',
+        DOUBLE_ELIMINATION: 'Montar chave',
+      } as Record<CompetitionFormat, string>,
       drawDone: 'Sorteio realizado.',
       undoDraw: 'Desfazer sorteio',
       undoDrawTitle: 'Desfazer sorteio?',
@@ -422,12 +458,18 @@ export const messages = {
         'Grupos e jogos desta divisão serão apagados. Só é possível se nenhum jogo começou.',
       drawConfirmTitle: 'Sortear grupos?',
       drawConfirmHint: (teams: number) =>
-        `${teams} times confirmados serão distribuídos nos grupos. Times pendentes ficam de fora.`,
-      noDraw: 'Grupos ainda não sorteados.',
-      generateKnockout: 'Gerar mata-mata',
-      knockoutDone: 'Mata-mata gerado.',
-      removeKnockout: 'Desfazer mata-mata',
-      removeKnockoutTitle: 'Desfazer mata-mata?',
+        `${teams} times confirmados entram no sorteio. Times pendentes ficam de fora.`,
+      noDraw: 'Ainda não sorteado.',
+      overallTable: 'Tabela geral',
+      overallTableHint: (qualifiers: number) =>
+        `Ordem: 1º colocados, depois 2º, 3º… Entre a mesma colocação: aproveitamento de vitórias e de pontos. Os ${qualifiers} primeiros passam.`,
+      position: 'Colocação',
+      qualified: 'Classificado',
+      cut: 'Linha de corte',
+      generateKnockout: 'Gerar eliminatória',
+      knockoutDone: 'Eliminatória gerada.',
+      removeKnockout: 'Desfazer eliminatória',
+      removeKnockoutTitle: 'Desfazer eliminatória?',
       standings: 'Classificação',
       team: 'Time',
       played: 'J',

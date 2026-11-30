@@ -2,16 +2,20 @@ import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   DomainError,
+  buildFirstRound,
   canGenerateMatches,
   distributeIntoGroups,
+  encodeSource,
   groupLabel,
+  planKnockout,
   roundRobinRounds,
+  seedTeams,
 } from '@s2t/domain';
 import { ErrorCode } from '@s2t/shared';
-import { conflict } from '../common/app-exception.js';
+import { conflict, unprocessable } from '../common/app-exception.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { loadDivisionContext } from './division-context.js';
+import { type Db, loadDivisionContext } from './division-context.js';
 
 /** Cryptographically random draw (fairness: nobody can predict or replay it). */
 const secureRng = () => randomInt(0, 2 ** 32) / 2 ** 32;
@@ -23,7 +27,10 @@ export class DrawService {
     private readonly events: DomainEventsService,
   ) {}
 
-  /** Splits CONFIRMED teams into groups and creates every round-robin match. */
+  /**
+   * Builds the competition from the CONFIRMED teams, by format: groups (or one table) with
+   * every round-robin match, or the whole bracket for single elimination.
+   */
   async generate(divisionId: string) {
     const result = await this.prisma.$transaction(async (tx) => {
       const ctx = await loadDivisionContext(tx, divisionId);
@@ -36,43 +43,41 @@ export class DrawService {
         where: { divisionId, registrationStatus: 'CONFIRMED' },
         select: { id: true, seed: true },
       });
-      const groups = distributeIntoGroups(teams, ctx.rules.groupStage.groupCount, secureRng);
 
-      const { qualifiersPerGroup } = ctx.rules.groupStage;
-      if (qualifiersPerGroup > 0) {
-        const smallest = Math.min(...groups.map((g) => g.length));
-        if (smallest < qualifiersPerGroup) {
-          throw new DomainError(ErrorCode.BRACKET_QUALIFIERS_EXCEED_GROUP, {
-            groupSize: smallest,
-            qualifiersPerGroup,
+      switch (ctx.rules.format) {
+        case 'ROUND_ROBIN':
+          await createGroups(tx, divisionId, distributeIntoGroups(teams, 1, secureRng));
+          break;
+        case 'GROUPS_KNOCKOUT': {
+          const { groupCount, qualifiers } = ctx.rules.groupStage!;
+          if (qualifiers > teams.length) {
+            throw new DomainError(ErrorCode.BRACKET_QUALIFIERS_EXCEED_TEAMS, {
+              teams: teams.length,
+              qualifiers,
+            });
+          }
+          await createGroups(tx, divisionId, distributeIntoGroups(teams, groupCount, secureRng));
+          break;
+        }
+        case 'SINGLE_ELIMINATION': {
+          // Straight bracket: seeds first, the rest drawn; byes go to the top seeds.
+          const plan = planKnockout(buildFirstRound(seedTeams(teams, secureRng)));
+          await tx.match.createMany({
+            data: plan.map((m) => ({
+              divisionId,
+              stage: 'KNOCKOUT' as const,
+              round: m.round,
+              position: m.position,
+              teamAId: m.teamAId,
+              teamBId: m.teamBId,
+              teamASourceLabel: encodeSource(m.sourceA),
+              teamBSourceLabel: encodeSource(m.sourceB),
+            })),
           });
+          break;
         }
-        if (qualifiersPerGroup * groups.length < 2) {
-          throw new DomainError(ErrorCode.BRACKET_NOT_ENOUGH_QUALIFIERS);
-        }
-      }
-
-      for (const [index, teamIds] of groups.entries()) {
-        const group = await tx.group.create({
-          data: {
-            divisionId,
-            name: groupLabel(index),
-            sortOrder: index,
-            teams: { create: teamIds.map((teamId) => ({ teamId })) },
-          },
-        });
-        const matches = roundRobinRounds(teamIds).flatMap((round) =>
-          round.pairs.map(([teamAId, teamBId], position) => ({
-            divisionId,
-            groupId: group.id,
-            stage: 'GROUP' as const,
-            round: round.round,
-            position,
-            teamAId,
-            teamBId,
-          })),
-        );
-        await tx.match.createMany({ data: matches });
+        default:
+          throw unprocessable('FORMAT_NOT_AVAILABLE', { format: ctx.rules.format });
       }
 
       await tx.division.update({
@@ -111,5 +116,31 @@ export class DrawService {
       { type: 'draw.updated', tournamentId, divisionId },
       { type: 'schedule.updated', tournamentId },
     );
+  }
+}
+
+/** Creates the groups and every round-robin match inside each one. */
+async function createGroups(tx: Db, divisionId: string, groups: string[][]): Promise<void> {
+  for (const [index, teamIds] of groups.entries()) {
+    const group = await tx.group.create({
+      data: {
+        divisionId,
+        name: groupLabel(index),
+        sortOrder: index,
+        teams: { create: teamIds.map((teamId) => ({ teamId })) },
+      },
+    });
+    const matches = roundRobinRounds(teamIds).flatMap((round) =>
+      round.pairs.map(([teamAId, teamBId], position) => ({
+        divisionId,
+        groupId: group.id,
+        stage: 'GROUP' as const,
+        round: round.round,
+        position,
+        teamAId,
+        teamBId,
+      })),
+    );
+    await tx.match.createMany({ data: matches });
   }
 }

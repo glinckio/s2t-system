@@ -1,5 +1,6 @@
 'use client';
 
+import { overallTable } from '@s2t/domain';
 import type { LiveGroup, LiveMatch } from '@s2t/shared';
 import { ArrowDownIcon, ArrowUpIcon, ShuffleIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -86,7 +87,12 @@ function DivisionCompetitionCard({
 
   const groups = competition.data?.groups ?? [];
   const knockoutMatches = (competition.data?.matches ?? []).filter((m) => m.stage === 'KNOCKOUT');
-  const hasKnockoutRules = division.rules.groupStage.qualifiersPerGroup > 0;
+  const allMatches = competition.data?.matches ?? [];
+  const drawn = groups.length > 0 || allMatches.length > 0;
+  const format = division.rules.format;
+  // Only "groups + elimination" builds its bracket after the group stage.
+  const qualifiers =
+    format === 'GROUPS_KNOCKOUT' ? division.rules.groupStage?.qualifiers : undefined;
   const name = (id: string | null, source: string | null) =>
     (id && names.get(id)) || sourceLabel(source);
 
@@ -95,11 +101,11 @@ function DivisionCompetitionCard({
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>{divisionLabel(division)}</CardTitle>
         <div className="flex flex-wrap gap-2">
-          {groups.length === 0 ? (
+          {!drawn ? (
             <ConfirmDialog
               trigger={
                 <Button size="sm" disabled={tournament.status !== 'REGISTRATION_CLOSED'}>
-                  <ShuffleIcon /> {t.draw}
+                  <ShuffleIcon /> {t.drawByFormat[format]}
                 </Button>
               }
               title={t.drawConfirmTitle}
@@ -121,7 +127,7 @@ function DivisionCompetitionCard({
               />
             )
           )}
-          {hasKnockoutRules && groups.length > 0 && knockoutMatches.length === 0 && (
+          {qualifiers && groups.length > 0 && knockoutMatches.length === 0 && (
             <Button
               size="sm"
               disabled={tournament.status !== 'IN_PROGRESS' || knockout.isPending}
@@ -130,7 +136,7 @@ function DivisionCompetitionCard({
               {t.generateKnockout}
             </Button>
           )}
-          {knockoutMatches.length > 0 && (
+          {qualifiers && knockoutMatches.length > 0 && (
             <ConfirmDialog
               trigger={
                 <Button size="sm" variant="outline">
@@ -147,9 +153,9 @@ function DivisionCompetitionCard({
       <CardContent className="flex flex-col gap-6">
         {competition.isPending ? (
           <Skeleton className="h-24 w-full" />
-        ) : groups.length === 0 ? (
+        ) : !drawn ? (
           <p className="text-muted-foreground text-sm">{t.noDraw}</p>
-        ) : (
+        ) : groups.length === 0 ? null : (
           <div className="grid gap-4 lg:grid-cols-2">
             {groups.map((group) => (
               <GroupTable
@@ -164,6 +170,10 @@ function DivisionCompetitionCard({
               />
             ))}
           </div>
+        )}
+
+        {qualifiers && groups.length > 1 && (
+          <OverallTable groups={groups} qualifiers={qualifiers} names={names} />
         )}
 
         {knockoutMatches.length > 0 && (
@@ -358,6 +368,73 @@ function GroupTable({
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+/**
+ * Overall table after the group stage: all 1st places, then 2nd, 3rd… The first
+ * `qualifiers` rows go to the elimination; a line marks the cut.
+ */
+function OverallTable({
+  groups,
+  qualifiers,
+  names,
+}: {
+  groups: LiveGroup[];
+  qualifiers: number;
+  names: Map<string, string>;
+}) {
+  const rows = overallTable(groups.map((g) => g.rows));
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <h3 className="font-semibold">{t.overallTable}</h3>
+        <p className="text-muted-foreground text-xs">{t.overallTableHint(qualifiers)}</p>
+      </div>
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">#</TableHead>
+              <TableHead>{t.team}</TableHead>
+              <TableHead>{t.position}</TableHead>
+              <TableHead className="text-center">{t.played}</TableHead>
+              <TableHead className="text-center">{t.wins}</TableHead>
+              <TableHead className="hidden text-center sm:table-cell">{t.points}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const inside = row.rank <= qualifiers;
+              return (
+                <TableRow
+                  key={row.teamId}
+                  className={row.rank === qualifiers ? 'border-b-brand border-b-2' : undefined}
+                >
+                  <TableCell>{row.rank}</TableCell>
+                  <TableCell className="font-medium">
+                    {names.get(row.teamId) ?? '…'}
+                    {inside && (
+                      <Badge variant="secondary" className="ml-2">
+                        {t.qualified}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {row.position}º {messages.competition.group} {groups[row.groupIndex]?.name}
+                  </TableCell>
+                  <TableCell className="text-center">{row.played}</TableCell>
+                  <TableCell className="text-center">{row.wins}</TableCell>
+                  <TableCell className="hidden text-center sm:table-cell">
+                    {row.pointsFor}:{row.pointsAgainst}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

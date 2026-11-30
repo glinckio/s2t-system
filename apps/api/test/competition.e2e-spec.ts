@@ -10,6 +10,7 @@ interface MatchView {
   teamAId: string | null;
   teamBId: string | null;
   teamASourceLabel: string | null;
+  teamBSourceLabel: string | null;
   status: string;
   sets: { a: number; b: number }[];
   winnerId: string | null;
@@ -27,12 +28,21 @@ interface CompetitionView {
   matches: MatchView[];
 }
 
-const rules = (groupCount: number, qualifiersPerGroup: number) => ({
-  groupStage: { groupCount, qualifiersPerGroup },
-  groupMatchRules: { bestOf: 1, tieBreakPoints: 21 },
-  knockoutMatchRules: { bestOf: 1, tieBreakPoints: 21 },
+const oneSet = { bestOf: 1, tieBreakPoints: 21 };
+/** Groups + knockout: `qualifiers` = total teams that reach the bracket. */
+const groupsKnockout = (groupCount: number, qualifiers: number) => ({
+  format: 'GROUPS_KNOCKOUT',
+  groupStage: { groupCount, qualifiers },
+  groupMatchRules: oneSet,
+  knockoutMatchRules: oneSet,
   estimatedMatchMinutes: 30,
 });
+const singleElimination = {
+  format: 'SINGLE_ELIMINATION',
+  groupMatchRules: oneSet,
+  knockoutMatchRules: oneSet,
+};
+const roundRobin = { format: 'ROUND_ROBIN', groupMatchRules: oneSet };
 
 describe('Competition flow (e2e)', () => {
   let ctx: TestContext;
@@ -47,7 +57,7 @@ describe('Competition flow (e2e)', () => {
   });
   afterAll(() => ctx.app.close());
 
-  async function setup(teamCount: number, groupCount: number, qualifiers: number) {
+  async function setup(teamCount: number, rules: object) {
     const t = await admin
       .post('/api/tournaments')
       .send({ name: 'Verão', slug: 'verao' })
@@ -55,7 +65,7 @@ describe('Competition flow (e2e)', () => {
     const tournamentId: string = t.body.id;
     const d = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: rules(groupCount, qualifiers) })
+      .send({ modality: 'DUO', category: 'MALE', rules })
       .expect(201);
     const divisionId: string = d.body.id;
     const courts = [];
@@ -112,7 +122,7 @@ describe('Competition flow (e2e)', () => {
   }
 
   it('runs a full tournament: draw → schedule → live scoring → knockout → champion', async () => {
-    const { tournamentId, divisionId, courts, teams } = await setup(8, 2, 2);
+    const { tournamentId, divisionId, courts, teams } = await setup(8, groupsKnockout(2, 4));
     const strength = new Map(teams.map((t) => [t.id, t.strength]));
 
     // ── Draw ──
@@ -305,11 +315,10 @@ describe('Competition flow (e2e)', () => {
     const final = () => comp.matches.find((m) => m.stage === 'KNOCKOUT' && m.round === 2)!;
     expect(semis).toHaveLength(2);
     expect(final()).toMatchObject({ teamAId: null, teamBId: null });
-    // 1st of one group plays 2nd of the other.
-    const groupOf = new Map(comp.groups.flatMap((g) => g.teamIds.map((t) => [t, g.groupId])));
+    // By campaign: the 1st places are seeds 1–2 and face the 2nd places (seed 1 × seed 4).
     for (const semi of semis) {
-      expect(groupOf.get(semi.teamAId!)).not.toBe(groupOf.get(semi.teamBId!));
       expect(semi.teamASourceLabel).toMatch(/^G:\d:1$/);
+      expect(semi.teamBSourceLabel).toMatch(/^G:\d:2$/);
     }
 
     // Stronger team always wins → each semifinal's stronger team reaches the final, in its slot
@@ -359,7 +368,7 @@ describe('Competition flow (e2e)', () => {
   });
 
   it('requires a draw when a 3-way tie decides qualification', async () => {
-    const { tournamentId, divisionId } = await setup(3, 1, 2);
+    const { tournamentId, divisionId } = await setup(3, groupsKnockout(1, 2));
     await admin.post(`/api/divisions/${divisionId}/draw`).expect(204);
     await status(tournamentId, 'IN_PROGRESS');
 
@@ -399,8 +408,90 @@ describe('Competition flow (e2e)', () => {
   });
 
   it('rejects a draw when there are not enough confirmed teams', async () => {
-    const { divisionId } = await setup(3, 2, 1);
+    const { divisionId } = await setup(3, groupsKnockout(2, 2));
     const res = await admin.post(`/api/divisions/${divisionId}/draw`).expect(422);
     expect(res.body.code).toBe('GROUPS_NOT_ENOUGH_TEAMS');
+  });
+
+  async function playAllPending(divisionId: string, strength: Map<string, number>) {
+    for (let guard = 0; guard < 20; guard++) {
+      const open = (await competition(divisionId)).matches.filter(
+        (m) => m.status === 'SCHEDULED' && m.teamAId && m.teamBId,
+      );
+      if (open.length === 0) return;
+      for (const m of open) await playManual(await getMatch(m.id), strength);
+    }
+  }
+
+  it('single elimination: bracket from confirmed teams, byes to seeds, champion', async () => {
+    const { tournamentId, divisionId, teams } = await setup(6, singleElimination);
+    await admin.post(`/api/divisions/${divisionId}/draw`).expect(204);
+    let comp = await competition(divisionId);
+    expect(comp.groups).toHaveLength(0);
+    // 6 teams → bracket of 8: 2 quarterfinals + 2 semifinals + final.
+    expect(comp.matches.filter((m) => m.round === 8)).toHaveLength(2);
+    expect(comp.matches.filter((m) => m.round === 4)).toHaveLength(2);
+    expect(comp.matches.filter((m) => m.round === 2)).toHaveLength(1);
+    // Two teams go straight to the semifinals (byes).
+    const semis = comp.matches.filter((m) => m.round === 4);
+    expect(semis.filter((m) => m.teamAId !== null)).toHaveLength(2);
+    expect(comp.matches.every((m) => m.stage === 'KNOCKOUT')).toBe(true);
+
+    await status(tournamentId, 'IN_PROGRESS');
+    const strength = new Map(teams.map((t) => [t.id, t.strength]));
+    await playAllPending(divisionId, strength);
+    comp = await competition(divisionId);
+    const final = comp.matches.find((m) => m.round === 2)!;
+    expect(final.status).toBe('FINISHED');
+    // Groups + knockout endpoint is not used by this format.
+    const ko = await admin.post(`/api/divisions/${divisionId}/knockout`).expect(422);
+    expect(ko.body.code).toBe('KNOCKOUT_NOT_CONFIGURED');
+  });
+
+  it('groups + knockout: qualifiers come from the overall table (best 2nd place)', async () => {
+    // 9 teams in 3 groups of 3, 4 qualify → the three 1st places + the best 2nd.
+    const { tournamentId, divisionId, teams } = await setup(9, groupsKnockout(3, 4));
+    await admin.post(`/api/divisions/${divisionId}/draw`).expect(204);
+    await status(tournamentId, 'IN_PROGRESS');
+    const strength = new Map(teams.map((t) => [t.id, t.strength]));
+    await playAllPending(divisionId, strength);
+
+    await admin.post(`/api/divisions/${divisionId}/knockout`).expect(204);
+    const comp = await competition(divisionId);
+    const semis = comp.matches.filter((m) => m.stage === 'KNOCKOUT' && m.round === 4);
+    expect(semis).toHaveLength(2);
+    const qualified = semis.flatMap((m) => [m.teamAId, m.teamBId]);
+    const firsts = comp.groups.map((g) => g.rows[0]!.teamId);
+    expect(qualified.filter((id) => firsts.includes(id!))).toHaveLength(3);
+    // The 4th qualifier is a 2nd place, labelled by its group position.
+    const labels = semis.flatMap((m) => [m.teamASourceLabel]).filter(Boolean);
+    expect(labels.every((l) => l!.startsWith('G:'))).toBe(true);
+  });
+
+  it('round robin: one table with everybody, no bracket', async () => {
+    const { divisionId } = await setup(5, roundRobin);
+    await admin.post(`/api/divisions/${divisionId}/draw`).expect(204);
+    const comp = await competition(divisionId);
+    expect(comp.groups).toHaveLength(1);
+    expect(comp.groups[0]!.teamIds).toHaveLength(5);
+    expect(comp.matches).toHaveLength(10); // 5 × 4 / 2
+    expect(comp.matches.every((m) => m.stage === 'GROUP')).toBe(true);
+  });
+
+  it('rejects more qualifiers than teams and formats that are not available yet', async () => {
+    const { divisionId } = await setup(3, groupsKnockout(1, 4));
+    const res = await admin.post(`/api/divisions/${divisionId}/draw`).expect(422);
+    expect(res.body.code).toBe('BRACKET_QUALIFIERS_EXCEED_TEAMS');
+
+    const t = await admin.post('/api/tournaments').send({ name: 'Outro', slug: 'outro' });
+    const de = await admin
+      .post(`/api/tournaments/${t.body.id}/divisions`)
+      .send({
+        modality: 'DUO',
+        category: 'MALE',
+        rules: { ...singleElimination, format: 'DOUBLE_ELIMINATION' },
+      })
+      .expect(422);
+    expect(de.body.code).toBe('FORMAT_NOT_AVAILABLE');
   });
 });
