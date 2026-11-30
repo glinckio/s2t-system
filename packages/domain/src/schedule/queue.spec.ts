@@ -102,6 +102,32 @@ describe('planCourtQueues', () => {
     expect(a.every((m) => on('c1').some((s) => s.matchId === m.id))).toBe(true);
   });
 
+  it('fills a court with the next division while the current one has nothing ready', () => {
+    // A: 3 group matches + a final that needs all of them, on courts 1 and 2.
+    const groups = ['g1', 'g2', 'g3'].map((id, position) =>
+      match({ id, position, teamIds: [`${id}a`, `${id}b`] }),
+    );
+    const final = match({ id: 'f', order: 1000, after: ['g1', 'g2', 'g3'] });
+    const b = roundRobin('B', 3);
+    const slots = planCourtQueues({
+      courts: [
+        { id: 'c1', divisionIds: ['A'] },
+        { id: 'c2', divisionIds: ['A', 'B'] },
+      ],
+      matches: [...groups, final, ...b],
+      minutesByDivision: minutes({ A: 30, B: 30 }),
+      start: START,
+      now: START,
+    });
+    const startOf = (id: string) => slots.find((s) => s.matchId === id)!.startsAt;
+    // At 08:30 court 2 has no A match it can start (the final waits for g3 until 09:00):
+    // B plays instead of leaving the court idle, and A's final still starts at 09:00.
+    const firstB = slots.filter((s) => b.some((m) => m.id === s.matchId))[0]!;
+    expect(firstB).toMatchObject({ courtId: 'c2', startsAt: at(30) });
+    expect(startOf('f')).toEqual(at(60));
+    expectNoOverlap(slots, [...groups, final, ...b], 30);
+  });
+
   it('waits for the matches a bracket match depends on', () => {
     const semi1 = match({ id: 's1', order: 1000, teamIds: ['x', 'y'] });
     const semi2 = match({ id: 's2', order: 1000, position: 1, teamIds: ['z', 'w'] });

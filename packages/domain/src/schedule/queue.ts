@@ -2,7 +2,10 @@
  * Automatic court queues.
  *
  * Each court has an ordered list of divisions. A court plays its first division until that
- * division has no match left, then moves to the next one. A division shared by several
+ * division has no match left, then moves to the next one. A court never waits idle for its
+ * current division: when none of its matches can start yet (waiting for the group stage, a
+ * semifinal or a team playing elsewhere), the next division fills the gap, and the earlier
+ * division takes the court back as soon as it has a match ready. A division shared by several
  * courts spreads its matches over them, and different divisions play in parallel on
  * different courts. The planner simulates the day from the current state and returns, for
  * every match not started yet, the court and the projected start time. It is re-run after
@@ -98,21 +101,50 @@ export function planCourtQueues(input: QueueInput): PlannedSlot[] {
   while (true) {
     // The court that becomes free first, among those that still have something to play.
     let court: QueueCourt | null = null;
-    let division: string | null = null;
     for (const c of input.courts) {
       if (stuck.has(c.id)) continue;
-      const current = c.divisionIds.find((d) => (remaining.get(d)?.length ?? 0) > 0);
-      if (!current) continue;
-      if (!court || courtFree.get(c.id)! < courtFree.get(court.id)!) {
-        court = c;
-        division = current;
-      }
+      if (!c.divisionIds.some((d) => (remaining.get(d)?.length ?? 0) > 0)) continue;
+      if (!court || courtFree.get(c.id)! < courtFree.get(court.id)!) court = c;
     }
-    if (!court || !division) break;
+    if (!court) break;
 
+    // The first division (in the court's order) with a match that can start when the court
+    // is free; if none can, the match that starts soonest (earlier division on ties).
     const free = courtFree.get(court.id)!;
-    let best: { match: QueueMatch; start: number; score: number } | null = null;
-    for (const m of remaining.get(division)!) {
+    let best: Candidate | null = null;
+    for (const division of court.divisionIds) {
+      const candidate = bestMatch(division, court.id, free);
+      if (!candidate) continue;
+      if (candidate.start <= free) {
+        best = candidate;
+        break;
+      }
+      if (!best || candidate.start < best.start) best = candidate;
+    }
+
+    if (!best) {
+      // Everything left here waits for matches not placed yet (on other courts): try later.
+      stuck.add(court.id);
+      continue;
+    }
+
+    const { match, start } = best;
+    const end = start + minutes(match.divisionId) * MINUTE;
+    slots.push({ matchId: match.id, courtId: court.id, startsAt: new Date(start) });
+    ends.set(match.id, end);
+    busy(match.teamIds, end);
+    courtFree.set(court.id, end);
+    const list = remaining.get(match.divisionId)!;
+    list.splice(list.indexOf(match), 1);
+    stuck.clear(); // a new end time may unblock other courts
+  }
+
+  return slots;
+
+  /** Best pending match of a division for a court free at `free`, or null if none is ready. */
+  function bestMatch(division: string, courtId: string, free: number): Candidate | null {
+    let best: Candidate | null = null;
+    for (const m of remaining.get(division) ?? []) {
       // Not ready until every match it depends on has a projected end.
       let ready = free;
       let blocked = false;
@@ -130,28 +162,17 @@ export function planCourtQueues(input: QueueInput): PlannedSlot[] {
       const tired = m.teamIds.some((t) => t && teamLastEnd.get(t) === ready);
       // Stability: a match already queued on another court stays there unless that clearly
       // helps the day (scorekeepers and players already see where they play next).
-      const elsewhere = m.courtId !== null && m.courtId !== court.id;
+      const elsewhere = m.courtId !== null && m.courtId !== courtId;
       const half = (minutes(m.divisionId) * MINUTE) / 2;
       const score = ready + (tired ? half : 0) + (elsewhere ? half : 0);
       if (!best || score < best.score) best = { match: m, start: ready, score };
     }
-
-    if (!best) {
-      // Everything left here waits for matches not placed yet (on other courts): try later.
-      stuck.add(court.id);
-      continue;
-    }
-
-    const { match, start } = best;
-    const end = start + minutes(match.divisionId) * MINUTE;
-    slots.push({ matchId: match.id, courtId: court.id, startsAt: new Date(start) });
-    ends.set(match.id, end);
-    busy(match.teamIds, end);
-    courtFree.set(court.id, end);
-    const list = remaining.get(division)!;
-    list.splice(list.indexOf(match), 1);
-    stuck.clear(); // a new end time may unblock other courts
+    return best;
   }
+}
 
-  return slots;
+interface Candidate {
+  match: QueueMatch;
+  start: number;
+  score: number;
 }

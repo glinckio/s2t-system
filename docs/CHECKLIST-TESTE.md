@@ -273,7 +273,9 @@ Aba **Agenda**: o sistema monta sozinho uma fila por quadra. Ninguém escolhe qu
 - [ ] Cada quadra mostra sua ordem de categorias ("Dupla Mista → Dupla Masculina") e a fila de
       jogos com horário previsto ("prev. 08:00", "prev. 08:30"…).
 - [ ] O primeiro jogo de cada quadra começa no **Horário do primeiro jogo** (08:00).
-- [ ] A Dupla Masculina só aparece na Quadra 1 depois de todos os jogos da Dupla Mista nela.
+- [ ] Na Quadra 1, a Dupla Mista vem primeiro. A Dupla Masculina só entra antes do fim da Mista
+      para não deixar a quadra parada (ex.: a eliminatória da Mista esperando os grupos na
+      Quadra 2); assim que a Mista tem jogo pronto, ela volta a ter a vez.
 - [ ] Nenhum time aparece em dois jogos no mesmo horário.
 - [ ] Mude o **Horário do primeiro jogo** para 09:00 em **Dados** → previsões andam 1 hora.
       Volte para 08:00.
