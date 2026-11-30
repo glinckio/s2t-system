@@ -12,6 +12,8 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
+import { Wordmark } from '@/components/public/public-shell';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -61,8 +63,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
             href={href}
             onClick={() => setMenuOpen(false)}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
-              active ? 'bg-muted font-medium' : 'hover:bg-muted/60'
+            className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
+              active
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sidebar-primary/40 shadow-[0_6px_20px_-8px]'
+                : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
             }`}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -72,7 +76,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <Link
         href="/"
         target="_blank"
-        className="hover:bg-muted/60 flex items-center gap-2 rounded-md px-3 py-2 text-sm"
+        className="text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors"
       >
         <ExternalLinkIcon className="size-4" aria-hidden /> {t.publicSite}
       </Link>
@@ -89,13 +93,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-svh flex-1">
-      <aside className="bg-muted/30 hidden w-60 shrink-0 flex-col gap-6 border-r p-4 md:flex">
-        <p className="px-3 font-semibold">{messages.admin.title}</p>
+    <div className="bg-dusk flex min-h-svh flex-1">
+      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-8 border-r p-5 md:flex">
+        <div className="flex flex-col gap-1 px-4">
+          <Wordmark className="text-3xl" />
+          <p className="text-sidebar-foreground/60 text-xs font-medium tracking-widest uppercase">
+            {messages.admin.title}
+          </p>
+        </div>
         {nav}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b px-4">
+        <header className="bg-background/70 sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b px-4 backdrop-blur-md md:px-6">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger
               render={
@@ -104,17 +113,31 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 </Button>
               }
             />
-            <SheetContent side="left" className="p-4">
-              <SheetTitle className="mb-4 px-3">{messages.admin.title}</SheetTitle>
+            <SheetContent
+              side="left"
+              className="bg-sidebar text-sidebar-foreground border-sidebar-border p-5"
+            >
+              <SheetTitle className="text-sidebar-foreground mb-4 px-4">
+                {messages.admin.title}
+              </SheetTitle>
               {nav}
             </SheetContent>
           </Sheet>
-          <span className="text-muted-foreground ml-auto truncate text-sm">{me.data.name}</span>
+          <span className="ml-auto flex min-w-0 items-center gap-2 text-sm">
+            <span
+              className="bg-brand text-brand-foreground font-score inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase"
+              aria-hidden
+            >
+              {me.data.name.slice(0, 1)}
+            </span>
+            <span className="text-muted-foreground truncate">{me.data.name}</span>
+          </span>
+          <ThemeToggle />
           <Button variant="ghost" size="sm" onClick={logout}>
             <LogOutIcon /> {t.logout}
           </Button>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
       <Toaster richColors position="top-center" />
     </div>

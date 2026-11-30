@@ -27,14 +27,19 @@ export function GroupTable({
 }) {
   const isDuo = division.modality === 'DUO';
   return (
-    <div className="overflow-hidden rounded-2xl border">
+    <div className="surface overflow-hidden rounded-2xl">
       {division.groups.length > 1 && (
-        <p className={cn('bg-muted/40 px-3 py-2 font-semibold', tv ? 'text-lg' : 'text-sm')}>
+        <p
+          className={cn(
+            'font-score bg-muted/50 px-3 font-semibold tracking-wider uppercase',
+            tv ? 'py-1.5 text-xl' : 'py-2 text-sm',
+          )}
+        >
           {t.groupLabel(group.name)}
         </p>
       )}
-      <table className={cn('w-full', tv ? 'text-lg' : 'text-sm')}>
-        <thead className="text-muted-foreground text-xs uppercase">
+      <table className={cn('w-full', tv ? 'text-lg [&_td]:py-1.5 [&_th]:py-1.5' : 'text-sm')}>
+        <thead className="text-muted-foreground text-xs tracking-wide uppercase">
           <tr className="border-b">
             <th className="w-8 py-2 pl-3 text-left font-medium">#</th>
             <th className="py-2 text-left font-medium">{c.team}</th>
@@ -51,10 +56,10 @@ export function GroupTable({
               <td className="py-2 pl-3">
                 <span
                   className={cn(
-                    'inline-flex size-6 items-center justify-center rounded-full text-xs font-bold',
+                    'font-score inline-flex size-6 items-center justify-center rounded-md text-sm font-bold',
                     qualified.has(row.teamId)
                       ? 'bg-brand text-brand-foreground'
-                      : 'text-muted-foreground',
+                      : 'bg-muted text-muted-foreground',
                   )}
                 >
                   {row.rank}
@@ -64,7 +69,7 @@ export function GroupTable({
                 <TeamDisplay team={teamOf(division, row.teamId)} isDuo={isDuo} size="sm" />
               </td>
               <td className="py-2 text-center tabular-nums">{row.played}</td>
-              <td className="py-2 text-center font-semibold tabular-nums">{row.wins}</td>
+              <td className="font-score py-2 text-center text-base font-bold">{row.wins}</td>
               <td className="text-muted-foreground hidden py-2 pr-3 text-center tabular-nums sm:table-cell">
                 {row.pointsFor}:{row.pointsAgainst}
               </td>
@@ -93,7 +98,7 @@ export function Bracket({ division, tv = false }: { division: PublicDivision; tv
     );
     return (
       <div className="flex flex-col gap-2">
-        {title && <p className={cn('font-bold', tv ? 'text-xl' : 'text-sm')}>{title}</p>}
+        {title && <p className={cn('eyebrow text-brand-ink', tv && 'text-base')}>{title}</p>}
         <div className="grid gap-3 md:auto-cols-fr md:grid-flow-col">
           {rounds.map((round) => (
             <div key={round} className="flex flex-col gap-2">
@@ -148,14 +153,17 @@ function BracketMatch({
       )}
     >
       <TeamDisplay team={teamOf(division, id)} source={source} isDuo={isDuo} size="sm" />
-      <span className="font-mono text-sm tabular-nums">
+      <span className="font-score text-base font-semibold">
         {match.sets.map((s) => s[side]).join(' ')}
       </span>
     </div>
   );
   return (
     <div
-      className={cn('divide-y rounded-xl border', match.status === 'IN_PROGRESS' && 'border-live')}
+      className={cn(
+        'surface divide-y rounded-xl',
+        match.status === 'IN_PROGRESS' && 'border-live ring-live/30 ring-2',
+      )}
     >
       {row(match.teamAId, match.teamASourceLabel, 'a')}
       {row(match.teamBId, match.teamBSourceLabel, 'b')}

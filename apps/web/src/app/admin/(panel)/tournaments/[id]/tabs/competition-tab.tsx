@@ -328,7 +328,7 @@ function GroupTable({
           </Button>
         )}
       </div>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="surface overflow-x-auto rounded-2xl">
         <Table>
           <TableHeader>
             <TableRow>
@@ -435,7 +435,7 @@ function OverallTable({
         <h3 className="font-semibold">{t.overallTable}</h3>
         <p className="text-muted-foreground text-xs">{t.overallTableHint(qualifiers)}</p>
       </div>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="surface overflow-x-auto rounded-2xl">
         <Table>
           <TableHeader>
             <TableRow>

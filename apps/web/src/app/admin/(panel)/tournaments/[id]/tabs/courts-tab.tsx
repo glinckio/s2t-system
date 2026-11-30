@@ -120,7 +120,7 @@ function CourtRow({
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border p-3">
+    <li className="surface flex flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input aria-label={t.name} value={name} onChange={(e) => setName(e.target.value)} />
         <NativeSelect

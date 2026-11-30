@@ -35,6 +35,10 @@ export const messages = {
     online: 'Conectado',
     offline: 'Reconectando…',
   },
+  theme: {
+    toLight: 'Usar tema claro',
+    toDark: 'Usar tema escuro',
+  },
   modality: { DUO: 'Dupla', QUARTET: 'Quarteto' } satisfies Record<Modality, string>,
   category: {
     FEMALE: 'Feminino',

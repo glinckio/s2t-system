@@ -27,8 +27,8 @@ export function LiveHome({ tv = false }: { tv?: boolean }) {
   return (
     <main
       className={cn(
-        'mx-auto flex w-full flex-1 flex-col gap-6',
-        tv ? 'max-w-none p-8' : 'max-w-7xl p-4 sm:p-6 lg:p-8',
+        'mx-auto flex w-full flex-1 flex-col',
+        tv ? 'max-w-none gap-4 p-8' : 'max-w-7xl gap-6 p-4 sm:p-6 lg:p-8',
       )}
     >
       <TournamentHero tournament={tournament} connection={connection} compact={live} tv={tv} />
@@ -47,7 +47,7 @@ export function LiveHome({ tv = false }: { tv?: boolean }) {
 function Centered({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
+      <h1 className="font-display text-5xl font-medium tracking-tight">{title}</h1>
       {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
     </main>
   );

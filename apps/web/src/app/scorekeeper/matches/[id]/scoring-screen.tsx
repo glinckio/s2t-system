@@ -176,7 +176,7 @@ function ScoringScreen({
         <Link href="/scorekeeper" className="text-muted-foreground flex items-center gap-1 text-sm">
           <ArrowLeftIcon className="size-4" /> {t.back}
         </Link>
-        <span className="text-muted-foreground min-w-0 flex-1 truncate text-center text-xs">
+        <span className="font-score text-muted-foreground min-w-0 flex-1 truncate text-center text-sm font-semibold tracking-wider uppercase">
           {match.court?.name ?? t.noCourt} · {divisionLabel(match.division)}
         </span>
         <SyncBadge status={status} pending={state.pending.length} />
@@ -184,7 +184,7 @@ function ScoringScreen({
 
       {/* Previous sets */}
       {view.sets.length > 1 && (
-        <div className="flex justify-center gap-3 py-1 font-mono text-sm tabular-nums">
+        <div className="font-score flex justify-center gap-3 py-1.5 text-base font-semibold">
           {view.sets.slice(0, view.currentSetIndex).map((s, i) => (
             <span key={i} className="text-muted-foreground">
               {t.set} {i + 1}: {swapped ? `${s.b}-${s.a}` : `${s.a}-${s.b}`}
@@ -208,13 +208,16 @@ function ScoringScreen({
         </div>
       )}
       {switchDue && (
-        <p className="bg-yellow-400 py-2 text-center text-lg font-bold text-black" role="status">
+        <p
+          className="font-score bg-yellow-400 py-2 text-center text-2xl font-bold tracking-wide text-black uppercase"
+          role="status"
+        >
           {t.switchSides}
         </p>
       )}
       {view.finished && (
         <p
-          className="bg-primary text-primary-foreground py-2 text-center font-semibold"
+          className="bg-primary text-primary-foreground font-score py-2 text-center text-xl font-bold tracking-wide uppercase"
           role="status"
         >
           {t.finished(winnerName)}
@@ -235,7 +238,7 @@ function ScoringScreen({
           {running ? (
             <ConfirmDialog
               trigger={
-                <Button size="lg" className="h-14 px-8 text-lg">
+                <Button size="lg" className="h-14 px-10 text-lg">
                   {t.start}
                 </Button>
               }
@@ -260,8 +263,8 @@ function ScoringScreen({
                 aria-label={t.point(label.title)}
                 className={`flex min-h-0 flex-col items-center justify-center gap-2 p-3 text-center transition-colors select-none active:scale-[0.98] disabled:opacity-60 ${
                   side === sides[0]
-                    ? 'border-r bg-sky-50 active:bg-sky-100 dark:bg-sky-950'
-                    : 'bg-orange-50 active:bg-orange-100 dark:bg-orange-950'
+                    ? 'bg-ocean/12 active:bg-ocean/25 border-r'
+                    : 'bg-brand/14 active:bg-brand/28'
                 }`}
               >
                 <span className="line-clamp-2 text-base leading-tight font-semibold">
@@ -272,10 +275,14 @@ function ScoringScreen({
                     {label.subtitle}
                   </span>
                 )}
-                <span className="font-mono text-8xl leading-none font-bold tabular-nums">
+                <span
+                  className={`font-score text-[8rem] leading-none font-bold ${
+                    side === sides[0] ? 'text-ocean' : 'text-brand-ink'
+                  }`}
+                >
                   {value}
                 </span>
-                <span className="text-muted-foreground text-xs">
+                <span className="font-score text-muted-foreground rounded-full border px-3 py-0.5 text-sm font-semibold tracking-wide uppercase">
                   {t.set} {view.currentSetIndex + 1} · {view.setsWon[side === 'A' ? 'a' : 'b']}
                 </span>
               </button>
@@ -332,7 +339,11 @@ function SyncBadge({ status, pending }: { status: SyncStatus; pending: number })
             text: t.sending(pending),
             cls: 'text-muted-foreground',
           }
-        : { icon: <CheckIcon className="size-4" />, text: t.synced, cls: 'text-green-600' };
+        : {
+            icon: <CheckIcon className="size-4" />,
+            text: t.synced,
+            cls: 'text-green-600 dark:text-green-400',
+          };
   return (
     <span
       className={`flex items-center gap-1 text-xs ${content.cls}`}

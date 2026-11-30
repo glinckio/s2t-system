@@ -40,7 +40,7 @@ export function ScheduleTab({ tournament }: { tournament: TournamentDetail }) {
     return (
       <li
         key={m.id}
-        className={`flex flex-col gap-0.5 rounded-lg border p-3 ${live ? 'border-primary bg-primary/5' : ''}`}
+        className={`flex flex-col gap-0.5 rounded-2xl border p-3 ${live ? 'border-primary bg-primary/10' : 'bg-card'}`}
       >
         <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
           <span>
@@ -67,7 +67,7 @@ export function ScheduleTab({ tournament }: { tournament: TournamentDetail }) {
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">{t.hint}</p>
       {unassigned.length > 0 && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
           {t.unassigned(unassigned.length)}
         </p>
       )}

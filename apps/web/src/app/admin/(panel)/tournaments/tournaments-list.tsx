@@ -34,7 +34,7 @@ export function TournamentsList() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t.title}</h1>
+        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{t.title}</h1>
         <NewTournamentDialog />
       </div>
 
@@ -43,7 +43,7 @@ export function TournamentsList() {
       ) : tournaments.data?.length === 0 ? (
         <p className="text-muted-foreground">{t.empty}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="surface overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader>
               <TableRow>

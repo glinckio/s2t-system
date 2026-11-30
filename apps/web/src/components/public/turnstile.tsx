@@ -47,7 +47,7 @@ export function Turnstile({ onToken }: { onToken: (token: string | undefined) =>
       widgetId = window.turnstile.render(ref.current, {
         sitekey: TURNSTILE_SITE_KEY,
         language: 'pt-BR',
-        theme: 'dark',
+        theme: 'auto',
         callback: (token: string) => onToken(token),
         'expired-callback': () => onToken(undefined),
         'error-callback': () => onToken(undefined),

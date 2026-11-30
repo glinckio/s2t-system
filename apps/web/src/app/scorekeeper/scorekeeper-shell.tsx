@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { LogOutIcon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { Wordmark } from '@/components/public/public-shell';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster } from '@/components/ui/sonner';
@@ -68,11 +70,17 @@ export function ScorekeeperShell({ children }: { children: ReactNode }) {
   if (!user) return <Skeleton className="m-4 h-64" />;
 
   return (
-    <div className="flex min-h-svh flex-1 flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
-        <span className="font-semibold">{messages.scorekeeper.title}</span>
+    <div className="bg-dusk flex min-h-svh flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3">
+        <span className="flex items-baseline gap-2">
+          <Wordmark className="text-xl" />
+          <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
+            {messages.scorekeeper.title}
+          </span>
+        </span>
         <span className="text-muted-foreground ml-auto truncate text-sm">{user.name}</span>
-        <Button variant="ghost" size="sm" onClick={logout} aria-label={messages.admin.nav.logout}>
+        <ThemeToggle />
+        <Button variant="ghost" size="icon" onClick={logout} aria-label={messages.admin.nav.logout}>
           <LogOutIcon />
         </Button>
       </header>

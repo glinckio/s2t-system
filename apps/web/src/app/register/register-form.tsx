@@ -90,7 +90,7 @@ export function RegisterForm() {
     return (
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-lg">{t.closed}</p>
-        <Link href="/" className="text-brand hover:underline">
+        <Link href="/" className="text-brand-ink hover:underline">
           {t.backHome}
         </Link>
       </main>
@@ -100,11 +100,11 @@ export function RegisterForm() {
   if (result) {
     return (
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <CheckCircle2Icon className="text-brand size-14" aria-hidden />
-        <h1 className="text-3xl font-bold">{t.successTitle}</h1>
+        <CheckCircle2Icon className="text-brand-ink size-14" aria-hidden />
+        <h1 className="font-display text-4xl font-medium tracking-tight">{t.successTitle}</h1>
         <p className="text-muted-foreground">{t.successBody}</p>
         {result.registrationInstructions && (
-          <div className="bg-card w-full rounded-2xl border p-4 text-left">
+          <div className="surface w-full rounded-2xl p-5 text-left">
             <p className="mb-1 font-semibold">{t.paymentInstructions}</p>
             <p className="text-muted-foreground whitespace-pre-line">
               {result.registrationInstructions}
@@ -201,11 +201,17 @@ function Form({
         <Link href="/" className="text-muted-foreground text-sm hover:underline">
           ← {t.backHome}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
+        <h1 className="font-display mt-4 text-4xl font-medium tracking-tight sm:text-5xl">
+          {t.title}
+        </h1>
         <p className="text-muted-foreground">{t.subtitle(tournamentName)}</p>
       </div>
 
-      <form className="flex flex-col gap-5" onSubmit={form.handleSubmit(submit)} noValidate>
+      <form
+        className="surface flex flex-col gap-5 rounded-[1.75rem] p-5 sm:p-8"
+        onSubmit={form.handleSubmit(submit)}
+        noValidate
+      >
         <Field id="r-division" label={t.division} error={errors.divisionId?.message}>
           <NativeSelect
             id="r-division"
@@ -254,7 +260,7 @@ function Form({
             <Separator />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-semibold">{t.players}</p>
+                <p className="font-score text-xl font-bold tracking-wide uppercase">{t.players}</p>
                 <p className="text-muted-foreground text-sm">
                   {t.rosterHint(limits.min, limits.max)}
                   {division.category === 'MIXED' && ` ${t.mixedHint}`}
@@ -279,7 +285,10 @@ function Form({
             </div>
             <ul className="flex flex-col gap-3">
               {players.fields.map((field, index) => (
-                <li key={field.id} className="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+                <li
+                  key={field.id}
+                  className="bg-muted/50 flex flex-col gap-3 rounded-2xl border p-4"
+                >
                   <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
                     <Field
                       id={`r-p${index}`}
@@ -340,7 +349,7 @@ function Form({
             </ul>
 
             <Separator />
-            <p className="font-semibold">{t.contact}</p>
+            <p className="font-score text-xl font-bold tracking-wide uppercase">{t.contact}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="r-cname" label={t.contactName} error={errors.contact?.name?.message}>
                 <Input id="r-cname" autoComplete="name" {...form.register('contact.name')} />
@@ -397,7 +406,7 @@ function Form({
                     <Link
                       href="/privacy"
                       target="_blank"
-                      className="text-brand text-sm hover:underline"
+                      className="text-brand-ink text-sm hover:underline"
                     >
                       {t.privacyLink}
                     </Link>
@@ -412,7 +421,7 @@ function Form({
             <Button
               type="submit"
               size="lg"
-              className="bg-brand text-brand-foreground hover:bg-brand/90 h-12 text-base"
+              className="h-12 text-base"
               disabled={isSubmitting || (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)}
             >
               {isSubmitting ? t.submitting : t.submit}

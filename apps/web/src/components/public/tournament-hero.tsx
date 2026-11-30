@@ -27,54 +27,70 @@ export function TournamentHero({
   return (
     <header
       className={cn(
-        'relative overflow-hidden rounded-3xl border',
-        compact ? 'px-5 py-4' : 'px-6 py-10 sm:px-10 sm:py-14',
+        'relative isolate overflow-hidden rounded-[1.75rem] border',
+        compact ? (tv ? 'px-7 py-4' : 'px-5 py-5 sm:px-7') : 'px-6 py-12 sm:px-12 sm:py-20',
+        !tournament.bannerUrl && 'surface',
       )}
     >
-      {tournament.bannerUrl && (
+      {tournament.bannerUrl ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- uploaded banner */}
           <img
             src={tournament.bannerUrl}
             alt=""
-            className="absolute inset-0 size-full object-cover opacity-40"
+            className={cn(
+              'absolute inset-0 -z-10 size-full object-cover',
+              compact ? 'opacity-35' : 'opacity-70',
+            )}
           />
-          <div className="from-background via-background/70 absolute inset-0 bg-gradient-to-t to-transparent" />
+          <div className="from-background via-background/75 absolute inset-0 -z-10 bg-gradient-to-r to-transparent" />
+          <div className="from-background/80 absolute inset-0 -z-10 bg-gradient-to-t to-transparent" />
         </>
+      ) : (
+        // No banner: soft sunset over the sea.
+        <div
+          className="absolute inset-0 -z-10 bg-[radial-gradient(40rem_20rem_at_90%_0%,var(--glow),transparent_70%),radial-gradient(30rem_18rem_at_0%_100%,var(--glow-2),transparent_70%)]"
+          aria-hidden
+        />
       )}
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-brand mb-1 text-sm font-semibold tracking-wide uppercase">
+          <p className={cn('eyebrow text-brand-ink', compact ? 'mb-2' : 'mb-3', tv && 'text-sm')}>
             {messages.tournamentStatus[tournament.status]}
           </p>
           <h1
             className={cn(
-              'font-extrabold tracking-tight text-balance',
-              compact ? (tv ? 'text-4xl' : 'text-2xl sm:text-3xl') : 'text-4xl sm:text-6xl',
+              'font-display font-medium tracking-tight text-balance',
+              compact
+                ? tv
+                  ? 'text-4xl'
+                  : 'text-3xl sm:text-4xl'
+                : 'text-5xl leading-[1.05] sm:text-7xl',
             )}
           >
             {tournament.name}
           </h1>
           <div
             className={cn(
-              'text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1',
+              'text-muted-foreground flex flex-wrap gap-2',
+              compact ? 'mt-3' : 'mt-4',
               tv ? 'text-lg' : 'text-sm',
             )}
           >
             {dates && (
-              <span className="flex items-center gap-1.5">
-                <CalendarIcon className="size-4" aria-hidden /> {dates}
+              <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1">
+                <CalendarIcon className="text-brand-ink size-4" aria-hidden /> {dates}
               </span>
             )}
             {tournament.location && (
-              <span className="flex items-center gap-1.5">
-                <MapPinIcon className="size-4" aria-hidden /> {tournament.location}
+              <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1">
+                <MapPinIcon className="text-brand-ink size-4" aria-hidden /> {tournament.location}
               </span>
             )}
           </div>
         </div>
         <span
-          className="text-muted-foreground flex items-center gap-2 text-xs"
+          className="glass text-muted-foreground flex items-center gap-2 rounded-full px-3 py-1 text-xs"
           role="status"
           aria-live="polite"
         >

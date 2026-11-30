@@ -107,7 +107,7 @@ export function TeamsTab({ tournament }: { tournament: TournamentDetail }) {
       ) : visible.length === 0 ? (
         <p className="text-muted-foreground">{t.empty}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="surface overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader>
               <TableRow>

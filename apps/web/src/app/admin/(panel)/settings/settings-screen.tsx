@@ -23,7 +23,7 @@ export function SettingsScreen() {
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t.title}</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{t.title}</h1>
       {tournaments.data && featured.data && display.data ? (
         <SettingsForm
           tournaments={tournaments.data}

@@ -75,7 +75,9 @@ export function TournamentDetail() {
           <ArrowLeftIcon className="size-4" /> {t.title}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{data.name}</h1>
+          <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            {data.name}
+          </h1>
           <StatusBadge status={data.status} />
         </div>
         <div className="flex flex-wrap gap-2">

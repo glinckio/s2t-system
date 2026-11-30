@@ -45,11 +45,24 @@ export function LiveMatchCard({
 
   return (
     <article
-      className="from-card to-card/60 relative overflow-hidden rounded-2xl border bg-gradient-to-br p-4"
+      className={cn(
+        'surface relative isolate overflow-hidden rounded-3xl',
+        tv ? 'p-5' : 'p-4 sm:p-5',
+      )}
       aria-label={`${courtName ?? t.noCourt}: ${t.live}`}
     >
+      {/* Arena lights: sunset glow behind the score. */}
+      <div
+        className="absolute inset-0 -z-10 bg-[radial-gradient(30rem_12rem_at_50%_0%,var(--glow),transparent_70%)]"
+        aria-hidden
+      />
       <header className="mb-3 flex items-center justify-between gap-2">
-        <span className={cn('text-muted-foreground font-medium', tv ? 'text-lg' : 'text-sm')}>
+        <span
+          className={cn(
+            'font-score text-muted-foreground font-semibold tracking-widest uppercase',
+            tv ? 'text-xl' : 'text-sm',
+          )}
+        >
           {courtName ?? t.noCourt}
         </span>
         <LiveBadge />
@@ -65,20 +78,20 @@ export function LiveMatchCard({
         <div className="flex flex-col items-center">
           <div
             className={cn(
-              'flex items-center gap-2 font-mono font-bold tabular-nums',
-              tv ? 'text-8xl' : 'text-4xl sm:text-6xl',
+              'font-score flex items-center gap-2 leading-none font-bold sm:gap-3',
+              tv ? 'text-8xl' : 'text-5xl sm:text-8xl',
             )}
             aria-label={`${current.a} a ${current.b}`}
           >
             <span>{current.a}</span>
-            <span className="text-muted-foreground text-2xl sm:text-3xl">-</span>
+            <span className="text-brand-ink text-2xl sm:text-5xl">-</span>
             <span>{current.b}</span>
           </div>
           {showSets && (
             <div
               className={cn(
-                'text-muted-foreground mt-1 font-mono tabular-nums',
-                tv ? 'text-lg' : 'text-xs',
+                'font-score text-muted-foreground mt-2 rounded-full border px-2.5 py-0.5 tracking-wide',
+                tv ? 'text-xl' : 'text-sm',
               )}
             >
               {t.sets} {setsA}-{setsB} · {previous.map((s) => `${s.a}-${s.b}`).join(' ')}
@@ -111,14 +124,14 @@ export function NextMatchRow({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-xl border px-3 py-2',
+        'surface flex items-center gap-3 rounded-2xl px-3 py-2.5',
         tv ? 'text-lg' : 'text-sm',
       )}
     >
       <span
         className={cn(
-          'text-muted-foreground shrink-0 font-mono tabular-nums',
-          tv ? 'w-16' : 'w-12',
+          'font-score bg-muted text-muted-foreground shrink-0 rounded-lg px-2 py-1 text-center font-semibold',
+          tv ? 'w-20 text-xl' : 'w-14 text-sm',
         )}
       >
         {match.scheduledAt ? t.projected(formatTime(match.scheduledAt)) : '—'}
@@ -131,7 +144,9 @@ export function NextMatchRow({
           isDuo={isDuo}
           size={tv ? 'md' : 'sm'}
         />
-        <span className="text-muted-foreground hidden text-xs sm:block">{t.vs}</span>
+        <span className="font-score text-brand-ink border-brand/40 hidden size-7 items-center justify-center rounded-full border text-xs font-bold uppercase sm:flex">
+          {t.vs}
+        </span>
         <TeamDisplay
           team={teamOf(division, match.teamBId)}
           source={match.teamBSourceLabel}

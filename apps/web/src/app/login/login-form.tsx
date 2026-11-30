@@ -39,9 +39,9 @@ export function LoginForm() {
   const { errors, isSubmitting } = form.formState;
 
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm shadow-xl">
       <CardHeader>
-        <CardTitle>{t.title}</CardTitle>
+        <CardTitle className="font-display text-2xl font-medium">{t.title}</CardTitle>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>

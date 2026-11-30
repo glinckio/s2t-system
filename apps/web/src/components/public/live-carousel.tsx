@@ -81,11 +81,11 @@ export function LiveCarousel({
               tabIndex={tv ? -1 : 0}
               onClick={() => setActiveId(slide.division.id)}
               className={cn(
-                'flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 font-medium transition-colors',
+                'flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 font-semibold transition-colors',
                 tv ? 'text-lg' : 'text-sm',
                 i === index
-                  ? 'bg-brand text-brand-foreground border-transparent'
-                  : 'hover:bg-muted',
+                  ? 'bg-brand text-brand-foreground shadow-brand/60 border-transparent shadow-[0_6px_20px_-8px]'
+                  : 'bg-card hover:bg-muted',
               )}
             >
               {divisionLabel(slide.division)}
@@ -114,7 +114,14 @@ function Slide({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[3fr_2fr]" role="tabpanel">
       <div className="flex flex-col gap-4">
-        <h2 className={cn('font-bold', tv ? 'text-3xl' : 'text-xl')}>{divisionLabel(division)}</h2>
+        <h2
+          className={cn(
+            'font-score font-bold tracking-wide uppercase',
+            tv ? 'text-3xl' : 'text-2xl',
+          )}
+        >
+          {divisionLabel(division)}
+        </h2>
         {slide.lanes.map((lane) => (
           <div key={lane.courtId ?? 'none'} className="flex flex-col gap-2">
             {lane.current ? (
@@ -125,13 +132,18 @@ function Slide({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
                 tv={tv}
               />
             ) : (
-              <p className={cn('text-muted-foreground font-medium', tv ? 'text-lg' : 'text-sm')}>
+              <p
+                className={cn(
+                  'font-score text-muted-foreground font-semibold tracking-widest uppercase',
+                  tv ? 'text-xl' : 'text-sm',
+                )}
+              >
                 {lane.courtName ?? t.noCourt}
               </p>
             )}
             {lane.next.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <p className="text-muted-foreground text-xs font-semibold uppercase">{t.next}</p>
+                <p className="eyebrow text-muted-foreground mt-1">{t.next}</p>
                 {lane.next.map((m) => (
                   <NextMatchRow key={m.id} match={m} division={division} tv={tv} />
                 ))}
@@ -141,7 +153,12 @@ function Slide({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
         ))}
       </div>
       <aside className="flex flex-col gap-3">
-        <h2 className={cn('font-bold', tv ? 'text-3xl' : 'text-xl')}>
+        <h2
+          className={cn(
+            'font-score font-bold tracking-wide uppercase',
+            tv ? 'text-3xl' : 'text-2xl',
+          )}
+        >
           {division.matches.some((m) => m.stage !== 'GROUP') ? t.bracket : t.standings}
         </h2>
         <DivisionStandings division={division} tv={tv} />

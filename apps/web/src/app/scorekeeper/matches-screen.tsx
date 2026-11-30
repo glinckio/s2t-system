@@ -36,17 +36,17 @@ export function MatchesScreen() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-bold">{t.matches}</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">{t.matches}</h1>
       {list.length === 0 && <p className="text-muted-foreground">{t.empty}</p>}
       {[...byCourt.entries()].map(([court, items]) => (
         <section key={court} className="flex flex-col gap-2">
-          <h2 className="text-muted-foreground text-sm font-semibold uppercase">{court}</h2>
+          <h2 className="eyebrow text-brand-ink">{court}</h2>
           <ul className="flex flex-col gap-2">
             {items.map((m) => (
               <li key={m.id}>
                 <Link
                   href={`/scorekeeper/matches/${m.id}`}
-                  className="hover:bg-muted/50 flex items-center gap-3 rounded-lg border p-4"
+                  className="bg-card hover:bg-muted/60 flex items-center gap-3 rounded-2xl border p-4 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs">

@@ -87,7 +87,7 @@ export function MatchesTab({ tournament }: { tournament: TournamentDetail }) {
               <button
                 type="button"
                 onClick={() => setOpenId(m.id)}
-                className="hover:bg-muted/50 grid w-full gap-1 rounded-lg border p-3 text-left sm:grid-cols-[1fr_auto] sm:items-center"
+                className="bg-card hover:bg-muted/60 grid w-full gap-1 rounded-2xl border p-3.5 text-left transition-colors sm:grid-cols-[1fr_auto] sm:items-center"
               >
                 <div className="min-w-0">
                   <p className="text-muted-foreground text-xs">

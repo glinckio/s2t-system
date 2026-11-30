@@ -46,7 +46,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'bg-muted text-muted-foreground ring-background inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-2',
+        'bg-secondary text-secondary-foreground ring-card inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-2',
         AVATAR[size],
       )}
       aria-hidden
