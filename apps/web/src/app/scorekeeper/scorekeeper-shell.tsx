@@ -48,6 +48,7 @@ export function ScorekeeperShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const unauthenticated = me.error instanceof ApiError && me.error.status === 401;
+  const scoring = pathname.startsWith('/scorekeeper/matches/');
   // Offline (API unreachable): keep working with the last known user. Every request is
   // still authorized by the API when it is sent.
   const user = me.data ?? (me.isError && !unauthenticated ? lastKnownUser() : null);
@@ -70,20 +71,23 @@ export function ScorekeeperShell({ children }: { children: ReactNode }) {
   if (!user) return <Skeleton className="m-4 h-64" />;
 
   return (
-    <div className="bg-dusk flex min-h-svh flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3">
-        <span className="flex items-baseline gap-2">
-          <Wordmark className="text-xl" />
-          <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
-            {messages.scorekeeper.title}
-          </span>
-        </span>
-        <span className="text-muted-foreground ml-auto truncate text-sm">{user.name}</span>
-        <ThemeToggle />
-        <Button variant="ghost" size="icon" onClick={logout} aria-label={messages.admin.nav.logout}>
-          <LogOutIcon />
-        </Button>
-      </header>
+    <div className="bg-card dark:bg-background flex min-h-svh flex-1 flex-col">
+      {/* The scoring screen draws its own header: every pixel goes to the score. */}
+      {!scoring && (
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+          <Wordmark subtitle={messages.scorekeeper.title} />
+          <span className="text-muted-foreground ml-auto truncate text-sm">{user.name}</span>
+          <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={logout}
+            aria-label={messages.admin.nav.logout}
+          >
+            <LogOutIcon />
+          </Button>
+        </header>
+      )}
       <main className="flex min-h-0 flex-1 flex-col">{children}</main>
       <Toaster richColors position="top-center" />
     </div>

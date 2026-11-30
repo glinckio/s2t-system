@@ -1,106 +1,127 @@
-import type { PublicDivision, PublicTournament } from '@s2t/shared';
+import type { PublicTournament } from '@s2t/shared';
 import { TrophyIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { rulesSummary } from '@/lib/division-summary';
 import { divisionLabel } from '@/lib/format';
 import { podiumFor } from '@/lib/public/live';
+import { Reveal } from '@/components/reveal';
 import { messages } from '@/messages/pt-BR';
 import { DivisionStandings } from './standings';
 import { TeamDisplay } from './team-display';
 
 const t = messages.public;
 
-function formatSummary(division: PublicDivision): string {
-  return rulesSummary(division.rules).join(' · ');
-}
-
-/** Section title: kicker + serif headline. */
-function SectionTitle({ kicker, title }: { kicker?: string; title: string }) {
+/**
+ * Section headline in the poster style: condensed kicker, black italic title with the
+ * last word in purple, thick ink rule underneath.
+ */
+function SectionTitle({ title, kicker }: { title: string; kicker?: string }) {
+  const [lead, ...rest] = title.split(' ');
   return (
-    <div className="flex flex-col gap-2">
-      {kicker && <p className="eyebrow text-brand-ink">{kicker}</p>}
-      <h2 className="font-display text-4xl tracking-tight sm:text-5xl">{title}</h2>
-    </div>
-  );
-}
-
-/** REGISTRATION_OPEN: the divisions you can sign up for (CTA lives in the hero). */
-export function RegistrationOpenView({ tournament }: { tournament: PublicTournament }) {
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionTitle kicker={messages.tournamentStatus.REGISTRATION_OPEN} title={t.divisions} />
-      <DivisionsGrid tournament={tournament} showTeams={false} />
-    </div>
-  );
-}
-
-/** REGISTRATION_CLOSED: confirmed teams per division. */
-export function RegistrationClosedView({ tournament }: { tournament: PublicTournament }) {
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionTitle kicker={t.divisions} title={t.teamsRegistered} />
-      <DivisionsGrid tournament={tournament} showTeams />
-    </div>
-  );
-}
-
-function DivisionsGrid({
-  tournament,
-  showTeams,
-}: {
-  tournament: PublicTournament;
-  showTeams: boolean;
-}) {
-  return (
-    <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label={t.divisions}>
-      {tournament.divisions.map((division) => {
-        const filled = division.teams.length;
-        const max = division.rules.maxTeams;
-        const soldOut = filled >= max;
-        return (
-          <article key={division.id} className="surface flex flex-col gap-4 rounded-[1.5rem] p-6">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="font-display text-3xl leading-none">{divisionLabel(division)}</h3>
-              <span
-                className={cn(
-                  'shrink-0 rounded-full px-3 py-1 text-xs font-semibold',
-                  soldOut ? 'bg-live/10 text-live' : 'bg-brand/10 text-brand-ink',
-                )}
-              >
-                {soldOut ? t.soldOut : t.spots(filled, max)}
+    <div className="border-line flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-4 pb-5">
+      <div className="flex flex-col gap-3">
+        {kicker && <p className="poster-cond text-brand-ink text-xs">{kicker}</p>}
+        <h2 className="poster-big text-[clamp(3rem,9vw,6rem)]">
+          <span className="animate-poster-rise block [animation-delay:120ms]">{lead}</span>
+          {rest.length > 0 && (
+            <>
+              {' '}
+              <span className="animate-poster-rise text-brand-ink block [animation-delay:240ms]">
+                {rest.join(' ')}
               </span>
-            </div>
-            <p className="text-muted-foreground text-sm">{formatSummary(division)}</p>
-            <div className="bg-muted h-1 overflow-hidden rounded-full" aria-hidden>
-              <div
-                className={cn('h-full rounded-full', soldOut ? 'bg-live' : 'bg-brand')}
-                style={{ width: `${Math.min(100, Math.round((filled / max) * 100))}%` }}
-              />
-            </div>
-            {showTeams && (
-              <ul className="mt-1 flex flex-col gap-2">
+            </>
+          )}
+        </h2>
+      </div>
+    </div>
+  );
+}
+
+/** REGISTRATION_CLOSED: confirmed teams per division, as numbered poster lists. */
+export function RegistrationClosedView({ tournament }: { tournament: PublicTournament }) {
+  const total = tournament.divisions.reduce((sum, d) => sum + d.teams.length, 0);
+  return (
+    <Reveal className="flex flex-col gap-10">
+      <SectionTitle
+        title={t.teamsRegistered}
+        kicker={`${t.registrationClosed} · ${t.teamsCount(total)}`}
+      />
+      <section
+        className="poster-stagger grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
+        aria-label={t.teamsRegistered}
+      >
+        {tournament.divisions.map((division) => {
+          const isDuo = division.modality === 'DUO';
+          const size = isDuo ? 2 : 4;
+          const filled = division.teams.length;
+          const max = division.rules.maxTeams;
+          return (
+            <article key={division.id} className="border-line bg-card flex flex-col border-2">
+              <header className="flex flex-col gap-3 p-5 pb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="poster-cond text-muted-foreground text-[11px]">
+                    {messages.modality[division.modality]} · {messages.register.athletesCount(size)}
+                  </span>
+                  <span
+                    className={cn(
+                      'poster-cond inline-flex h-6 items-center px-2 text-[10px]',
+                      filled >= max ? 'bg-sun text-ink' : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {t.teamsCount(filled)}
+                  </span>
+                </div>
+                <h3 className="poster-big text-[2.5rem]">{messages.category[division.category]}</h3>
+                <span className="flex items-center gap-3">
+                  <span className="bg-foreground/10 h-1 flex-1" aria-hidden>
+                    <span
+                      className="bg-brand animate-poster-fill block h-full origin-left"
+                      style={{ width: `${max > 0 ? Math.min(100, (filled / max) * 100) : 0}%` }}
+                    />
+                  </span>
+                  <span className="text-xs tabular-nums">
+                    {messages.register.teamsOf(filled, max)}
+                  </span>
+                </span>
+                <p className="text-muted-foreground text-xs">
+                  {rulesSummary(division.rules).join(' · ')}
+                </p>
+              </header>
+              <ol className="border-line flex flex-col border-t-2">
                 {division.teams.length === 0 && (
-                  <li className="text-muted-foreground text-sm">{t.noTeamsYet}</li>
+                  <li className="text-muted-foreground p-5 text-sm">{t.noTeamsYet}</li>
                 )}
-                {division.teams.map((team) => (
-                  <li key={team.id}>
-                    <TeamDisplay team={team} isDuo={division.modality === 'DUO'} size="md" />
+                {division.teams.map((team, i) => (
+                  <li
+                    key={team.id}
+                    className="border-foreground/10 flex items-center gap-3 border-b px-5 py-2.5 last:border-b-0"
+                  >
+                    <span className="poster-big text-muted-foreground/70 w-7 shrink-0 text-lg tabular-nums">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <TeamDisplay
+                      team={team}
+                      isDuo={isDuo}
+                      size="sm"
+                      className="min-w-0 flex-1"
+                      nameClassName="poster-cond text-[15px]"
+                    />
                   </li>
                 ))}
-              </ul>
-            )}
-          </article>
-        );
-      })}
-    </section>
+              </ol>
+            </article>
+          );
+        })}
+      </section>
+    </Reveal>
   );
 }
 
 /** FINISHED: podium per division + final standings/bracket. */
 export function FinishedView({ tournament }: { tournament: PublicTournament }) {
   return (
-    <div className="flex flex-col gap-8">
-      <SectionTitle kicker={messages.tournamentStatus.FINISHED} title={t.results} />
+    <div className="flex flex-col gap-12">
+      <SectionTitle title={t.results} />
       {tournament.divisions.map((division) => {
         const podium = podiumFor(division);
         const team = (id: string | null) => division.teams.find((x) => x.id === id);
@@ -108,11 +129,12 @@ export function FinishedView({ tournament }: { tournament: PublicTournament }) {
         return (
           <section
             key={division.id}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-5"
             aria-label={divisionLabel(division)}
           >
-            <h3 className="font-score text-2xl font-bold tracking-wide uppercase">
-              {divisionLabel(division)}
+            <h3 className="font-display text-2xl">
+              {messages.modality[division.modality]}{' '}
+              <span className="text-brand-ink italic">{messages.category[division.category]}</span>
             </h3>
             {podium && (
               <div className="grid gap-3 sm:grid-cols-3">
@@ -152,14 +174,18 @@ function PodiumCard({
 }) {
   return (
     <div
-      className={`flex flex-col items-center gap-3 rounded-3xl p-5 text-center ${
-        highlight
-          ? 'border-brand/50 bg-brand/10 shadow-brand/60 border shadow-[0_10px_40px_-15px]'
-          : 'surface'
-      }`}
+      className={cn(
+        'flex flex-col items-center gap-3 rounded-3xl p-6 text-center',
+        highlight ? 'bg-brand text-white' : 'surface',
+      )}
     >
-      <span className="font-score flex items-center gap-1.5 text-base font-bold tracking-widest uppercase">
-        {highlight && <TrophyIcon className="text-brand-ink size-4" aria-hidden />}
+      <span
+        className={cn(
+          'eyebrow flex items-center gap-1.5',
+          highlight ? 'text-white/85' : 'text-muted-foreground',
+        )}
+      >
+        {highlight && <TrophyIcon className="size-4" aria-hidden />}
         {label}
       </span>
       {children}

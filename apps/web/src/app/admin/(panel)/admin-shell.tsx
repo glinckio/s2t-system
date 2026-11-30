@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  ExternalLinkIcon,
+  ArrowUpRightIcon,
   LogOutIcon,
   MenuIcon,
   MonitorIcon,
@@ -12,7 +12,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Wordmark } from '@/components/public/public-shell';
+import { BrandLockup } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -29,6 +29,14 @@ const NAV = [
   { href: '/admin/users', label: t.users, icon: UsersIcon },
   { href: '/admin/settings', label: t.settings, icon: MonitorIcon },
 ] as const;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
 
 /** Authenticated admin frame. Any 401 from /auth/me sends the user to login. */
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -53,8 +61,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     router.replace('/login');
   }
 
+  const item =
+    'flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors [&_svg]:size-[18px]';
+
   const nav = (
-    <nav className="flex flex-col gap-1" aria-label={messages.admin.title}>
+    <nav className="flex flex-col gap-0.5" aria-label={messages.admin.title}>
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);
         return (
@@ -63,22 +74,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
             href={href}
             onClick={() => setMenuOpen(false)}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`${item} ${
               active
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sidebar-primary/40 shadow-[0_6px_20px_-8px]'
-                : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold'
+                : 'text-sidebar-foreground hover:bg-sidebar-accent'
             }`}
           >
-            <Icon className="size-4" aria-hidden /> {label}
+            <Icon aria-hidden /> {label}
           </Link>
         );
       })}
       <Link
         href="/"
         target="_blank"
-        className="text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors"
+        className={`${item} text-sidebar-foreground hover:bg-sidebar-accent`}
       >
-        <ExternalLinkIcon className="size-4" aria-hidden /> {t.publicSite}
+        <ArrowUpRightIcon aria-hidden /> {t.publicSite}
       </Link>
     </nav>
   );
@@ -92,52 +103,64 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const user = (
+    <div className="flex items-center gap-2.5 rounded-[14px] border p-2.5">
+      <span
+        className="bg-muted inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
+        aria-hidden
+      >
+        {initials(me.data.name)}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[13px] font-semibold">{me.data.name}</span>
+        <span className="text-muted-foreground text-xs">{messages.role[me.data.role]}</span>
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={logout}
+        aria-label={t.logout}
+        title={t.logout}
+      >
+        <LogOutIcon />
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="bg-dusk flex min-h-svh flex-1">
-      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-8 border-r p-5 md:flex">
-        <div className="flex flex-col gap-1 px-4">
-          <Wordmark className="text-3xl" />
-          <p className="text-sidebar-foreground/60 text-xs font-medium tracking-widest uppercase">
-            {messages.admin.title}
-          </p>
-        </div>
+    <div className="bg-background flex min-h-svh flex-1">
+      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-5 border-r px-3 py-[18px] md:flex">
+        <BrandLockup subtitle={messages.app.organization} size="sm" className="px-1.5" />
         {nav}
+        <div className="mt-auto flex flex-col gap-2">
+          <ThemeToggle className="self-start" />
+          {user}
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="bg-background/70 sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b px-4 backdrop-blur-md md:px-6">
+        <header className="bg-card sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b px-4 md:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" className="md:hidden" aria-label={t.menu}>
+                <Button variant="ghost" size="icon" aria-label={t.menu}>
                   <MenuIcon />
                 </Button>
               }
             />
             <SheetContent
               side="left"
-              className="bg-sidebar text-sidebar-foreground border-sidebar-border p-5"
+              className="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col gap-5 p-4"
             >
-              <SheetTitle className="text-sidebar-foreground mb-4 px-4">
-                {messages.admin.title}
-              </SheetTitle>
+              <SheetTitle className="sr-only">{messages.admin.title}</SheetTitle>
+              <BrandLockup subtitle={messages.app.organization} size="sm" />
               {nav}
+              <div className="mt-auto">{user}</div>
             </SheetContent>
           </Sheet>
-          <span className="ml-auto flex min-w-0 items-center gap-2 text-sm">
-            <span
-              className="bg-brand text-brand-foreground font-score inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase"
-              aria-hidden
-            >
-              {me.data.name.slice(0, 1)}
-            </span>
-            <span className="text-muted-foreground truncate">{me.data.name}</span>
-          </span>
+          <BrandLockup size="sm" />
           <ThemeToggle />
-          <Button variant="ghost" size="sm" onClick={logout}>
-            <LogOutIcon /> {t.logout}
-          </Button>
         </header>
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main className="flex-1 px-4 pt-[22px] pb-10 md:px-7">{children}</main>
       </div>
       <Toaster richColors position="top-center" />
     </div>

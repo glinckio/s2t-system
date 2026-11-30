@@ -1,24 +1,32 @@
 'use client';
 
-import { type Side, isSideSwitchDue, setTarget, setWinner } from '@s2t/domain';
+import { type Side, isSideSwitchDue, setTarget, setWinner, sideSwitchPoint } from '@s2t/domain';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeftIcon,
   ArrowLeftRightIcon,
+  CheckIcon,
   CloudOffIcon,
   CloudUploadIcon,
-  CheckIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
   Undo2Icon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type SyncStatus, useScoringQueue } from '@/hooks/use-scoring-queue';
 import { ApiError, api } from '@/lib/api';
-import { divisionLabel } from '@/lib/format';
+import { divisionLabel, matchPhaseLabel } from '@/lib/format';
 import { displayState, hasPendingUndo } from '@/lib/scoring/queue';
 import {
   type MatchMutationResult,
@@ -73,12 +81,12 @@ async function loadMatch(id: string): Promise<ScorekeeperMatch> {
 function teamLabel(
   team: ScorekeeperTeam | null,
   isDuo: boolean,
-): { title: string; subtitle?: string } {
-  if (!team) return { title: messages.home.toBeDefined };
-  if (!isDuo) return { title: team.name };
+): { title: string; lines: string[] } {
+  if (!team) return { title: messages.home.toBeDefined, lines: [messages.home.toBeDefined] };
+  if (!isDuo) return { title: team.name, lines: [team.name] };
   return {
-    title: team.players.map((p) => p.player.name.split(' ')[0]).join(' / '),
-    subtitle: team.name,
+    title: team.players.map((p) => p.player.name.trim().split(/\s+/).at(-1)).join(' / '),
+    lines: team.players.map((p) => p.player.name),
   };
 }
 
@@ -168,33 +176,63 @@ function ScoringScreen({
   const sides: Side[] = swapped ? ['B', 'A'] : ['A', 'B'];
   const team = (side: Side) => teamLabel(side === 'A' ? match.teamA : match.teamB, isDuo);
   const winnerName = view.winner ? team(view.winner).title : '';
+  const setsToWin = Math.ceil(rules.bestOf / 2);
+  const toSwitch = sideSwitchPoint(target) - Math.max(current.a, current.b);
+  const phase = match.groupId ? null : matchPhaseLabel(match);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {/* Top bar: back, context, sync state */}
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <Link href="/scorekeeper" className="text-muted-foreground flex items-center gap-1 text-sm">
-          <ArrowLeftIcon className="size-4" /> {t.back}
+    <div className="bg-card flex h-svh min-h-0 flex-col overflow-hidden">
+      {/* Top bar: back, context, sync state, options */}
+      <header className="flex h-16 shrink-0 items-center gap-2 px-2">
+        <Link
+          href="/scorekeeper"
+          aria-label={t.back}
+          className="bg-muted inline-flex size-12 shrink-0 items-center justify-center rounded-full"
+        >
+          <ArrowLeftIcon className="size-5" />
         </Link>
-        <span className="font-score text-muted-foreground min-w-0 flex-1 truncate text-center text-sm font-semibold tracking-wider uppercase">
-          {match.court?.name ?? t.noCourt} · {divisionLabel(match.division)}
-        </span>
-        <SyncBadge status={status} pending={state.pending.length} />
-      </div>
-
-      {/* Previous sets */}
-      {view.sets.length > 1 && (
-        <div className="font-score flex justify-center gap-3 py-1.5 text-base font-semibold">
-          {view.sets.slice(0, view.currentSetIndex).map((s, i) => (
-            <span key={i} className="text-muted-foreground">
-              {t.set} {i + 1}: {swapped ? `${s.b}-${s.a}` : `${s.a}-${s.b}`}
-            </span>
-          ))}
+        <div className="flex min-w-0 flex-1 flex-col px-1">
+          <strong className="truncate text-[17px] font-bold">
+            {match.court?.name ?? t.noCourt}
+            {phase && ` · ${phase}`}
+          </strong>
+          <span className="text-foreground/80 truncate text-[13px]">
+            {divisionLabel(match.division)}
+          </span>
         </div>
-      )}
+        <SyncBadge status={status} pending={state.pending.length} />
+        {serverStatus !== 'SCHEDULED' && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={t.options}
+                  className="bg-muted inline-flex size-12 shrink-0 items-center justify-center rounded-full"
+                >
+                  <MoreHorizontalIcon className="size-5" />
+                </button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setSwapped((s) => !s)}>
+                <ArrowLeftRightIcon /> {t.swapSides}
+              </DropdownMenuItem>
+              {serverStatus === 'IN_PROGRESS' &&
+                state.server.rallyCount === 0 &&
+                state.pending.length === 0 && (
+                  <DropdownMenuItem onClick={() => void unstart()}>{t.unstart}</DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </header>
 
       {state.conflict && (
-        <div className="bg-destructive/10 flex flex-col gap-2 p-3" role="alert">
+        <div
+          className="bg-live-subtle mx-2.5 mb-2 flex flex-col gap-2 rounded-2xl p-3"
+          role="alert"
+        >
           <p className="font-semibold">{t.conflictTitle}</p>
           <p className="text-sm">{t.conflictHint(state.pending.length)}</p>
           <div className="flex gap-2">
@@ -207,38 +245,29 @@ function ScoringScreen({
           </div>
         </div>
       )}
-      {switchDue && (
-        <p
-          className="font-score bg-yellow-400 py-2 text-center text-2xl font-bold tracking-wide text-black uppercase"
-          role="status"
-        >
-          {t.switchSides}
-        </p>
-      )}
       {view.finished && (
         <p
-          className="bg-primary text-primary-foreground font-score py-2 text-center text-xl font-bold tracking-wide uppercase"
+          className="bg-foreground text-background mx-2.5 mb-2 rounded-2xl py-3 text-center text-lg font-bold"
           role="status"
         >
           {t.finished(winnerName)}
         </p>
       )}
       {hasPendingUndo(state) && (
-        <p className="text-muted-foreground py-1 text-center text-sm" role="status">
+        <p className="text-muted-foreground pb-1 text-center text-sm" role="status">
           {t.undoNeedsServer}
         </p>
       )}
 
-      {/* Score buttons */}
       {serverStatus === 'SCHEDULED' ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-          <p className="text-lg font-medium">
-            {team('A').title} × {team('B').title}
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
+          <p className="font-display text-3xl">
+            {team('A').title} <span className="text-brand-ink italic">×</span> {team('B').title}
           </p>
           {running ? (
             <ConfirmDialog
               trigger={
-                <Button size="lg" className="h-14 px-10 text-lg">
+                <Button size="lg" className="h-14 px-10 text-base">
                   {t.start}
                 </Button>
               }
@@ -250,75 +279,99 @@ function ScoringScreen({
           )}
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-2">
-          {sides.map((side) => {
+        <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2.5">
+          {sides.map((side, i) => {
             const label = team(side);
             const value = side === 'A' ? current.a : current.b;
+            const won = view.setsWon[side === 'A' ? 'a' : 'b'];
+            // Colour follows the team (not the position), so a swap is easy to see.
+            const color = side === 'A' ? 'bg-[#6d2ec0]' : 'bg-[#111827] dark:bg-[#1f2937]';
+            const ink = side === 'A' ? 'text-[#6d2ec0]' : 'text-[#111827]';
             return (
-              <button
-                key={side}
-                type="button"
-                onClick={() => score(side)}
-                disabled={view.finished || blocked}
-                aria-label={t.point(label.title)}
-                className={`flex min-h-0 flex-col items-center justify-center gap-2 p-3 text-center transition-colors select-none active:scale-[0.98] disabled:opacity-60 ${
-                  side === sides[0]
-                    ? 'bg-ocean/12 active:bg-ocean/25 border-r'
-                    : 'bg-brand/14 active:bg-brand/28'
-                }`}
-              >
-                <span className="line-clamp-2 text-base leading-tight font-semibold">
-                  {label.title}
-                </span>
-                {label.subtitle && (
-                  <span className="text-muted-foreground line-clamp-1 text-xs">
-                    {label.subtitle}
-                  </span>
-                )}
-                <span
-                  className={`font-score text-[8rem] leading-none font-bold ${
-                    side === sides[0] ? 'text-ocean' : 'text-brand-ink'
-                  }`}
+              <Fragment key={side}>
+                {i === 1 &&
+                  (switchDue ? (
+                    <div
+                      role="alert"
+                      className="bg-warning my-2 flex h-[60px] shrink-0 items-center justify-center gap-3 rounded-[18px] text-[#111827]"
+                    >
+                      <ArrowLeftRightIcon className="size-6" strokeWidth={2.5} aria-hidden />
+                      <span className="flex flex-col leading-[1.15]">
+                        <strong className="text-xl font-extrabold">{t.switchSides}</strong>
+                        <span className="text-[13px] font-semibold">{t.switchHint}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="font-score text-foreground/80 my-2 flex h-[60px] shrink-0 items-center justify-between gap-2 px-2 text-sm">
+                      <span className="bg-foreground text-background inline-flex h-9 items-center rounded-full px-3.5 font-bold">
+                        {messages.public.setOrdinal(view.currentSetIndex + 1)}
+                      </span>
+                      <span>
+                        {t.upTo} <strong className="text-foreground">{target}</strong>
+                        {toSwitch > 0 && (
+                          <>
+                            {' '}
+                            · {t.switchIn}{' '}
+                            <strong className="text-foreground">{t.points(toSwitch)}</strong>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                <section
+                  aria-label={label.title}
+                  className={`${color} flex min-h-0 flex-1 flex-col gap-2.5 rounded-[28px] py-4 pr-4 pl-5 text-white`}
                 >
-                  {value}
-                </span>
-                <span className="font-score text-muted-foreground rounded-full border px-3 py-0.5 text-sm font-semibold tracking-wide uppercase">
-                  {t.set} {view.currentSetIndex + 1} · {view.setsWon[side === 'A' ? 'a' : 'b']}
-                </span>
-              </button>
+                  <div className="flex shrink-0 items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col">
+                      {label.lines.map((line, k) => (
+                        <span key={k} className="truncate text-[19px] leading-tight font-bold">
+                          {line}
+                        </span>
+                      ))}
+                    </div>
+                    <span
+                      role="img"
+                      aria-label={messages.public.setsWon(won)}
+                      className="flex shrink-0 gap-1.5 pt-1.5"
+                    >
+                      {Array.from({ length: setsToWin }, (_, k) => (
+                        <span
+                          key={k}
+                          className={`size-3.5 rounded-full border-[2.5px] border-white ${k < won ? 'bg-white' : ''}`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  <div className="flex min-h-0 flex-1 items-center justify-between gap-3">
+                    <span
+                      className="font-score -ml-1.5 text-[clamp(5rem,19vh,10.5rem)] leading-[0.8] font-extrabold tracking-[-0.07em]"
+                      aria-live="polite"
+                    >
+                      {value}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => score(side)}
+                      disabled={view.finished || blocked}
+                      aria-label={t.point(label.title)}
+                      className={`${ink} inline-flex size-[clamp(88px,15vh,128px)] shrink-0 touch-manipulation items-center justify-center rounded-[28px] bg-white transition-transform select-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f59e0b] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40`}
+                    >
+                      <PlusIcon className="size-14" strokeWidth={3} aria-hidden />
+                    </button>
+                  </div>
+                </section>
+              </Fragment>
             );
           })}
-        </div>
-      )}
-
-      {/* Bottom actions */}
-      {serverStatus !== 'SCHEDULED' && (
-        <div className="flex items-center justify-between gap-2 border-t p-3">
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-12 flex-1"
+          <button
+            type="button"
             onClick={undo}
             disabled={!canUndo || state.conflict}
+            className="mt-2.5 inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-[18px] border-2 text-base font-semibold transition-transform active:scale-[0.98] disabled:opacity-40"
           >
-            <Undo2Icon /> {t.undo}
-          </Button>
-          <Button
-            variant="ghost"
-            size="lg"
-            className="h-12"
-            aria-label={t.swapSides}
-            onClick={() => setSwapped((s) => !s)}
-          >
-            <ArrowLeftRightIcon />
-          </Button>
-          {serverStatus === 'IN_PROGRESS' &&
-            state.server.rallyCount === 0 &&
-            state.pending.length === 0 && (
-              <Button variant="ghost" size="sm" onClick={() => void unstart()}>
-                {t.unstart}
-              </Button>
-            )}
+            <Undo2Icon className="size-5" /> {t.undo}
+          </button>
         </div>
       )}
     </div>

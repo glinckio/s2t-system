@@ -99,8 +99,12 @@ test('full tournament flow', async ({ browser }) => {
   await publicPage.getByRole('link', { name: 'Inscrever meu time' }).click();
   for (const [i, team] of TEAMS.entries()) {
     if (i > 0) await publicPage.getByRole('button', { name: 'Fazer outra inscrição' }).click();
+    // Wizard: category (the only one is preselected) → each athlete → review.
+    await publicPage.getByRole('button', { name: 'Continuar', exact: true }).click();
     await publicPage.getByLabel('Nome completo 1').fill(team.players[0]!);
+    await publicPage.getByRole('button', { name: 'Salvar e ir para atleta 2' }).click();
     await publicPage.getByLabel('Nome completo 2').fill(team.players[1]!);
+    await publicPage.getByRole('button', { name: 'Continuar para revisão' }).click();
     await publicPage.getByLabel('Nome', { exact: true }).fill(team.players[0]!);
     await publicPage.getByLabel('WhatsApp').fill('(48) 99999-0000');
     await publicPage.getByRole('checkbox', { name: /Li e aceito/ }).click();
@@ -166,7 +170,7 @@ test('full tournament flow', async ({ browser }) => {
   await openTab(admin, 'Jogos');
   for (let i = 0; i < 2; i++) {
     await admin
-      .getByRole('button', { name: /Agendado/ })
+      .getByRole('button', { name: /Agendado$/ })
       .first()
       .click();
     const match = admin.getByRole('dialog');
@@ -178,7 +182,7 @@ test('full tournament flow', async ({ browser }) => {
     await match.getByRole('button', { name: 'Close' }).click();
     await expect(match).toBeHidden();
   }
-  await expect(admin.getByRole('button', { name: /Agendado/ })).toHaveCount(0);
+  await expect(admin.getByRole('button', { name: /Agendado$/ })).toHaveCount(0);
 
   await changeStatus(admin, 'Finalizar torneio');
 

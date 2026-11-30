@@ -2,9 +2,10 @@ import type { PublicTeam } from '@s2t/shared';
 import { cn } from 'cn';
 import { sourceLabel } from '@/lib/format';
 
-type Size = 'sm' | 'md' | 'lg' | 'xl';
+type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const AVATAR: Record<Size, string> = {
+  xs: 'size-5 text-[9px] ring-[1.5px]',
   sm: 'size-7 text-[10px]',
   md: 'size-10 text-xs',
   lg: 'size-14 text-sm',
@@ -12,12 +13,14 @@ const AVATAR: Record<Size, string> = {
 };
 /** Overlap of the two duo photos, proportional to the avatar size. */
 const OVERLAP: Record<Size, string> = {
+  xs: '-space-x-1.5',
   sm: '-space-x-1.5',
   md: '-space-x-2.5',
   lg: '-space-x-3',
   xl: '-space-x-4',
 };
 const NAME: Record<Size, string> = {
+  xs: 'text-xs',
   sm: 'text-sm',
   md: 'text-base',
   lg: 'text-base sm:text-lg',
@@ -38,15 +41,21 @@ export function Avatar({
   name,
   url,
   size = 'md',
+  crest = false,
 }: {
   name: string;
   url: string | null;
   size?: Size;
+  /** Quartet crest: rounded square, purple tint. */
+  crest?: boolean;
 }) {
   return (
     <span
       className={cn(
-        'bg-secondary text-secondary-foreground ring-card inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-2',
+        'ring-card inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold ring-2',
+        crest
+          ? 'bg-brand-subtle text-brand-ink font-display rounded-[30%]'
+          : 'text-foreground rounded-full bg-[#e5e7eb] dark:bg-[#374151]',
         AVATAR[size],
       )}
       aria-hidden
@@ -71,6 +80,8 @@ interface TeamDisplayProps {
   /** Stacked (photo above name) for score cards. */
   stacked?: boolean;
   className?: string;
+  /** Replaces the default semibold name style (e.g. poster lists). */
+  nameClassName?: string;
 }
 
 /**
@@ -85,6 +96,7 @@ export function TeamDisplay({
   align = 'start',
   stacked = false,
   className,
+  nameClassName,
 }: TeamDisplayProps) {
   if (!team) {
     return (
@@ -104,7 +116,7 @@ export function TeamDisplay({
       ))}
     </span>
   ) : (
-    <Avatar name={team.name} url={team.crestUrl} size={size} />
+    <Avatar name={team.name} url={team.crestUrl} size={size} crest />
   );
 
   return (
@@ -120,10 +132,11 @@ export function TeamDisplay({
       <span className={cn('min-w-0', stacked && 'w-full')}>
         <span
           className={cn(
-            'block leading-tight font-semibold',
+            'block leading-tight',
+            nameClassName ?? 'font-semibold',
             // Score cards are narrow on phones: wrap the names instead of cutting them.
             stacked ? 'line-clamp-2 text-balance break-words' : 'truncate',
-            NAME[size],
+            nameClassName ? null : NAME[size],
           )}
         >
           {title}

@@ -1,26 +1,43 @@
 import type { PublicTournament } from '@s2t/shared';
-import { ArrowDownIcon, ArrowRightIcon } from 'lucide-react';
+import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
-import { cn } from 'cn';
+import { BrandLockup, Logo, splitTournamentName } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { formatEventDate } from '@/lib/format';
+import { divisionLabel, TIME_ZONE } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
-import { Wordmark } from './public-shell';
 
 const t = messages.public;
 
-/** "Torneio Teste Verão 2027" → ["Torneio Teste", "Verão 2027"] (second line accented). */
-function splitName(name: string): [string, string] {
-  const words = name.trim().split(/\s+/);
-  if (words.length < 3) return [name, ''];
-  const tail = /^\d+$/.test(words.at(-1)!) ? 2 : 1;
-  return [words.slice(0, -tail).join(' '), words.slice(-tail).join(' ')];
+export const mapsUrl = (location: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+
+/** Totals used by the hero and the divisions list. */
+export function spotsOf(tournament: PublicTournament) {
+  const filled = tournament.divisions.reduce((sum, d) => sum + d.teams.length, 0);
+  const max = tournament.divisions.reduce((sum, d) => sum + d.rules.maxTeams, 0);
+  return { filled, max, left: Math.max(0, max - filled) };
+}
+
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
+const todayInBrazil = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
+
+/** "2027-01-17T00:00:00.000Z" → "Sábado · 17.01.2027". */
+export function posterDate(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  const day = weekday.format(new Date(iso));
+  return `${day[0]!.toUpperCase()}${day.slice(1)} · ${d}.${m}.${y}`;
+}
+
+/** Whole days from today (Brazil) to the tournament day; negative once it is over. */
+export function daysUntil(iso: string) {
+  const today = todayInBrazil.format(new Date());
+  return Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(today)) / 86_400_000);
 }
 
 /**
- * Pre-game home (registration open / closed / finished): the tournament banner (a real
- * photo uploaded by the organizer) framed edge to edge, simple navigation, the name in a
- * fine serif, and the event facts in one bar.
+ * Pre-game home (registration open / closed / finished), drawn as a light event poster:
+ * the name in black condensed italics on the left, the organizer's photo on the right
+ * with spots, divisions and the map link on a frosted card, the sign-up call below.
  */
 export function ImmersiveHero({
   tournament,
@@ -29,126 +46,195 @@ export function ImmersiveHero({
   tournament: PublicTournament;
   tv?: boolean;
 }) {
-  const [lead, accent] = splitName(tournament.name);
   const open = tournament.status === 'REGISTRATION_OPEN';
-  const date = tournament.date ? formatEventDate(tournament.date) : null;
-  const filled = tournament.divisions.reduce((sum, d) => sum + d.teams.length, 0);
-  const max = tournament.divisions.reduce((sum, d) => sum + d.rules.maxTeams, 0);
-  const photo = Boolean(tournament.bannerUrl);
+  const { filled, max } = spotsOf(tournament);
+  const pct = max > 0 ? Math.min(100, (filled / max) * 100) : 0;
+  const days =
+    tournament.date && tournament.status !== 'FINISHED' ? daysUntil(tournament.date) : null;
+  const sideline = [tournament.date && posterDate(tournament.date), tournament.location]
+    .filter(Boolean)
+    .join(' · ');
+
+  const [lead, accent] = splitTournamentName(tournament.name);
+  const [first, ...rest] = (accent ? lead : tournament.name).split(/\s+/);
+  const lines = [first, rest.join(' ')].filter(Boolean);
 
   return (
-    <section className="px-2 pt-2 sm:px-4 sm:pt-4">
-      <div
-        className={cn(
-          'relative isolate mx-auto flex min-h-[calc(100svh-1rem)] max-w-[1440px] flex-col overflow-hidden rounded-[1.75rem] text-white sm:min-h-[calc(100svh-2rem)] sm:rounded-[2.25rem]',
-          // No banner: plain team colour, nothing drawn.
-          !photo && 'bg-[oklch(0.3_0.12_290)] dark:bg-[oklch(0.22_0.08_285)]',
-        )}
-      >
-        {tournament.bannerUrl && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo */}
+    <section className="poster-bg-crest p-2 sm:p-4">
+      <div className="relative isolate flex flex-col gap-6 lg:block lg:min-h-[max(780px,calc(100svh-2rem))]">
+        {/* Photo: under the content on phones, right column (44%) from lg up. */}
+        <div className="animate-poster-wipe bg-brand relative order-last h-[62svh] min-h-[440px] overflow-hidden rounded-[1.5rem] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[44.5%] lg:rounded-[2rem]">
+          {tournament.bannerUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo
             <img
               src={tournament.bannerUrl}
               alt=""
-              className="absolute inset-0 -z-10 size-full object-cover"
+              className="animate-poster-photo absolute inset-0 size-full object-cover"
             />
-            {/* Just enough shade for white text to read on any photo. */}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/30 to-black/25" />
-          </>
-        )}
-
-        {!tv && (
-          <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-12">
-            <Link href="/" aria-label={messages.app.name} className="rounded-md">
-              <Wordmark className="text-[1.65rem]" />
-            </Link>
-            <nav
-              aria-label={messages.app.name}
-              className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full bg-white/15 p-1.5 ring-1 ring-white/25 backdrop-blur-md md:flex"
+          ) : (
+            <div
+              role="img"
+              aria-label={t.noBanner}
+              className="absolute inset-0 flex items-center justify-center"
             >
-              <span
-                aria-current="page"
-                className="rounded-full bg-white px-5 py-2 text-[13px] font-semibold text-[oklch(0.2_0.05_270)]"
-              >
-                {t.navHome}
-              </span>
-              <a
-                href="#categorias"
-                className="rounded-full px-4 py-2 text-[13px] font-medium text-white/80 hover:text-white"
-              >
-                {t.divisions}
-              </a>
-              <Link
-                href="/privacy"
-                className="rounded-full px-4 py-2 text-[13px] font-medium text-white/80 hover:text-white"
-              >
-                {t.navPrivacy}
-              </Link>
-            </nav>
-            <ThemeToggle className="size-10 bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md hover:bg-white/25 hover:text-white" />
-          </header>
+              <Logo className="size-40 opacity-90 ring-8 ring-white/10 sm:size-52" />
+            </div>
+          )}
+          <div
+            className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/35 to-transparent"
+            aria-hidden
+          />
+
+          <dl className="animate-poster-rise absolute inset-x-3 bottom-3 grid grid-cols-2 rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 sm:grid-cols-3">
+            <div className="flex flex-col gap-1 px-[18px] py-4">
+              <dt className="poster-cond text-[11px] text-[#4b5563]">{t.spotsLabel}</dt>
+              <dd className="flex flex-col gap-1.5">
+                <span className="poster-big text-4xl tabular-nums">
+                  {filled}
+                  <span className="text-lg text-[#4b5563]">/{max}</span>
+                  <span className="sr-only">{t.spots(filled, max)}</span>
+                </span>
+                <span className="block h-[5px] bg-[#e5e7eb]" aria-hidden>
+                  <span
+                    className="animate-poster-fill block h-full origin-left bg-[#6d2ec0]"
+                    style={{ width: `${pct}%` }}
+                  />
+                </span>
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1 border-l border-[#e5e7eb] px-[18px] py-4">
+              <dt className="poster-cond text-[11px] text-[#4b5563]">{t.divisions}</dt>
+              <dd className="poster-big text-4xl tabular-nums">{tournament.divisions.length}</dd>
+            </div>
+            {tournament.location && (
+              <div className="col-span-2 border-t border-[#e5e7eb] sm:col-span-1 sm:border-t-0 sm:border-l">
+                <dt className="sr-only">{t.location}</dt>
+                <dd>
+                  <a
+                    href={mapsUrl(tournament.location)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex h-full flex-col gap-1 px-[18px] py-4 text-[#111827] outline-offset-[-3px]"
+                  >
+                    <span className="poster-cond inline-flex items-center gap-1 text-[11px] text-[#6d2ec0]">
+                      {t.openMapShort}
+                      <ArrowUpRightIcon
+                        className="size-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden
+                      />
+                    </span>
+                    <span className="poster-cond line-clamp-2 text-[22px] leading-[1.05] decoration-[#6d2ec0] decoration-2 underline-offset-4 transition-colors group-hover:text-[#6d2ec0] group-hover:underline">
+                      {tournament.location}
+                    </span>
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {/* Date and place along the left edge (horizontal above the name on phones). */}
+        {sideline && (
+          <p
+            aria-hidden
+            className="poster-cond text-muted-foreground absolute top-1/2 left-1.5 hidden -translate-y-1/2 rotate-180 text-[13px] tracking-[0.14em] [writing-mode:vertical-rl] lg:block"
+          >
+            {sideline}
+          </p>
         )}
 
-        <div className="mt-auto flex flex-col gap-8 px-5 pt-24 pb-5 sm:px-8 sm:pb-8 lg:px-12 lg:pb-12">
-          <div className="flex max-w-3xl flex-col items-start">
-            <p className="text-[11px] font-semibold tracking-[0.3em] text-white/80 uppercase">
-              {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+        <header className="animate-poster-rise relative z-20 flex items-center justify-between gap-4 px-3 pt-3 lg:px-6 lg:pt-[18px] lg:pl-12">
+          <Link href="/" aria-label={messages.app.fullName} className="rounded-full">
+            <BrandLockup size="lg" />
+          </Link>
+          {!tv && (
+            <ThemeToggle className="lg:size-10 lg:bg-white/85 lg:text-[#111827] lg:ring-1 lg:ring-black/10 lg:backdrop-blur-md lg:hover:bg-white lg:hover:text-[#111827]" />
+          )}
+        </header>
+
+        <div className="relative z-10 flex flex-col gap-[18px] px-3 lg:max-w-[57%] lg:pt-14 lg:pb-16 lg:pl-12">
+          {sideline && (
+            <p className="poster-cond text-muted-foreground text-[13px] tracking-[0.14em] lg:hidden">
+              {sideline}
             </p>
-            <h1 className="font-display mt-4 text-[3.4rem] leading-[0.92] tracking-[-0.02em] text-balance sm:text-7xl lg:text-[6.5rem]">
-              {lead}
-              {accent && (
-                <>
-                  {' '}
-                  <span className="block text-[oklch(0.82_0.12_300)] italic">{accent}</span>
-                </>
-              )}
-            </h1>
-            {tournament.description && (
-              <p className="mt-5 line-clamp-3 max-w-md text-[15px] leading-relaxed whitespace-pre-line text-white/85">
-                {tournament.description}
-              </p>
-            )}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              {open && (
-                <Link
-                  href="/register"
-                  className="bg-brand text-brand-foreground inline-flex h-12 items-center gap-3 rounded-full px-6 text-sm font-semibold transition-transform hover:-translate-y-0.5"
-                >
-                  {t.register}
-                  <ArrowRightIcon className="size-4" aria-hidden />
-                </Link>
-              )}
-              <a
-                href="#categorias"
-                className="inline-flex h-12 items-center gap-2 rounded-full px-5 text-sm font-semibold ring-1 ring-white/40 hover:bg-white/10"
+          )}
+          <p
+            className={`poster-cond inline-flex items-center gap-2 text-sm ${open ? 'text-brand-ink' : 'text-muted-foreground'}`}
+          >
+            {open && <span className="bg-brand size-2 animate-pulse rounded-full" aria-hidden />}
+            {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+          </p>
+
+          <h1 className="poster-big text-[clamp(3rem,18vw,6.5rem)] sm:text-[clamp(3rem,13vw,7.5rem)] lg:text-[min(10.4vw,150px,17svh)]">
+            {lines.map((line, i) => (
+              <span
+                key={line}
+                className="animate-poster-slide block"
+                style={{ animationDelay: `${120 * (i + 1)}ms`, paddingLeft: i ? '0.6em' : 0 }}
               >
-                {t.seeDivisions}
-                <ArrowDownIcon className="size-4" aria-hidden />
-              </a>
-            </div>
+                {line}
+              </span>
+            ))}
+            {accent && (
+              <>
+                {' '}
+                <span
+                  className="animate-poster-slide text-brand-ink block lg:whitespace-nowrap"
+                  style={{ animationDelay: `${120 * (lines.length + 1)}ms` }}
+                >
+                  {accent}
+                </span>
+              </>
+            )}
+          </h1>
+
+          <div className="animate-poster-rise flex flex-wrap items-center gap-x-[18px] gap-y-3 pt-1.5 [animation-delay:500ms]">
+            {days !== null && days >= 0 && (
+              <span className="bg-foreground text-background inline-flex -skew-x-[10deg] px-4 py-2">
+                <span className="inline-flex skew-x-[10deg] items-baseline gap-1.5 tabular-nums">
+                  {days === 0 ? (
+                    <span className="poster-big text-[34px]">{t.today}</span>
+                  ) : (
+                    <>
+                      <span className="poster-cond text-warning text-xs">{t.countdownLead}</span>
+                      <span className="poster-big text-[34px]">{days}</span>
+                      <span className="poster-cond text-xs opacity-70">{t.daysWord(days)}</span>
+                    </>
+                  )}
+                </span>
+              </span>
+            )}
+            <span className="font-marker text-brand-ink -rotate-[4deg] text-[30px] leading-none">
+              {t.tagline}
+            </span>
           </div>
 
-          {/* Event facts: real data only. */}
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/25 pt-5 lg:grid-cols-4">
-            <Fact label={t.when} value={date ?? '—'} />
-            <Fact label={t.where} value={tournament.location || '—'} />
-            <Fact label={t.divisions} value={String(tournament.divisions.length)} />
-            <Fact label={t.spotsLabel} value={max > 0 ? t.spots(filled, max) : '—'} />
-          </dl>
+          {tournament.divisions.length > 0 && (
+            <ul className="animate-poster-rise flex max-w-[560px] flex-wrap gap-2 [animation-delay:700ms]">
+              {tournament.divisions.map((d) => (
+                <li
+                  key={d.id}
+                  className="poster-cond border-foreground inline-flex h-8 items-center border-2 px-3.5 text-sm"
+                >
+                  {divisionLabel(d)}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {open && (
+            <Link
+              href="/register"
+              className="animate-poster-rise poster-cond bg-brand text-brand-foreground hover:bg-brand/90 mt-1 inline-flex h-[60px] -skew-x-[10deg] items-center self-start px-[30px] text-[19px] transition-colors [animation-delay:900ms]"
+            >
+              <span className="inline-flex skew-x-[10deg] items-center gap-3">
+                {t.register}
+                <ArrowUpRightIcon className="size-5" strokeWidth={2.5} aria-hidden />
+              </span>
+            </Link>
+          )}
         </div>
       </div>
     </section>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] font-semibold tracking-[0.2em] text-white/60 uppercase">
-        {label}
-      </dt>
-      <dd className="mt-1 text-sm font-medium break-words sm:text-base">{value}</dd>
-    </div>
   );
 }

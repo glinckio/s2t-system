@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <Link href="/" className="text-muted-foreground text-sm hover:underline">
           ← {messages.register.backHome}
         </Link>
-        <h1 className="font-display text-4xl tracking-tight">{t.title}</h1>
+        <h1 className="font-display text-4xl">{t.title}</h1>
         <p className="text-muted-foreground text-sm">{t.updated}</p>
         {t.sections.map((section) => (
           <section key={section.heading} className="flex flex-col gap-1">
