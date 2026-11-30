@@ -20,7 +20,8 @@ export type ContactInput = z.infer<typeof ContactInput>;
 const Players = z.array(PlayerInput).min(1).max(20);
 
 export const CreateTeamRequest = z.object({
-  name: TrimmedName,
+  /** Quartet only: a duo is named after its two players. */
+  name: TrimmedName.nullish(),
   crestUrl: z.url().nullish(),
   seed: z.number().int().min(1).nullish(),
   contact: ContactInput,
@@ -31,7 +32,8 @@ export const CreateTeamRequest = z.object({
 export type CreateTeamRequest = z.infer<typeof CreateTeamRequest>;
 
 export const UpdateTeamRequest = VersionField.extend({
-  name: TrimmedName.optional(),
+  /** Quartet only: a duo is named after its two players. */
+  name: TrimmedName.nullish(),
   crestUrl: z.url().nullish(),
   seed: z.number().int().min(1).nullish(),
   contact: ContactInput.optional(),
@@ -48,7 +50,8 @@ export type ListTeamsQuery = z.infer<typeof ListTeamsQuery>;
 /** Public registration form payload. */
 export const PublicRegistrationRequest = z.object({
   divisionId: z.uuid(),
-  teamName: TrimmedName,
+  /** Quartet only: a duo is named after its two players. */
+  teamName: TrimmedName.nullish(),
   crestUrl: z.url().nullish(),
   players: Players,
   contact: ContactInput,

@@ -32,7 +32,8 @@ import { messages } from '@/messages/pt-BR';
 const t = messages.admin.teams;
 
 const Schema = z.object({
-  name: z.string().trim().min(1, 'Informe o nome').max(80),
+  /** Quartet only (validated below): a duo is named after its two players. */
+  name: z.string().trim().max(80),
   crestUrl: z.string().nullable(),
   seed: z.string().regex(/^\d*$/),
   contact: ContactInput.extend({ email: z.string().trim().max(200) }),
@@ -63,8 +64,12 @@ export function TeamDialog({
     maxReserves: division.rules.maxReserves,
   });
 
+  const isQuartet = division.modality === 'QUARTET';
+  const schema = isQuartet
+    ? Schema.extend({ name: z.string().trim().min(1, t.nameRequired).max(80) })
+    : Schema;
   const form = useForm<Values>({
-    resolver: zodResolver(Schema),
+    resolver: zodResolver(schema),
     defaultValues: team
       ? {
           name: team.name,
@@ -101,7 +106,7 @@ export function TeamDialog({
   const save = useApiMutation(
     (v: Values) => {
       const body = {
-        name: v.name,
+        name: isQuartet ? v.name : undefined,
         crestUrl: v.crestUrl,
         seed: v.seed ? Number(v.seed) : null,
         contact: { name: v.contact.name, phone: v.contact.phone, email: v.contact.email || null },
@@ -115,7 +120,6 @@ export function TeamDialog({
   );
 
   const { errors } = form.formState;
-  const isQuartet = division.modality === 'QUARTET';
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -132,9 +136,13 @@ export function TeamDialog({
           noValidate
         >
           <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <Field id="tm-name" label={t.fields.name} error={errors.name?.message}>
-              <Input id="tm-name" {...form.register('name')} />
-            </Field>
+            {isQuartet ? (
+              <Field id="tm-name" label={t.fields.name} error={errors.name?.message}>
+                <Input id="tm-name" {...form.register('name')} />
+              </Field>
+            ) : (
+              <p className="text-muted-foreground self-end text-sm">{t.duoNameHint}</p>
+            )}
             <Field id="tm-seed" label={t.fields.seed} hint={t.fields.seedHint}>
               <Input id="tm-seed" inputMode="numeric" {...form.register('seed')} />
             </Field>

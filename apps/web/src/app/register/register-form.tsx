@@ -34,7 +34,8 @@ const t = messages.register;
 
 const Schema = z.object({
   divisionId: z.string().min(1, t.required),
-  teamName: z.string().trim().min(1, t.required).max(80),
+  /** Quartet only (validated in submit): a duo is named after its two players. */
+  teamName: z.string().trim().max(80),
   crestUrl: z.string().nullable(),
   players: z.array(
     PlayerInput.extend({
@@ -173,10 +174,14 @@ function Form({
 
   async function submit(values: Values) {
     setSubmitError(null);
+    if (division?.modality === 'QUARTET' && !values.teamName) {
+      form.setError('teamName', { message: t.required });
+      return;
+    }
     try {
       const res = await api.post<RegistrationResult>(`/public/tournaments/${slug}/registrations`, {
         divisionId: values.divisionId,
-        teamName: values.teamName,
+        teamName: division?.modality === 'QUARTET' ? values.teamName : undefined,
         crestUrl: values.crestUrl,
         players: values.players,
         contact: { ...values.contact, email: values.contact.email || null },
@@ -224,9 +229,11 @@ function Form({
 
         {division && limits && (
           <>
-            <Field id="r-team" label={t.teamName} error={errors.teamName?.message}>
-              <Input id="r-team" autoComplete="off" {...form.register('teamName')} />
-            </Field>
+            {division.modality === 'QUARTET' && (
+              <Field id="r-team" label={t.teamName} error={errors.teamName?.message}>
+                <Input id="r-team" autoComplete="off" {...form.register('teamName')} />
+              </Field>
+            )}
             {division.modality === 'QUARTET' && (
               <Field id="r-crest" label={`${t.crest} (${messages.common.optional})`}>
                 <Controller

@@ -1,3 +1,4 @@
+import { DomainError } from '../errors/domain-error.js';
 import { ErrorCode, type Category, type Gender, type Modality } from '@s2t/shared';
 
 export interface RosterDivision {
@@ -49,4 +50,19 @@ export function validateRoster(
   }
 
   return errors;
+}
+
+/**
+ * Name shown for a team. A duo has no team name: it is its two players
+ * ("Bruno Alves / Carla Souza"). A quartet must have one.
+ */
+export function resolveTeamName(
+  modality: RosterDivision['modality'],
+  players: readonly { name: string }[],
+  name: string | null | undefined,
+): string {
+  if (modality === 'DUO') return players.map((p) => p.name.trim()).join(' / ');
+  const trimmed = name?.trim();
+  if (!trimmed) throw new DomainError(ErrorCode.TEAM_NAME_REQUIRED);
+  return trimmed;
 }

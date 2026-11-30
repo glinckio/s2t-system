@@ -10,10 +10,11 @@ import { SEED_ADMIN, SEED_SCOREKEEPER } from '../env';
 
 const TOURNAMENT = `Copa E2E ${Date.now().toString(36)}`;
 const COURT = 'Quadra Central';
+/** Duos: no team name, they are their two players. */
 const TEAMS = [
-  { name: 'Tubarões', players: ['Bruno Alves', 'Caio Souza'] },
-  { name: 'Gaviões', players: ['Diego Lima', 'Enzo Rocha'] },
-  { name: 'Ventania', players: ['Felipe Dias', 'Gabriel Melo'] },
+  { players: ['Bruno Alves', 'Caio Souza'] },
+  { players: ['Diego Lima', 'Enzo Rocha'] },
+  { players: ['Felipe Dias', 'Gabriel Melo'] },
 ];
 
 test.describe.configure({ mode: 'serial' });
@@ -96,7 +97,6 @@ test('full tournament flow', async ({ browser }) => {
   await publicPage.getByRole('link', { name: 'Inscrever meu time' }).click();
   for (const [i, team] of TEAMS.entries()) {
     if (i > 0) await publicPage.getByRole('button', { name: 'Fazer outra inscrição' }).click();
-    await publicPage.getByLabel('Nome do time').fill(team.name);
     await publicPage.getByLabel('Nome completo 1').fill(team.players[0]!);
     await publicPage.getByLabel('Nome completo 2').fill(team.players[1]!);
     await publicPage.getByLabel('Nome', { exact: true }).fill(team.players[0]!);
@@ -110,7 +110,8 @@ test('full tournament flow', async ({ browser }) => {
   await admin.goto(tournamentUrl);
   await openTab(admin, 'Inscrições');
   for (const team of TEAMS) {
-    const row = admin.getByRole('row', { name: new RegExp(team.name) });
+    // A duo has no team name: the panel shows its two players.
+    const row = admin.getByRole('row', { name: new RegExp(team.players[0]!) });
     await row.getByRole('button', { name: 'Confirmar pagamento' }).click();
     await expect(row.getByText('Confirmado')).toBeVisible();
   }
@@ -119,7 +120,11 @@ test('full tournament flow', async ({ browser }) => {
   // The public page follows without reloading (socket invalidation).
   await publicPage.goto('/');
   await expect(publicPage.getByRole('heading', { name: 'Times inscritos' })).toBeVisible();
-  for (const team of TEAMS) await expect(publicPage.getByText(team.name)).toBeVisible();
+  // The public page shows a duo by its players' first names ("Bruno / Caio").
+  for (const team of TEAMS) {
+    const firstNames = team.players.map((p) => p.split(' ')[0]).join(' / ');
+    await expect(publicPage.getByText(firstNames)).toBeVisible();
+  }
 
   // ── Draw and schedule ──
   await openTab(admin, 'Grupos e chaves');

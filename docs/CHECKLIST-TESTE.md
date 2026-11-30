@@ -146,10 +146,12 @@ Abra o site no **celular** (página inicial `/`).
 
 ### 3.1 Inscrição de dupla mista (com erros de propósito)
 
+A dupla **não tem nome de time**: ela aparece com o nome dos dois jogadores. O campo
+"Nome do time" só existe no quarteto.
+
 | Campo                 | Informe                                             |
 | --------------------- | --------------------------------------------------- |
 | Categoria             | Dupla Misto                                         |
-| Nome do time          | `Areia Quente`                                      |
 | Jogador 1             | `Bruno Alves` — Masculino — com foto                |
 | Jogador 2             | `Carla Souza` — **Masculino** (errado de propósito) |
 | Responsável           | `Bruno Alves`                                       |
@@ -174,19 +176,19 @@ Corrija: Jogador 2 = **Feminino** e envie.
 
 Use **Fazer outra inscrição**:
 
-| Categoria       | Time            | Jogadores                                     |
-| --------------- | --------------- | --------------------------------------------- |
-| Dupla Misto     | `Sol & Mar`     | `Pedro Lima` (M) + `Ana Rocha` (F)            |
-| Dupla Misto     | `Pé na Areia`   | `Lucas Melo` (M) + `Bia Costa` (F)            |
-| Dupla Misto     | `Maré Alta`     | `Rafa Dias` (M) + `Julia Reis` (F)            |
-| Dupla Misto     | `Ponta Firme`   | `Igor Reis` (M) + `Lia Mota` (F)              |
-| Dupla Misto     | `Rede Alta`     | `João Cruz` (M) + `Rita Luz` (F)              |
-| Dupla Misto     | `Saque Viagem`  | `Leo Brito` (M) + `Nina Paz` (F)              |
-| Dupla Masculino | `Tubarões`      | `Caio Nunes` + `Davi Prado`                   |
-| Dupla Masculino | `Gaviões`       | `Enzo Paz` + `Felipe Gil`                     |
-| Dupla Masculino | `Ventania`      | `Gabriel Sá` + `Hugo Leal`                    |
-| Quarteto Misto  | `Mistura Fina`  | 2 homens + 2 mulheres + 1 reserva, com brasão |
-| Quarteto Misto  | `Família Areia` | 2 homens + 2 mulheres                         |
+| Categoria       | Time (só quarteto) | Jogadores                                     |
+| --------------- | ------------------ | --------------------------------------------- |
+| Dupla Misto     | —                  | `Pedro Lima` (M) + `Ana Rocha` (F)            |
+| Dupla Misto     | —                  | `Lucas Melo` (M) + `Bia Costa` (F)            |
+| Dupla Misto     | —                  | `Rafa Dias` (M) + `Julia Reis` (F)            |
+| Dupla Misto     | —                  | `Igor Reis` (M) + `Lia Mota` (F)              |
+| Dupla Misto     | —                  | `João Cruz` (M) + `Rita Luz` (F)              |
+| Dupla Misto     | —                  | `Leo Brito` (M) + `Nina Paz` (F)              |
+| Dupla Masculino | —                  | `Caio Nunes` + `Davi Prado`                   |
+| Dupla Masculino | —                  | `Enzo Paz` + `Felipe Gil`                     |
+| Dupla Masculino | —                  | `Gabriel Sá` + `Hugo Leal`                    |
+| Quarteto Misto  | `Mistura Fina`     | 2 homens + 2 mulheres + 1 reserva, com brasão |
+| Quarteto Misto  | `Família Areia`    | 2 homens + 2 mulheres                         |
 
 - [ ] No quarteto: dá para adicionar até 2 reservas e **não** deixa passar de 2.
 - [ ] O campo de brasão aparece no quarteto (e foto por jogador na dupla).
@@ -214,8 +216,10 @@ Aba **Inscrições** (filtre por divisão):
 
 - [ ] Todos os times aparecem como **Aguardando pagamento**, origem **Formulário**.
 - [ ] Contato (nome e WhatsApp) aparece aqui — e **não** aparece em lugar nenhum do site público.
-- [ ] **Confirmar pagamento** em todos, menos `Maré Alta` → ficam **Confirmado**.
-- [ ] Em `Maré Alta`: menu `⋯` → **Cancelar inscrição** → **Cancelado**.
+- [ ] Duplas aparecem com as **fotos e os nomes dos dois jogadores** (sem nome de time); quartetos
+      com brasão e nome.
+- [ ] **Confirmar pagamento** em todos, menos a dupla `Rafa Dias / Julia Reis` → ficam **Confirmado**.
+- [ ] Na dupla `Rafa Dias / Julia Reis`: menu `⋯` → **Cancelar inscrição** → **Cancelado**.
 - [ ] **Adicionar time** (pelo painel): Quarteto Misto, `Galera do Vôlei`, 2H + 2M,
       marque **Pagamento já confirmado** → entra já confirmado, origem **Admin**.
 - [ ] **Adicionar time** na Dupla Feminina (dupla eliminatória): 6 times com **Pagamento já
@@ -232,7 +236,7 @@ Aba **Inscrições** (filtre por divisão):
 - [ ] Celular: título "Times inscritos" com os times **confirmados** de cada divisão.
 - [ ] Dupla: aparecem as **duas fotos e os primeiros nomes**; sem foto, as iniciais.
 - [ ] Quarteto: aparece o **brasão e o nome do time**.
-- [ ] `Maré Alta` (cancelado) **não** aparece.
+- [ ] A dupla `Rafa Dias / Julia Reis` (cancelada) **não** aparece.
 - [ ] `/register` agora diz que as inscrições não estão abertas.
 
 ---

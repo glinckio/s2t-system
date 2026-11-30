@@ -38,15 +38,16 @@ describe('Division spots (e2e)', () => {
       .post(`/api/tournaments/${tournamentId}/divisions`)
       .send({ modality: 'DUO', category: 'MALE', rules: { ...divisionRules, maxTeams: 2 } })
       .expect(201);
-    const male = [
-      { name: 'Caio', gender: 'MALE' },
-      { name: 'Davi', gender: 'MALE' },
+    // A duo is identified by its players: every team needs different ones.
+    const male = (tag: string) => [
+      { name: `Caio ${tag}`, gender: 'MALE' },
+      { name: `Davi ${tag}`, gender: 'MALE' },
     ];
     const pending = async (name: string) =>
       (
         await admin
           .post(`/api/divisions/${d.body.id}/teams`)
-          .send({ name, contact, players: male })
+          .send({ contact, players: male(name) })
           .expect(201)
       ).body;
     const a = await pending('A');
@@ -60,7 +61,7 @@ describe('Division spots (e2e)', () => {
         admin.post(`/api/teams/${t.id}/status`).send({ version: 1, status: 'CONFIRMED' }),
       ),
     );
-    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(race.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
     expect(race.find((r) => r.status === 409)!.body.code).toBe('DIVISION_FULL');
     expect(
       await ctx.prisma.team.count({
@@ -73,12 +74,12 @@ describe('Division spots (e2e)', () => {
     const publicFull = await ctx
       .http()
       .post('/api/public/tournaments/verao/registrations')
-      .send({ divisionId: d.body.id, teamName: 'D', players: male, contact, consent: true })
+      .send({ divisionId: d.body.id, players: male('D'), contact, consent: true })
       .expect(409);
     expect(publicFull.body.code).toBe('DIVISION_FULL');
     await admin
       .post(`/api/divisions/${d.body.id}/teams`)
-      .send({ name: 'E', contact, players: male, confirmed: true })
+      .send({ contact, players: male('E'), confirmed: true })
       .expect(409);
 
     // Spots cannot go below the confirmed teams.

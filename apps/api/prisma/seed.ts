@@ -5,7 +5,7 @@
  * Rules and rosters are validated with the same code the API uses.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
-import { validateRoster } from '@s2t/domain';
+import { resolveTeamName, validateRoster } from '@s2t/domain';
 import { DivisionRules, type Category, type Gender, type Modality } from '@s2t/shared';
 import { hashPassword } from '../src/auth/password.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -66,9 +66,10 @@ const SURNAMES = [
 ];
 
 let nameCursor = 0;
+/** Unique first + last name combinations for a long run (duos are named after their players). */
 function personName(gender: Gender): string {
   const list = gender === 'MALE' ? MALE_NAMES : FEMALE_NAMES;
-  const name = `${list[nameCursor % list.length]} ${SURNAMES[(nameCursor * 7) % SURNAMES.length]}`;
+  const name = `${list[nameCursor % list.length]} ${SURNAMES[(nameCursor + Math.floor(nameCursor / list.length)) % SURNAMES.length]}`;
   nameCursor += 1;
   return name;
 }
@@ -241,10 +242,12 @@ async function main() {
 
       // Last team of each division stays pending payment, to exercise the flow.
       const confirmed = teamIndex < seed.teamNames.length - 1;
+      const players = genders.map((gender) => ({ name: personName(gender), gender }));
       await prisma.team.create({
         data: {
           divisionId: division.id,
-          name: teamName,
+          // Duos are named after their players; quartets keep the seed name.
+          name: resolveTeamName(seed.modality, players, teamName),
           seed: teamIndex < 2 ? teamIndex + 1 : null,
           source: teamIndex % 2 === 0 ? 'ADMIN' : 'PUBLIC_FORM',
           registrationStatus: confirmed ? 'CONFIRMED' : 'PENDING_PAYMENT',
@@ -253,10 +256,7 @@ async function main() {
           contactName: personName('MALE'),
           contactPhone: `(48) 99999-${String(1000 + teamIndex).padStart(4, '0')}`,
           players: {
-            create: genders.map((gender, sortOrder) => ({
-              sortOrder,
-              player: { create: { name: personName(gender), gender } },
-            })),
+            create: players.map((player, sortOrder) => ({ sortOrder, player: { create: player } })),
           },
         },
       });

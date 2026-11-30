@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { validateRoster } from '@s2t/domain';
+import { validateRoster, resolveTeamName } from '@s2t/domain';
 import {
   DivisionRules,
   type ChangeTeamStatusRequest,
@@ -17,7 +17,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
 export interface NewTeam {
-  name: string;
+  /** Quartet only; a duo is named after its players. */
+  name?: string | null | undefined;
   crestUrl?: string | null | undefined;
   seed?: number | null | undefined;
   contact: ContactInput;
@@ -66,6 +67,7 @@ export class TeamsService {
     if (division.hasMatches) throw conflict('DIVISION_LOCKED');
     this.validatePlayers(division, input.players);
     this.storage.assertOwnedUrl(input.crestUrl);
+    const name = resolveTeamName(division.modality, input.players, input.name);
 
     const confirmed = input.status === 'CONFIRMED';
     try {
@@ -78,7 +80,7 @@ export class TeamsService {
         return tx.team.create({
           data: {
             divisionId,
-            name: input.name,
+            name,
             crestUrl: input.crestUrl ?? null,
             seed: input.seed ?? null,
             registrationStatus: input.status,
@@ -97,7 +99,7 @@ export class TeamsService {
       this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
       return team;
     } catch (error) {
-      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
+      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name });
       throw error;
     }
   }
@@ -113,13 +115,23 @@ export class TeamsService {
     this.storage.assertOwnedUrl(input.crestUrl);
     if (input.seed !== undefined && division.hasMatches) throw conflict('DIVISION_LOCKED');
 
-    const { version, players, contact, ...fields } = input;
+    const { version, players, contact, name: inputName, ...fields } = input;
+    // A duo's name always follows its players; a quartet keeps its own name.
+    const name =
+      division.modality === 'DUO'
+        ? players
+          ? resolveTeamName('DUO', players, null)
+          : undefined
+        : inputName === undefined
+          ? undefined
+          : resolveTeamName('QUARTET', [], inputName);
     try {
       await this.prisma.$transaction(async (tx) => {
         const { count } = await tx.team.updateMany({
           where: { id, version },
           data: {
             ...fields,
+            ...(name !== undefined ? { name } : {}),
             ...(contact
               ? {
                   contactName: contact.name,
@@ -151,7 +163,7 @@ export class TeamsService {
         }
       });
     } catch (error) {
-      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name: input.name });
+      if (isUniqueViolation(error)) throw conflict('TEAM_NAME_TAKEN', { name });
       throw error;
     }
     this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });

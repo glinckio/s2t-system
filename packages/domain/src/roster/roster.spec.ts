@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Gender } from '@s2t/shared';
-import { rosterSizeLimits, validateRoster, type RosterDivision } from './roster.js';
+import { expectDomainError } from '../test-utils.js';
+import {
+  resolveTeamName,
+  rosterSizeLimits,
+  validateRoster,
+  type RosterDivision,
+} from './roster.js';
 
 const players = (...genders: Gender[]) => genders.map((gender) => ({ gender }));
 const M = 'MALE' as const;
@@ -74,5 +80,20 @@ describe('validateRoster', () => {
       'ROSTER_TOO_FEW_PLAYERS',
       'ROSTER_MIXED_COMPOSITION',
     ]);
+  });
+});
+
+describe('resolveTeamName', () => {
+  const players = [{ name: ' Bruno Alves ' }, { name: 'Carla Souza' }];
+
+  it('names a duo after its two players, ignoring any team name', () => {
+    expect(resolveTeamName('DUO', players, 'Areia Fina')).toBe('Bruno Alves / Carla Souza');
+    expect(resolveTeamName('DUO', players, null)).toBe('Bruno Alves / Carla Souza');
+  });
+
+  it('requires a name for a quartet', () => {
+    expect(resolveTeamName('QUARTET', players, '  Furacão ')).toBe('Furacão');
+    expectDomainError(() => resolveTeamName('QUARTET', players, ''), 'TEAM_NAME_REQUIRED');
+    expectDomainError(() => resolveTeamName('QUARTET', players, undefined), 'TEAM_NAME_REQUIRED');
   });
 });

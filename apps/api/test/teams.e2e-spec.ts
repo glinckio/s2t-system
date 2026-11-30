@@ -45,6 +45,11 @@ describe('Teams & public registration (e2e)', () => {
     { name: 'João', gender: 'MALE', photoUrl: photo },
     { name: 'Ana', gender: 'FEMALE' },
   ];
+  /** A different mixed duo (a duo is identified by its two players). */
+  const duo = (man: string, woman: string) => [
+    { name: man, gender: 'MALE' },
+    { name: woman, gender: 'FEMALE' },
+  ];
 
   it('admin creates a team and roster is validated by the domain', async () => {
     const invalid = await admin
@@ -134,7 +139,8 @@ describe('Teams & public registration (e2e)', () => {
         ],
       })
       .expect(200);
-    expect(updated.body.name).toBe('Troca Nova');
+    // A duo has no team name: it follows its players, whatever name is sent.
+    expect(updated.body.name).toBe('Pedro / Bia');
     expect(updated.body.players.map((p: { player: { name: string } }) => p.player.name)).toEqual([
       'Pedro',
       'Bia',
@@ -208,12 +214,12 @@ describe('Teams & public registration (e2e)', () => {
       .expect(201);
     await admin
       .post(`/api/divisions/${mixedDuoId}/teams`)
-      .send({ name: 'Não Paga', contact: { ...contact }, players })
+      .send({ contact, players: duo('Rui', 'Lia') })
       .expect(201);
 
     const res = await ctx.http().get('/api/public/tournaments/verao').expect(200);
     const teams = res.body.divisions[0].teams;
-    expect(teams.map((t: { name: string }) => t.name)).toEqual(['Paga']);
+    expect(teams.map((t: { name: string }) => t.name)).toEqual(['João / Ana']);
     const json = JSON.stringify(res.body);
     expect(json).not.toContain(contact.phone);
     expect(json).not.toContain('contact');
@@ -229,7 +235,12 @@ describe('Teams & public registration (e2e)', () => {
         isolated
           .http()
           .post('/api/public/tournaments/verao/registrations')
-          .send({ divisionId: mixedDuoId, teamName: `Time ${i}`, players, contact, consent: true });
+          .send({
+            divisionId: mixedDuoId,
+            players: duo(`Jogador ${i}`, `Jogadora ${i}`),
+            contact,
+            consent: true,
+          });
       for (let i = 0; i < 5; i++) await send(i).expect(201);
       const limited = await send(99).expect(429);
       expect(limited.body.code).toBe('RATE_LIMITED');

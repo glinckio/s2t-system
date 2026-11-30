@@ -74,7 +74,7 @@ interface TeamDisplayProps {
 }
 
 /**
- * Duo: both players' photos + names (more personal, the format's highlight).
+ * Duo: both players' photos + first names (a duo has no team name).
  * Quartet: crest + team name.
  */
 export function TeamDisplay({
@@ -96,7 +96,6 @@ export function TeamDisplay({
 
   const players = team.players.map((p) => p.player);
   const title = isDuo ? players.map((p) => p.name.split(' ')[0]).join(' / ') : team.name;
-  const subtitle = isDuo ? team.name : null;
 
   const pictures = isDuo ? (
     <span className={cn('flex shrink-0', OVERLAP[size])}>
@@ -129,9 +128,6 @@ export function TeamDisplay({
         >
           {title}
         </span>
-        {subtitle && (
-          <span className="text-muted-foreground block truncate text-xs">{subtitle}</span>
-        )}
       </span>
     </span>
   );

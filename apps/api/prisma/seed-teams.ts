@@ -13,7 +13,7 @@
  * Rosters follow the division rules (mixed = half men, half women; quartet reserves).
  */
 import { PrismaPg } from '@prisma/adapter-pg';
-import { validateRoster } from '@s2t/domain';
+import { resolveTeamName, validateRoster } from '@s2t/domain';
 import { type Category, DivisionRules, type Gender, type Modality } from '@s2t/shared';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
@@ -97,26 +97,6 @@ const SURNAMES = [
   'Moura',
   'Dias',
 ];
-const DUO_TEAMS = [
-  'Sol & Mar',
-  'Areia Fina',
-  'Bloqueio Duplo',
-  'Pé na Areia',
-  'Rede Alta',
-  'Saque Viagem',
-  'Maré Cheia',
-  'Ponta Firme',
-  'Cortada Seca',
-  'Vento Sul',
-  'Ace Kings',
-  'Onda Forte',
-  'Dupla Dinâmica',
-  'Ilha Bela',
-  'Brisa do Mar',
-  'Pôr do Sol',
-  'Coral Azul',
-  'Recife Norte',
-];
 const QUARTET_TEAMS = [
   'Furacão',
   'Praia Clube',
@@ -137,9 +117,10 @@ const QUARTET_TEAMS = [
 ];
 
 let nameCursor = 0;
+/** Unique first + last name combinations for a long run (duos are named after their players). */
 function personName(gender: Gender): string {
   const first = gender === 'MALE' ? MALE : FEMALE;
-  const name = `${first[nameCursor % first.length]} ${SURNAMES[(nameCursor * 7) % SURNAMES.length]}`;
+  const name = `${first[nameCursor % first.length]} ${SURNAMES[(nameCursor + Math.floor(nameCursor / first.length)) % SURNAMES.length]}`;
   nameCursor++;
   return name;
 }
@@ -192,9 +173,7 @@ async function main() {
     const target = rules.maxTeams - (open.has(label) ? 1 : 0);
     const toConfirm = Math.max(0, target - confirmedNow);
     const taken = new Set(division.teams.map((t) => t.name));
-    const pool = (division.modality === 'DUO' ? DUO_TEAMS : QUARTET_TEAMS).filter(
-      (n) => !taken.has(n),
-    );
+    const pool = QUARTET_TEAMS.filter((n) => !taken.has(n));
     let extraName = 1;
     const nextName = () => {
       const fromPool = pool.shift();
@@ -216,7 +195,9 @@ async function main() {
         genders.map((gender) => ({ gender })),
       );
       if (errors.length > 0) throw new Error(`invalid roster for ${label}: ${errors.join(', ')}`);
-      const name = nextName();
+      const players = genders.map((gender) => ({ name: personName(gender), gender }));
+      // Duos are named after their players; quartets get a team name from the list.
+      const name = division.modality === 'DUO' ? resolveTeamName('DUO', players, null) : nextName();
       taken.add(name);
       await prisma.team.create({
         data: {
@@ -230,10 +211,7 @@ async function main() {
           contactName: personName('MALE'),
           contactPhone: `(48) 9${String(80000000 + nameCursor * 137).slice(0, 4)}-${String(1000 + i).slice(-4)}`,
           players: {
-            create: genders.map((gender, sortOrder) => ({
-              sortOrder,
-              player: { create: { name: personName(gender), gender } },
-            })),
+            create: players.map((player, sortOrder) => ({ sortOrder, player: { create: player } })),
           },
         },
       });

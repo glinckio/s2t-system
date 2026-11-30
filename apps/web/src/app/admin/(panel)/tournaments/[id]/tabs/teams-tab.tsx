@@ -4,6 +4,7 @@ import type { TeamRegistrationStatus } from '@s2t/shared';
 import { MoreHorizontalIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
+import { Avatar } from '@/components/public/team-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -56,6 +57,7 @@ export function TeamsTab({ tournament }: { tournament: TournamentDetail }) {
   const confirmed = all.filter((x) => x.registrationStatus === 'CONFIRMED').length;
   const pending = all.filter((x) => x.registrationStatus === 'PENDING_PAYMENT').length;
   const locked = (selected._count?.matches ?? 0) > 0;
+  const isDuo = selected.modality === 'DUO';
 
   return (
     <div className="flex flex-col gap-4">
@@ -109,8 +111,8 @@ export function TeamsTab({ tournament }: { tournament: TournamentDetail }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t.fields.name}</TableHead>
-                <TableHead className="hidden md:table-cell">{t.players}</TableHead>
+                <TableHead>{isDuo ? t.duo : t.team}</TableHead>
+                {!isDuo && <TableHead className="hidden md:table-cell">{t.players}</TableHead>}
                 <TableHead className="hidden sm:table-cell">{t.contact}</TableHead>
                 <TableHead>{t.status}</TableHead>
                 <TableHead className="text-right">{messages.common.actions}</TableHead>
@@ -119,20 +121,44 @@ export function TeamsTab({ tournament }: { tournament: TournamentDetail }) {
             <TableBody>
               {visible.map((team) => (
                 <TableRow key={team.id}>
-                  <TableCell className="font-medium">
-                    {team.name}
-                    {team.seed && (
-                      <span className="text-muted-foreground ml-1 text-xs">#{team.seed}</span>
-                    )}
-                    <div className="text-muted-foreground text-xs">
-                      {messages.registrationSource[team.source]}
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      {/* Duo: both players' photos (shown on the TV); quartet: crest. */}
+                      {isDuo ? (
+                        <span className="flex shrink-0 -space-x-2.5">
+                          {team.players.map(({ player }) => (
+                            <Avatar key={player.id} name={player.name} url={player.photoUrl} />
+                          ))}
+                        </span>
+                      ) : (
+                        <Avatar name={team.name} url={team.crestUrl} />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-medium">
+                          {isDuo
+                            ? team.players.map(({ player }) => (
+                                <span key={player.id} className="block leading-tight">
+                                  {player.name}
+                                </span>
+                              ))
+                            : team.name}
+                          {team.seed && (
+                            <span className="text-muted-foreground text-xs">#{team.seed}</span>
+                          )}
+                        </div>
+                        <div className="text-muted-foreground text-xs">
+                          {messages.registrationSource[team.source]}
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden max-w-64 md:table-cell">
-                    <span className="line-clamp-2 text-sm">
-                      {team.players.map((p) => p.player.name).join(', ')}
-                    </span>
-                  </TableCell>
+                  {!isDuo && (
+                    <TableCell className="hidden max-w-64 md:table-cell">
+                      <span className="line-clamp-2 text-sm">
+                        {team.players.map((p) => p.player.name).join(', ')}
+                      </span>
+                    </TableCell>
+                  )}
                   <TableCell className="hidden sm:table-cell">
                     <div className="text-sm">{team.contactName}</div>
                     <a
