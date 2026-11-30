@@ -1,0 +1,352 @@
+# Checklist de teste completo
+
+Roteiro para testar o S2T de ponta a ponta, do jeito que ele vai ser usado no torneio.
+Marque cada `[ ]` conforme for conferindo. Onde algo não bater, anote o passo e o que apareceu.
+
+**Dica:** use **três janelas** ao mesmo tempo — uma normal (organizador), uma anônima (mesário)
+e o celular (público). Assim você vê o tempo real funcionando.
+
+## 0. Onde testar
+
+| Ambiente | Site                                     | Para quê                                |
+| -------- | ---------------------------------------- | --------------------------------------- |
+| Local    | http://localhost:3000                    | Testar à vontade, apagar e recomeçar    |
+| Staging  | https://staging.s2t.2-29-32-232.sslip.io | Ensaio no servidor real, dados de teste |
+| Produção | https://s2t.2-29-32-232.sslip.io         | O de verdade (só dados reais)           |
+
+**Contas:**
+
+- **Local:** já existem. Organizador = `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` e mesário =
+  `SEED_SCOREKEEPER_EMAIL` / `SEED_SCOREKEEPER_PASSWORD`, no arquivo `apps/api/.env`.
+  O local já vem com um torneio de exemplo; para testar do zero como abaixo, crie um torneio novo.
+  Para recomeçar tudo: `pnpm --filter @s2t/api db:seed`.
+- **Staging / produção:** o primeiro organizador é criado na VPS (passo 1). O mesário é criado
+  pelo painel (passo 2.2).
+
+---
+
+## 1. Primeiro acesso (só staging/produção, uma vez)
+
+No terminal, conectado na VPS (`ssh root@2.29.32.232`), troque o e-mail e o nome:
+
+```bash
+cd /srv/s2t/app && docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.staging -p s2t-staging exec api node dist/cli/create-admin.js seu@email.com "Seu Nome"
+```
+
+(para produção: troque `.env.staging` por `.env.prod` e `s2t-staging` por `s2t-prod`)
+
+- [ ] Pede a senha duas vezes, sem mostrar o que você digita (mínimo 8 caracteres).
+- [ ] Responde `Organizador pronto: seu@email.com`.
+
+---
+
+## 2. Organizador: entrar e preparar
+
+### 2.1 Login
+
+Acesse `/login`.
+
+| Teste                                              | Informe                       | Confira                                                 |
+| -------------------------------------------------- | ----------------------------- | ------------------------------------------------------- |
+| Senha errada                                       | e-mail certo + `senhaerrada1` | [ ] Mensagem de erro, continua na tela de login         |
+| E-mail que não existe                              | `ninguem@teste.com`           | [ ] **Mesma** mensagem de erro (não revela quem existe) |
+| Login certo                                        | seu e-mail e senha            | [ ] Abre o painel do organizador                        |
+| Acessar `/admin` sem estar logado (janela anônima) | —                             | [ ] Manda para o login                                  |
+
+### 2.2 Criar o mesário
+
+Menu **Usuários** → **Novo usuário**:
+
+| Campo  | Informe           |
+| ------ | ----------------- |
+| Nome   | `Mesa Quadra 1`   |
+| E-mail | `mesa1@teste.com` |
+| Papel  | Mesário           |
+| Senha  | `mesa12345`       |
+
+- [ ] Aparece na lista como Mesário, Ativo.
+- [ ] Tentar criar outro com o mesmo e-mail → erro "e-mail já cadastrado".
+
+### 2.3 Criar o torneio
+
+Menu **Torneios** → **Novo torneio**:
+
+| Campo          | Informe                                         |
+| -------------- | ----------------------------------------------- |
+| Nome           | `Torneio Teste Verão 2027`                      |
+| Endereço (URL) | preenchido sozinho (`torneio-teste-verao-2027`) |
+| Local          | `Praia Central`                                 |
+| Início         | 13/02/2027 08:00                                |
+| Fim            | 14/02/2027 18:00                                |
+
+- [ ] Abre a página do torneio, status **Rascunho**.
+
+Aba **Dados**, complete e **Salvar**:
+
+| Campo                                | Informe                                                       |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Descrição                            | `Torneio de teste do sistema.`                                |
+| Instruções de pagamento da inscrição | `Pix: chave teste@pix.com — envie o comprovante no WhatsApp.` |
+| Banner                               | qualquer foto de praia (JPG/PNG)                              |
+
+- [ ] Mensagem "Salvo." e a foto do banner aparece.
+- [ ] Tentar enviar um arquivo que não é imagem (ex.: PDF) → recusado.
+
+### 2.4 Divisões
+
+Aba **Divisões** → **Nova divisão**, crie as três:
+
+| Campo                         | Dupla Mista | Dupla Masculina | Quarteto Misto |
+| ----------------------------- | ----------- | --------------- | -------------- |
+| Modalidade                    | Dupla       | Dupla           | Quarteto       |
+| Categoria                     | Misto       | Masculino       | Misto          |
+| Quantidade de grupos          | 2           | 1               | 1              |
+| Classificados por grupo       | 2           | 0               | 2              |
+| Sets nos grupos               | 1 set       | 1 set           | 1 set          |
+| Sets no mata-mata             | Melhor de 3 | —               | 1 set          |
+| Pontos do set decisivo        | 15          | —               | —              |
+| Máximo de reservas (quarteto) | —           | —               | 2              |
+| Duração estimada (min)        | 30          | 30              | 40             |
+
+- [ ] As três aparecem com o resumo certo (ex.: "2 grupos · 2 classificados por grupo").
+- [ ] "Classificados por grupo = 0" aparece como "sem mata-mata".
+
+### 2.5 Quadras
+
+Aba **Quadras**: crie `Quadra 1` e `Quadra 2`.
+
+- [ ] Na Quadra 1, escolha o mesário `Mesa Quadra 1` e **Salvar** → "Quadra salva."
+
+### 2.6 Abrir inscrições e mostrar na página inicial
+
+- [ ] Botão **Abrir inscrições** → confirma → status muda para **Inscrições abertas**.
+- [ ] Menu **Torneios** → no torneio, **Mostrar na página inicial** → aparece "Em destaque".
+
+---
+
+## 3. Público: inscrições abertas
+
+Abra o site no **celular** (página inicial `/`).
+
+- [ ] Mostra nome, datas, local, descrição e banner do torneio.
+- [ ] Mostra as 3 divisões com o formato de cada uma.
+- [ ] Indicador "Conectado" no canto (tempo real ligado).
+- [ ] Botão **Inscrever meu time** abre `/register`.
+
+### 3.1 Inscrição de dupla mista (com erros de propósito)
+
+| Campo                 | Informe                                             |
+| --------------------- | --------------------------------------------------- |
+| Categoria             | Dupla Misto                                         |
+| Nome do time          | `Areia Quente`                                      |
+| Jogador 1             | `Bruno Alves` — Masculino — com foto                |
+| Jogador 2             | `Carla Souza` — **Masculino** (errado de propósito) |
+| Responsável           | `Bruno Alves`                                       |
+| WhatsApp              | `123` (errado de propósito)                         |
+| Aceite de privacidade | **não marque** (de propósito)                       |
+
+Clique **Enviar inscrição**:
+
+- [ ] Aviso de telefone inválido.
+- [ ] Aviso de que o aceite é obrigatório.
+
+Corrija só o WhatsApp (`(48) 99999-0001`) e marque o aceite, deixando a Carla como **Masculino**. Envie:
+
+- [ ] Inscrição recusada: "No misto, o elenco precisa ter metade homens e metade mulheres em quadra."
+
+Corrija: Jogador 2 = **Feminino** e envie.
+
+- [ ] Tela "Inscrição recebida!" com as instruções do Pix que você escreveu no 2.3.
+- [ ] O link "Ver política de privacidade" abre a página de privacidade.
+
+### 3.2 Mais inscrições
+
+Use **Fazer outra inscrição**:
+
+| Categoria       | Time            | Jogadores                                     |
+| --------------- | --------------- | --------------------------------------------- |
+| Dupla Misto     | `Sol & Mar`     | `Pedro Lima` (M) + `Ana Rocha` (F)            |
+| Dupla Misto     | `Pé na Areia`   | `Lucas Melo` (M) + `Bia Costa` (F)            |
+| Dupla Misto     | `Maré Alta`     | `Rafa Dias` (M) + `Julia Reis` (F)            |
+| Dupla Masculino | `Tubarões`      | `Caio Nunes` + `Davi Prado`                   |
+| Dupla Masculino | `Gaviões`       | `Enzo Paz` + `Felipe Gil`                     |
+| Dupla Masculino | `Ventania`      | `Gabriel Sá` + `Hugo Leal`                    |
+| Quarteto Misto  | `Mistura Fina`  | 2 homens + 2 mulheres + 1 reserva, com brasão |
+| Quarteto Misto  | `Família Areia` | 2 homens + 2 mulheres                         |
+
+- [ ] No quarteto: dá para adicionar até 2 reservas e **não** deixa passar de 2.
+- [ ] O campo de brasão aparece no quarteto (e foto por jogador na dupla).
+- [ ] Depois de **5 inscrições em menos de 1 minuto**, a próxima é bloqueada por alguns
+      instantes (proteção contra robô). Espere 1 minuto e continue.
+
+### 3.3 Ainda na página inicial
+
+- [ ] As divisões continuam mostrando **0 times** — inscrição só conta depois que o pagamento
+      é confirmado.
+
+---
+
+## 4. Organizador: pagamentos
+
+Aba **Inscrições** (filtre por divisão):
+
+- [ ] Todos os times aparecem como **Aguardando pagamento**, origem **Formulário**.
+- [ ] Contato (nome e WhatsApp) aparece aqui — e **não** aparece em lugar nenhum do site público.
+- [ ] **Confirmar pagamento** em todos, menos `Maré Alta` → ficam **Confirmado**.
+- [ ] Em `Maré Alta`: menu `⋯` → **Cancelar inscrição** → **Cancelado**.
+- [ ] **Adicionar time** (pelo painel): Quarteto Misto, `Galera do Vôlei`, 2H + 2M,
+      marque **Pagamento já confirmado** → entra já confirmado, origem **Admin**.
+- [ ] Página inicial do celular: agora mostra a quantidade de times confirmados por divisão
+      (sem precisar recarregar, ou ao recarregar).
+
+---
+
+## 5. Encerrar inscrições
+
+- [ ] **Encerrar inscrições** → confirma → status **Inscrições encerradas**.
+- [ ] Celular: título "Times inscritos" com os times **confirmados** de cada divisão.
+- [ ] Dupla: aparecem as **duas fotos e os primeiros nomes**; sem foto, as iniciais.
+- [ ] Quarteto: aparece o **brasão e o nome do time**.
+- [ ] `Maré Alta` (cancelado) **não** aparece.
+- [ ] `/register` agora diz que as inscrições não estão abertas.
+
+---
+
+## 6. Sorteio e agenda
+
+### 6.1 Sorteio
+
+Aba **Grupos e chaves**, em cada divisão → **Sortear grupos** → confirma:
+
+- [ ] A confirmação diz quantos times confirmados entram.
+- [ ] Dupla Misto: 3 times em 2 grupos. Dupla Masculina: 1 grupo com 3. Quarteto: 1 grupo com 3.
+- [ ] Tabela de classificação zerada em cada grupo.
+- [ ] Aba **Inscrições**: aviso de que, com sorteio feito, não dá para mudar quem joga.
+- [ ] **Desfazer sorteio** e sortear de novo funciona (antes de qualquer jogo começar).
+
+### 6.2 Agenda
+
+Aba **Agenda**: para cada jogo, escolha a **quadra** e o **horário**.
+
+| Teste                                                         | Confira                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| Dois jogos na **mesma quadra e mesmo horário**                | [ ] Os dois ficam vermelhos: "Mesma quadra no mesmo horário" |
+| Mesmo time em dois jogos no mesmo horário                     | [ ] "Time em dois jogos no mesmo horário"                    |
+| Corrija tudo, use Quadra 1 e 2, horários 08:00, 08:40, 09:20… | [ ] **Salvar agenda** → "Agenda salva."                      |
+
+---
+
+## 7. Dia do torneio: ao vivo
+
+### 7.1 Iniciar o torneio
+
+- [ ] **Iniciar torneio** → confirma → status **Em andamento**.
+- [ ] Celular: a página vira o **carrossel**, com uma aba por divisão que tem jogo.
+- [ ] Computador (tela larga): o carrossel **troca de divisão sozinho** a cada 15 s, com a barrinha
+      de tempo.
+- [ ] Celular: **não** troca sozinho; você escolhe pelas abas.
+- [ ] Do lado direito (ou embaixo no celular): tabela de classificação da divisão.
+- [ ] TV: abra `/tv` em tela cheia → letras maiores, sem cursor, cabe sem rolar.
+
+### 7.2 Mesário marcando um jogo
+
+Na janela anônima (ou celular), entre com `mesa1@teste.com` / `mesa12345`:
+
+- [ ] Abre a lista **Jogos para marcar**, com os jogos da Quadra 1.
+- [ ] Abra o primeiro jogo → **Iniciar jogo** → confirma.
+- [ ] Toque **Ponto para** o time da esquerda 3 vezes:
+  - [ ] Placar no celular do mesário: 3 × 0, indicador "Sincronizado".
+  - [ ] **No site e na TV, o placar muda em 1–2 segundos**, sem recarregar, com o selo **AO VIVO**.
+- [ ] Marque até 7 pontos somados → aparece o aviso **Trocar de lado!**
+- [ ] **Desfazer último ponto** → volta um ponto (no site também).
+- [ ] **Inverter lados na tela** → só troca a posição na tela do mesário.
+
+**Internet ruim (o teste mais importante):**
+
+- [ ] No celular do mesário, ligue o **modo avião**.
+- [ ] Marque 3 pontos → aparece "Sem conexão — 3 pendente(s)".
+- [ ] **Recarregue a página** ainda sem internet → o jogo continua lá com os pontos pendentes.
+- [ ] Desligue o modo avião → envia sozinho, "Sincronizado", e o site mostra os 3 pontos
+      **sem repetir nenhum**.
+
+**Dois aparelhos no mesmo jogo:**
+
+- [ ] Abra o mesmo jogo em dois aparelhos (ou como organizador no painel e como mesário).
+      Deixe um sem internet, marque ponto nos dois, volte a internet → aparece
+      "O placar foi alterado em outro aparelho" com **Reenviar pontos** / **Descartar pontos**.
+
+**Fim do jogo:**
+
+- [ ] Marque até um time chegar a 21 com 2 de vantagem → "Jogo encerrado — vitória de …".
+- [ ] Teste o 20 × 20: o jogo **não** acaba em 21 × 20, só com 2 de vantagem (ex.: 22 × 20).
+- [ ] Site: o card do jogo sai de "ao vivo" e a **classificação atualiza** (J, V, pontos).
+
+### 7.3 Organizador: correções e jogos pelo painel
+
+Aba **Jogos**, clique num jogo:
+
+| Teste                                | Informe                                         | Confira                                                  |
+| ------------------------------------ | ----------------------------------------------- | -------------------------------------------------------- |
+| Placar inválido                      | Set 1: `21` × `20`                              | [ ] Não deixa lançar (precisa de 2 de vantagem)          |
+| Lançar placar de um jogo não marcado | Set 1: `21` × `15`, motivo `teste`              | [ ] Jogo vira **Encerrado**; classificação atualiza      |
+| Corrigir um jogo já encerrado        | Set 1: `21` × `18`, motivo `correção`           | [ ] Placar muda e aparece no **Histórico de alterações** |
+| WO                                   | Vencedor: um dos times, motivo `não compareceu` | [ ] Jogo vira **WO**, vencedor ganha                     |
+| Zerar jogo                           | —                                               | [ ] Volta para **Agendado**, placar zerado               |
+
+### 7.4 Classificação e desempate
+
+Jogue (ou lance) todos os jogos de grupo. Na aba **Grupos e chaves** e no site:
+
+- [ ] Ordem por **vitórias**; empate em vitórias → **razão de pontos** (pontos feitos ÷ sofridos).
+- [ ] Se 3 times empatarem em tudo, aparece **"Empate: precisa de sorteio"** e o botão
+      **Registrar sorteio de desempate** para você ordenar.
+
+### 7.5 Mata-mata
+
+Com todos os jogos de grupo da Dupla Misto encerrados → **Gerar mata-mata**:
+
+- [ ] Cria semifinais com os classificados certos (1º de um grupo × 2º do outro).
+- [ ] Os jogos aparecem na **Agenda** para escolher quadra e horário.
+- [ ] Site: a direita passa a mostrar a **chave do mata-mata**.
+- [ ] Semifinal em **melhor de 3**: o 3º set vai até **15** (pontos do set decisivo do 2.4),
+      com troca de lado a cada **5** pontos.
+- [ ] Vencedores das semifinais vão sozinhos para a final.
+
+---
+
+## 8. Finalizar
+
+- [ ] Com todos os jogos encerrados → **Finalizar torneio** → confirma.
+- [ ] Site: **Resultados** com o pódio de cada divisão — Campeão, Vice e **3º lugar** (os dois
+      perdedores da semifinal, sem disputa de 3º).
+- [ ] Divisão sem mata-mata (Dupla Masculina): pódio pela classificação do grupo.
+- [ ] Mesário: não aparece mais nenhum jogo para marcar.
+
+---
+
+## 9. Configurações e permissões
+
+- [ ] Menu **Exibição**: mude o tempo do carrossel para `5` segundos → o carrossel do site passa
+      a trocar a cada 5 s.
+- [ ] Mesário tentando abrir `/admin` → não tem acesso.
+- [ ] **Usuários** → desativar o mesário → ele não consegue mais entrar.
+- [ ] Organizador não consegue desativar a si mesmo.
+- [ ] **Sair** → volta para o login; voltar no navegador não reabre o painel.
+
+---
+
+## 10. Telas (aparência)
+
+Confira no **celular**, no **computador** e na **TV** (ou monitor grande):
+
+- [ ] Nada cortado ou sobreposto (nomes, placar, tabela).
+- [ ] Placar legível de longe na TV.
+- [ ] Fotos das duplas e brasões aparecem; sem foto, iniciais.
+- [ ] Compartilhar o link do site no WhatsApp mostra a prévia com nome do torneio.
+
+---
+
+## Se algo der errado
+
+Anote: **o passo**, **o que você fez**, **o que apareceu** (print ajuda) e **em qual aparelho**.
+Erros no servidor também ficam registrados nos logs (e no Sentry, quando estiver ligado).

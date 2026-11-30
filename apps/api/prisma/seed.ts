@@ -1,6 +1,7 @@
 /**
  * Development seed: one sample tournament with 4 divisions, 3 courts and teams.
  * Idempotent — removes the sample tournament (by slug) before recreating it.
+ * With `--admin-only` (used by `pnpm db:fresh`) it creates only the organizer account.
  * Rules and rosters are validated with the same code the API uses.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -178,6 +179,8 @@ async function seedUser(
 
 async function main() {
   await seedUser('ADMIN', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'Admin');
+  // `pnpm db:fresh`: empty database with just the organizer, to test everything from scratch.
+  if (process.argv.includes('--admin-only')) return;
   const scorekeeper = await seedUser(
     'SCOREKEEPER',
     'SEED_SCOREKEEPER_EMAIL',
