@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { qk, useDivisions } from '@/lib/admin-queries';
 import type { Division, TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
+import { describeFormat } from '@/lib/division-summary';
 import { divisionLabel } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
@@ -192,11 +193,16 @@ function DivisionDialog({
     { invalidate, success: t.saved, onSuccess: onClose },
   );
 
-  const [modality, qualifiersRaw, groupBestOfRaw, knockoutBestOfRaw] = useWatch({
+  const [modality, groupCountRaw, qualifiersRaw, groupBestOfRaw, knockoutBestOfRaw] = useWatch({
     control: form.control,
-    name: ['modality', 'qualifiersPerGroup', 'groupBestOf', 'knockoutBestOf'],
+    name: ['modality', 'groupCount', 'qualifiersPerGroup', 'groupBestOf', 'knockoutBestOf'],
   });
   const qualifiers = Number(qualifiersRaw);
+  const summary = describeFormat({
+    groupCount: Number(groupCountRaw),
+    qualifiersPerGroup: qualifiers,
+    teams: division?._count?.teams,
+  });
   const groupBestOf = Number(groupBestOfRaw);
   const knockoutBestOf = Number(knockoutBestOfRaw);
 
@@ -209,63 +215,75 @@ function DivisionDialog({
         {locked && <p className="text-muted-foreground text-sm">{t.locked}</p>}
         <form
           id="division-form"
-          className="grid gap-4 sm:grid-cols-2"
+          className="flex flex-col gap-6"
           onSubmit={form.handleSubmit((v) => save.mutate(v))}
           noValidate
         >
           <fieldset disabled={locked} className="contents">
-            <Field id="dv-modality" label={t.fields.modality}>
-              {/* Modality/category are fixed after creation: offer only the current value
-                  (a disabled field would be submitted as undefined). */}
-              <NativeSelect id="dv-modality" {...form.register('modality')}>
-                {(division ? [division.modality] : (['DUO', 'QUARTET'] as Modality[])).map((m) => (
-                  <option key={m} value={m}>
-                    {messages.modality[m]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field id="dv-category" label={t.fields.category}>
-              <NativeSelect id="dv-category" {...form.register('category')}>
-                {(division ? [division.category] : (['MIXED', 'MALE', 'FEMALE'] as Category[])).map(
-                  (c) => (
+            <Section title={t.sections.who}>
+              <Field id="dv-modality" label={t.fields.modality}>
+                {/* Modality/category are fixed after creation: offer only the current value
+                    (a disabled field would be submitted as undefined). */}
+                <NativeSelect id="dv-modality" {...form.register('modality')}>
+                  {(division ? [division.modality] : (['DUO', 'QUARTET'] as Modality[])).map(
+                    (m) => (
+                      <option key={m} value={m}>
+                        {messages.modality[m]}
+                      </option>
+                    ),
+                  )}
+                </NativeSelect>
+              </Field>
+              <Field id="dv-category" label={t.fields.category}>
+                <NativeSelect id="dv-category" {...form.register('category')}>
+                  {(division
+                    ? [division.category]
+                    : (['MIXED', 'MALE', 'FEMALE'] as Category[])
+                  ).map((c) => (
                     <option key={c} value={c}>
                       {messages.category[c]}
                     </option>
-                  ),
-                )}
-              </NativeSelect>
-            </Field>
-            <Field id="dv-groups" label={t.fields.groupCount}>
-              <Input id="dv-groups" type="number" min={1} {...form.register('groupCount')} />
-            </Field>
-            <Field id="dv-q" label={t.fields.qualifiersPerGroup} hint={t.fields.qualifiersHint}>
-              <Input id="dv-q" type="number" min={0} {...form.register('qualifiersPerGroup')} />
-            </Field>
-            <Field id="dv-gbo" label={t.fields.groupBestOf} hint={t.setPointsNote}>
-              <NativeSelect id="dv-gbo" {...form.register('groupBestOf')}>
-                {[1, 3, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {t.bestOf[n]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            {groupBestOf > 1 ? (
-              <Field id="dv-gtb" label={t.fields.tieBreakPoints}>
-                <Input
-                  id="dv-gtb"
-                  type="number"
-                  min={1}
-                  {...form.register('groupTieBreakPoints')}
-                />
+                  ))}
+                </NativeSelect>
               </Field>
-            ) : (
-              <div className="hidden sm:block" />
-            )}
-            {qualifiers > 0 && (
-              <>
-                <Field id="dv-kbo" label={t.fields.knockoutBestOf}>
+              {modality === 'QUARTET' && (
+                <Field id="dv-res" label={t.fields.maxReserves} hint={t.fields.maxReservesHint}>
+                  <Input id="dv-res" type="number" min={0} {...form.register('maxReserves')} />
+                </Field>
+              )}
+            </Section>
+
+            <Section title={t.sections.groups} hint={t.sections.groupsHint}>
+              <Field id="dv-groups" label={t.fields.groupCount} hint={t.fields.groupCountHint}>
+                <Input id="dv-groups" type="number" min={1} {...form.register('groupCount')} />
+              </Field>
+              <Field id="dv-gbo" label={t.fields.groupBestOf} hint={t.setPointsNote}>
+                <NativeSelect id="dv-gbo" {...form.register('groupBestOf')}>
+                  {[1, 3, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {t.bestOf[n]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              {groupBestOf > 1 && (
+                <Field id="dv-gtb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
+                  <Input
+                    id="dv-gtb"
+                    type="number"
+                    min={1}
+                    {...form.register('groupTieBreakPoints')}
+                  />
+                </Field>
+              )}
+            </Section>
+
+            <Section title={t.sections.knockout} hint={t.sections.knockoutHint}>
+              <Field id="dv-q" label={t.fields.qualifiersPerGroup} hint={t.fields.qualifiersHint}>
+                <Input id="dv-q" type="number" min={0} {...form.register('qualifiersPerGroup')} />
+              </Field>
+              {qualifiers > 0 && (
+                <Field id="dv-kbo" label={t.fields.knockoutBestOf} hint={t.setPointsNote}>
                   <NativeSelect id="dv-kbo" {...form.register('knockoutBestOf')}>
                     {[1, 3, 5].map((n) => (
                       <option key={n} value={n}>
@@ -274,34 +292,50 @@ function DivisionDialog({
                     ))}
                   </NativeSelect>
                 </Field>
-                {knockoutBestOf > 1 ? (
-                  <Field id="dv-ktb" label={t.fields.tieBreakPoints}>
-                    <Input
-                      id="dv-ktb"
-                      type="number"
-                      min={1}
-                      {...form.register('knockoutTieBreakPoints')}
-                    />
-                  </Field>
-                ) : (
-                  <div className="hidden sm:block" />
-                )}
-              </>
-            )}
-            {modality === 'QUARTET' && (
-              <Field id="dv-res" label={t.fields.maxReserves}>
-                <Input id="dv-res" type="number" min={0} {...form.register('maxReserves')} />
-              </Field>
-            )}
-            <Field id="dv-min" label={t.fields.estimatedMatchMinutes}>
-              <Input
+              )}
+              {qualifiers > 0 && knockoutBestOf > 1 && (
+                <Field id="dv-ktb" label={t.fields.tieBreakPoints} hint={t.fields.tieBreakHint}>
+                  <Input
+                    id="dv-ktb"
+                    type="number"
+                    min={1}
+                    {...form.register('knockoutTieBreakPoints')}
+                  />
+                </Field>
+              )}
+            </Section>
+
+            <Section title={t.sections.schedule}>
+              <Field
                 id="dv-min"
-                type="number"
-                min={5}
-                {...form.register('estimatedMatchMinutes')}
-              />
-            </Field>
+                label={t.fields.estimatedMatchMinutes}
+                hint={t.fields.estimatedMatchMinutesHint}
+              >
+                <Input
+                  id="dv-min"
+                  type="number"
+                  min={5}
+                  {...form.register('estimatedMatchMinutes')}
+                />
+              </Field>
+            </Section>
           </fieldset>
+
+          {summary.length > 0 && (
+            <div className="bg-muted/50 rounded-lg border p-4" aria-live="polite">
+              <p className="mb-1 text-sm font-semibold">{t.sections.summary}</p>
+              <ul className="text-muted-foreground flex flex-col gap-1 text-sm">
+                {summary.map((line) => (
+                  <li
+                    key={line}
+                    className={line.startsWith('Atenção') ? 'text-destructive font-medium' : ''}
+                  >
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </form>
         <FormError error={save.error} />
         <DialogFooter>
@@ -311,5 +345,26 @@ function DivisionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Titled block of fields inside the division dialog. */
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </section>
   );
 }

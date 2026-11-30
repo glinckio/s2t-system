@@ -25,7 +25,7 @@ export class TournamentsService {
 
   list() {
     return this.prisma.tournament.findMany({
-      orderBy: [{ startsAt: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       include: { _count: { select: { divisions: true, courts: true } } },
     });
   }

@@ -1,7 +1,7 @@
 import type { PublicTournament } from '@s2t/shared';
 import { CalendarIcon, MapPinIcon } from 'lucide-react';
 import { cn } from 'cn';
-import { formatDate } from '@/lib/format';
+import { formatEventDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import type { ConnectionState } from '@/lib/live/socket';
 
@@ -22,11 +22,7 @@ export function TournamentHero({
   compact?: boolean;
   tv?: boolean;
 }) {
-  const dates =
-    tournament.startsAt &&
-    (tournament.endsAt && formatDate(tournament.endsAt) !== formatDate(tournament.startsAt)
-      ? `${formatDate(tournament.startsAt)} – ${formatDate(tournament.endsAt)}`
-      : formatDate(tournament.startsAt));
+  const dates = tournament.date && formatEventDate(tournament.date);
 
   return (
     <header

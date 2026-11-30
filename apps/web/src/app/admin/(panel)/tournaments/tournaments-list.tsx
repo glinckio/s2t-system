@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table';
 import { qk, useFeatured, useTournaments } from '@/lib/admin-queries';
 import { api } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { formatEventDate } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 import { NewTournamentDialog } from './new-tournament-dialog';
@@ -49,7 +49,7 @@ export function TournamentsList() {
               <TableRow>
                 <TableHead>{t.fields.name}</TableHead>
                 <TableHead>{messages.admin.teams.status}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t.fields.startsAt}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t.fields.date}</TableHead>
                 <TableHead className="hidden sm:table-cell">
                   {messages.admin.tournaments.tabs.divisions}
                 </TableHead>
@@ -78,7 +78,7 @@ export function TournamentsList() {
                       <StatusBadge status={tournament.status} />
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
-                      {formatDate(tournament.startsAt)}
+                      {formatEventDate(tournament.date, 'short')}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       {tournament._count.divisions}

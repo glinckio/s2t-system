@@ -196,8 +196,7 @@ async function main() {
       name: 'Torneio de Verão S2T 2027 (exemplo)',
       description: 'Torneio de exemplo para desenvolvimento.',
       location: 'Praia Central',
-      startsAt: new Date('2027-02-13T08:00:00-03:00'),
-      endsAt: new Date('2027-02-14T18:00:00-03:00'),
+      date: new Date('2027-02-13T00:00:00.000Z'),
       status: 'REGISTRATION_OPEN',
       registrationInstructions: 'Envie o comprovante do Pix para a organização.',
       courts: {

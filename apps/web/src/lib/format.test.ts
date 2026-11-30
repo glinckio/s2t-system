@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fromDateTimeLocal, roundLabel, slugify, sourceLabel, toDateTimeLocal } from './format';
+import {
+  formatEventDate,
+  fromDateInput,
+  fromDateTimeLocal,
+  roundLabel,
+  slugify,
+  sourceLabel,
+  toDateInput,
+  toDateTimeLocal,
+} from './format';
 
 describe('format', () => {
   it('slugifies Portuguese names', () => {
@@ -55,5 +64,20 @@ describe('compareMatches', () => {
       m(null, 'KNOCKOUT', 4),
       m(null, 'KNOCKOUT', 2),
     ]);
+  });
+});
+
+describe('tournament date', () => {
+  it('shows the calendar day without shifting to the day before in Brazil', () => {
+    expect(formatEventDate('2027-02-13T00:00:00.000Z')).toBe('sábado, 13 de fevereiro de 2027');
+    expect(formatEventDate('2027-02-13T00:00:00.000Z', 'short')).toBe('13 de fev. de 2027');
+    expect(formatEventDate(null)).toBe('—');
+  });
+
+  it('round-trips the date input', () => {
+    expect(toDateInput('2027-02-13T00:00:00.000Z')).toBe('2027-02-13');
+    expect(toDateInput(null)).toBe('');
+    expect(fromDateInput('2027-02-13')).toBe('2027-02-13');
+    expect(fromDateInput('')).toBeNull();
   });
 });

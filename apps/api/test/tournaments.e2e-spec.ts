@@ -23,12 +23,14 @@ describe('Tournaments (e2e)', () => {
   const createTournament = (slug = 'verao-2027') =>
     admin
       .post('/api/tournaments')
-      .send({ name: 'Verão 2027', slug, startsAt: '2027-02-13T08:00:00-03:00' })
+      .send({ name: 'Verão 2027', slug, date: '2027-02-13' })
       .expect(201);
 
   it('creates, lists and gets a tournament', async () => {
     const { body } = await createTournament();
     expect(body).toMatchObject({ slug: 'verao-2027', status: 'DRAFT', version: 1 });
+    // Calendar day, not a timestamp: never shifted by time zones.
+    expect(body.date).toBe('2027-02-13T00:00:00.000Z');
     const list = await admin.get('/api/tournaments').expect(200);
     expect(list.body).toHaveLength(1);
     await admin.get(`/api/tournaments/${body.id}`).expect(200);
@@ -42,9 +44,15 @@ describe('Tournaments (e2e)', () => {
 
     const bad = await admin
       .post('/api/tournaments')
-      .send({ name: 'X', slug: 'Has Spaces', startsAt: '2027-02-14', endsAt: '2027-02-13' })
+      .send({ name: 'X', slug: 'Has Spaces' })
       .expect(400);
     expect(bad.body.code).toBe('VALIDATION_FAILED');
+
+    // A day only: times are rejected.
+    await admin
+      .post('/api/tournaments')
+      .send({ name: 'Outro', slug: 'outro-2027', date: '2027-02-13T08:00:00-03:00' })
+      .expect(400);
   });
 
   it('returns 404 for unknown ids and 400 for malformed ids', async () => {

@@ -116,8 +116,8 @@ model Tournament {
   name                     String
   description              String?
   location                 String?
-  startsAt                 DateTime?        @map("starts_at")
-  endsAt                   DateTime?        @map("ends_at")
+  /// Day the tournament happens (one day, no time).
+  date                     DateTime?        @db.Date
   status                   TournamentStatus @default(DRAFT)
   bannerUrl                String?          @map("banner_url")
   /// Shown on the public registration confirmation screen (payment instructions, Pix key…).

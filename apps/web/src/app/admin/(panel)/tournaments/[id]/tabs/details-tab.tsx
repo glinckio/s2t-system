@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { qk } from '@/lib/admin-queries';
 import type { TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
-import { fromDateTimeLocal, toDateTimeLocal } from '@/lib/format';
+import { fromDateInput, toDateInput } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -28,8 +28,7 @@ const Schema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t.fields.slugHint),
   description: z.string().max(5000),
   location: z.string().max(200),
-  startsAt: z.string(),
-  endsAt: z.string(),
+  date: z.string(),
   bannerUrl: z.string().nullable(),
   registrationInstructions: z.string().max(2000),
 });
@@ -44,8 +43,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
       slug: tournament.slug,
       description: tournament.description ?? '',
       location: tournament.location ?? '',
-      startsAt: toDateTimeLocal(tournament.startsAt),
-      endsAt: toDateTimeLocal(tournament.endsAt),
+      date: toDateInput(tournament.date),
       bannerUrl: tournament.bannerUrl,
       registrationInstructions: tournament.registrationInstructions ?? '',
     },
@@ -59,8 +57,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         slug: v.slug,
         description: v.description || null,
         location: v.location || null,
-        startsAt: fromDateTimeLocal(v.startsAt),
-        endsAt: fromDateTimeLocal(v.endsAt),
+        date: fromDateInput(v.date),
         bannerUrl: v.bannerUrl,
         registrationInstructions: v.registrationInstructions || null,
       }),
@@ -96,12 +93,8 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         <Field id="d-location" label={t.fields.location}>
           <Input id="d-location" {...form.register('location')} />
         </Field>
-        <div />
-        <Field id="d-start" label={t.fields.startsAt}>
-          <Input id="d-start" type="datetime-local" {...form.register('startsAt')} />
-        </Field>
-        <Field id="d-end" label={t.fields.endsAt}>
-          <Input id="d-end" type="datetime-local" {...form.register('endsAt')} />
+        <Field id="d-date" label={t.fields.date} hint={t.fields.dateHint}>
+          <Input id="d-date" type="date" {...form.register('date')} />
         </Field>
       </div>
       <Field id="d-desc" label={t.fields.description}>

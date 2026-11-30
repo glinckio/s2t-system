@@ -16,24 +16,19 @@ const TournamentFields = z.object({
   slug: Slug,
   description: z.string().trim().max(5000).nullish(),
   location: z.string().trim().max(200).nullish(),
-  startsAt: z.coerce.date().nullish(),
-  endsAt: z.coerce.date().nullish(),
+  /** Day of the tournament, "YYYY-MM-DD" (stored as a calendar date, no time zone). */
+  date: z.iso
+    .date()
+    .transform((day) => new Date(`${day}T00:00:00.000Z`))
+    .nullish(),
   bannerUrl: z.url().nullish(),
   registrationInstructions: z.string().trim().max(2000).nullish(),
 });
 
-const datesInOrder = (v: { startsAt?: Date | null; endsAt?: Date | null }) =>
-  !v.startsAt || !v.endsAt || v.startsAt <= v.endsAt;
-
-export const CreateTournamentRequest = TournamentFields.refine(datesInOrder, {
-  message: 'endsAt must be after startsAt',
-  path: ['endsAt'],
-});
+export const CreateTournamentRequest = TournamentFields;
 export type CreateTournamentRequest = z.infer<typeof CreateTournamentRequest>;
 
-export const UpdateTournamentRequest = TournamentFields.partial()
-  .extend(VersionField.shape)
-  .refine(datesInOrder, { message: 'endsAt must be after startsAt', path: ['endsAt'] });
+export const UpdateTournamentRequest = TournamentFields.partial().extend(VersionField.shape);
 export type UpdateTournamentRequest = z.infer<typeof UpdateTournamentRequest>;
 
 export const ChangeTournamentStatusRequest = VersionField.extend({ status: TournamentStatus });

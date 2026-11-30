@@ -19,6 +19,31 @@ export const formatDate = (iso: string | null | undefined) =>
 export const formatTime = (iso: string | null | undefined) =>
   iso ? time.format(new Date(iso)) : '—';
 
+/**
+ * Tournament day (a calendar date stored at UTC midnight). Formatted in UTC so it never
+ * shows the day before in Brazil.
+ */
+const eventDate = {
+  /** "sábado, 13 de fevereiro de 2027" */
+  long: new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }),
+  /** "13 de fev. de 2027" */
+  short: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'UTC' }),
+};
+export const formatEventDate = (
+  iso: string | null | undefined,
+  style: keyof typeof eventDate = 'long',
+) => (iso ? eventDate[style].format(new Date(iso)) : '—');
+
+/** API day ("2027-02-13T00:00:00.000Z") ⇄ <input type="date"> value ("2027-02-13"). */
+export const toDateInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : '');
+export const fromDateInput = (value: string) => value || null;
+
 export const divisionLabel = (d: { modality: Modality; category: Category }) =>
   `${messages.modality[d.modality]} ${messages.category[d.category]}`;
 

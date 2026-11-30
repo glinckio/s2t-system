@@ -49,8 +49,7 @@ test('full tournament flow', async ({ browser }) => {
   const dialog = admin.getByRole('dialog');
   await dialog.getByLabel('Nome').fill(TOURNAMENT);
   await dialog.getByLabel('Local (opcional)').fill('Praia de Teste');
-  await dialog.getByLabel('Início').fill('2027-02-13T08:00');
-  await dialog.getByLabel('Fim').fill('2027-02-13T18:00');
+  await dialog.getByLabel('Data do torneio').fill('2027-02-13');
   await dialog.getByRole('button', { name: 'Criar' }).click();
   await expect(admin).toHaveURL(/\/admin\/tournaments\/[\w-]+/);
   await expect(admin.getByRole('heading', { name: TOURNAMENT })).toBeVisible();
@@ -60,9 +59,10 @@ test('full tournament flow', async ({ browser }) => {
   const divisionForm = admin.getByRole('dialog');
   await divisionForm.getByLabel('Modalidade').selectOption('DUO');
   await divisionForm.getByLabel('Categoria').selectOption('MALE');
-  await divisionForm.getByLabel('Quantidade de grupos').fill('1');
-  await divisionForm.getByLabel('Classificados por grupo').fill('0');
-  await divisionForm.getByLabel('Sets nos grupos').selectOption('1');
+  await divisionForm.getByLabel('Em quantos grupos dividir os times').fill('1');
+  await divisionForm.getByLabel('Quantos de cada grupo avançam para o mata-mata').fill('0');
+  await divisionForm.getByLabel('Jogos da fase de grupos').selectOption('1');
+  await expect(divisionForm.getByText(/o 1º do grupo é o campeão/).last()).toBeVisible();
   await divisionForm.getByRole('button', { name: 'Salvar' }).click();
   await expect(divisionForm).toBeHidden();
   await expect(admin.getByText('Dupla Masculino')).toBeVisible();

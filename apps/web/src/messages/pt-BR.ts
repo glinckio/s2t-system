@@ -10,6 +10,11 @@ import type {
 } from '@s2t/shared';
 
 /** All user-facing copy lives here (UI is pt-BR; code stays English). */
+/** "Semifinal" → "na Semifinal"; "Quartas de final" → "nas Quartas de final". */
+const plural = (round: string) => /^(Quartas|Oitavas)/.test(round);
+const inRound = (round: string) => `${plural(round) ? 'nas' : 'na'} ${round}`;
+const fromRound = (round: string) => `${plural(round) ? 'das' : 'da'} ${round}`;
+
 export const messages = {
   app: {
     name: 'S2T',
@@ -263,8 +268,9 @@ export const messages = {
         slugHint: 'Usado no link público. Letras minúsculas, números e hífens.',
         description: 'Descrição',
         location: 'Local',
-        startsAt: 'Início',
-        endsAt: 'Fim',
+        date: 'Data do torneio',
+        dateHint:
+          'O dia em que os jogos acontecem. Os horários de cada jogo são definidos na Agenda.',
         banner: 'Banner',
         registrationInstructions: 'Instruções de pagamento da inscrição',
         registrationInstructionsHint:
@@ -289,23 +295,64 @@ export const messages = {
       teams: 'times',
       summary: (groups: number, qualifiers: number) =>
         `${groups} ${groups === 1 ? 'grupo' : 'grupos'} · ${
-          qualifiers === 0 ? 'sem mata-mata' : `${qualifiers} classificados por grupo`
+          qualifiers === 0 ? 'sem mata-mata' : `${qualifiers} de cada grupo avançam`
         }`,
+      sections: {
+        who: 'Quem joga',
+        groups: 'Fase de grupos',
+        groupsHint:
+          'Os times confirmados são sorteados em grupos. Dentro de cada grupo, todos jogam contra todos.',
+        knockout: 'Mata-mata',
+        knockoutHint:
+          'Depois dos grupos, os melhores de cada grupo jogam eliminatórias até a final.',
+        schedule: 'Agenda',
+        summary: 'Como vai ficar',
+      },
       fields: {
         modality: 'Modalidade',
         category: 'Categoria',
-        groupCount: 'Quantidade de grupos',
-        qualifiersPerGroup: 'Classificados por grupo',
-        qualifiersHint: '0 = sem mata-mata (campeão é o 1º do grupo).',
-        groupBestOf: 'Sets nos grupos',
-        knockoutBestOf: 'Sets no mata-mata',
-        tieBreakPoints: 'Pontos do set decisivo',
-        maxReserves: 'Máximo de reservas (quarteto)',
-        estimatedMatchMinutes: 'Duração estimada do jogo (min)',
+        groupCount: 'Em quantos grupos dividir os times',
+        groupCountHint: 'Ex.: 8 times em 2 grupos = 2 grupos de 4.',
+        qualifiersPerGroup: 'Quantos de cada grupo avançam para o mata-mata',
+        qualifiersHint:
+          '0 = não tem mata-mata: todos jogam contra todos e o 1º do grupo é o campeão (use com 1 grupo).',
+        groupBestOf: 'Jogos da fase de grupos',
+        knockoutBestOf: 'Jogos do mata-mata',
+        tieBreakPoints: 'Pontos do set de desempate',
+        tieBreakHint: 'O último set, jogado quando os sets ficam empatados. Normalmente até 15.',
+        maxReserves: 'Reservas por time',
+        maxReservesHint:
+          'Jogadores além dos 4 titulares que o time pode inscrever. 0 = sem reservas.',
+        estimatedMatchMinutes: 'Duração média de um jogo (minutos)',
+        estimatedMatchMinutesHint:
+          'Usada na Agenda para avisar quando dois jogos na mesma quadra se sobrepõem.',
       },
-      bestOf: { 1: '1 set', 3: 'Melhor de 3', 5: 'Melhor de 5' } as Record<number, string>,
-      setPointsNote: 'Sets até 21 pontos, com 2 de vantagem.',
+      bestOf: { 1: '1 set', 3: 'Melhor de 3 sets', 5: 'Melhor de 5 sets' } as Record<
+        number,
+        string
+      >,
+      setPointsNote: 'Cada set vai até 21 pontos, com 2 de vantagem.',
       locked: 'Regras travadas: os jogos desta divisão já foram gerados.',
+      summaryLive: {
+        groupsWithTeams: (teams: number, groups: number, min: number, max: number) =>
+          `${teams} ${teams === 1 ? 'time' : 'times'} → ${groups} ${groups === 1 ? 'grupo' : 'grupos'} de ${
+            min === max ? min : `${min} a ${max}`
+          }.`,
+        groupsExample: (teams: number, groups: number, per: number) =>
+          `Exemplo: com ${teams} times → ${groups} ${groups === 1 ? 'grupo' : 'grupos'} de ${per}.`,
+        noKnockoutSingle: 'Sem mata-mata: todos jogam contra todos e o 1º do grupo é o campeão.',
+        noKnockoutMany: (groups: number) =>
+          `Atenção: sem mata-mata e com ${groups} grupos, haveria mais de um campeão. Use 1 grupo ou faça times avançarem.`,
+        tooFew: 'O mata-mata precisa de pelo menos 2 times: aumente quantos avançam ou os grupos.',
+        knockout: (perGroup: number, total: number, round: string) =>
+          `${perGroup === 1 ? 'O melhor' : `Os ${perGroup} melhores`} de cada grupo ${
+            perGroup === 1 ? 'avança' : 'avançam'
+          }: ${total} times começam ${inRound(round)}.`,
+        byes: (count: number, round: string) =>
+          `${count} ${count === 1 ? 'time passa' : 'times passam'} direto (folga) ${fromRound(round)}.`,
+        everyoneAdvances:
+          'Atenção: todos os times do grupo avançam — a fase de grupos não elimina ninguém.',
+      },
     },
     courts: {
       new: 'Nova quadra',

@@ -71,13 +71,12 @@ Menu **Usuários** → **Novo usuário**:
 
 Menu **Torneios** → **Novo torneio**:
 
-| Campo          | Informe                                         |
-| -------------- | ----------------------------------------------- |
-| Nome           | `Torneio Teste Verão 2027`                      |
-| Endereço (URL) | preenchido sozinho (`torneio-teste-verao-2027`) |
-| Local          | `Praia Central`                                 |
-| Início         | 13/02/2027 08:00                                |
-| Fim            | 14/02/2027 18:00                                |
+| Campo           | Informe                                         |
+| --------------- | ----------------------------------------------- |
+| Nome            | `Torneio Teste Verão 2027`                      |
+| Endereço (URL)  | preenchido sozinho (`torneio-teste-verao-2027`) |
+| Local           | `Praia Central`                                 |
+| Data do torneio | 13/02/2027                                      |
 
 - [ ] Abre a página do torneio, status **Rascunho**.
 
@@ -94,22 +93,29 @@ Aba **Dados**, complete e **Salvar**:
 
 ### 2.4 Divisões
 
-Aba **Divisões** → **Nova divisão**, crie as três:
+Aba **Divisões** → **Nova divisão**, crie as três. O formulário tem quatro blocos (Quem joga ·
+Fase de grupos · Mata-mata · Agenda):
 
-| Campo                         | Dupla Mista | Dupla Masculina | Quarteto Misto |
-| ----------------------------- | ----------- | --------------- | -------------- |
-| Modalidade                    | Dupla       | Dupla           | Quarteto       |
-| Categoria                     | Misto       | Masculino       | Misto          |
-| Quantidade de grupos          | 2           | 1               | 1              |
-| Classificados por grupo       | 2           | 0               | 2              |
-| Sets nos grupos               | 1 set       | 1 set           | 1 set          |
-| Sets no mata-mata             | Melhor de 3 | —               | 1 set          |
-| Pontos do set decisivo        | 15          | —               | —              |
-| Máximo de reservas (quarteto) | —           | —               | 2              |
-| Duração estimada (min)        | 30          | 30              | 40             |
+| Campo                                          | Dupla Mista      | Dupla Masculina | Quarteto Misto |
+| ---------------------------------------------- | ---------------- | --------------- | -------------- |
+| Modalidade                                     | Dupla            | Dupla           | Quarteto       |
+| Categoria                                      | Misto            | Masculino       | Misto          |
+| Reservas por time                              | —                | —               | 2              |
+| Em quantos grupos dividir os times             | 2                | 1               | 1              |
+| Jogos da fase de grupos                        | 1 set            | 1 set           | 1 set          |
+| Quantos de cada grupo avançam para o mata-mata | 2                | 0               | 2              |
+| Jogos do mata-mata                             | Melhor de 3 sets | —               | 1 set          |
+| Pontos do set de desempate                     | 15               | —               | —              |
+| Duração média de um jogo (minutos)             | 30               | 30              | 40             |
 
-- [ ] As três aparecem com o resumo certo (ex.: "2 grupos · 2 classificados por grupo").
-- [ ] "Classificados por grupo = 0" aparece como "sem mata-mata".
+- [ ] Os campos do mata-mata só aparecem quando "avançam" é maior que 0.
+- [ ] "Pontos do set de desempate" só aparece em "Melhor de 3/5 sets".
+- [ ] O quadro **Como vai ficar** muda enquanto você digita. Ex. (Dupla Mista):
+      "Exemplo: com 8 times → 2 grupos de 4" e "Os 2 melhores de cada grupo avançam: 4 times
+      começam na Semifinal".
+- [ ] Teste um formato sem sentido: 2 grupos e 0 avançam → aviso em vermelho
+      ("haveria mais de um campeão"). Volte para os valores da tabela antes de salvar.
+- [ ] As três aparecem na lista com o resumo certo (ex.: "2 grupos · 2 de cada grupo avançam").
 
 ### 2.5 Quadras
 
@@ -128,7 +134,7 @@ Aba **Quadras**: crie `Quadra 1` e `Quadra 2`.
 
 Abra o site no **celular** (página inicial `/`).
 
-- [ ] Mostra nome, datas, local, descrição e banner do torneio.
+- [ ] Mostra nome, data (ex.: "sábado, 13 de fevereiro de 2027"), local, descrição e banner.
 - [ ] Mostra as 3 divisões com o formato de cada uma.
 - [ ] Indicador "Conectado" no canto (tempo real ligado).
 - [ ] Botão **Inscrever meu time** abre `/register`.

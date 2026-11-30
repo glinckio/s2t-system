@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import type { Tournament } from '@/lib/admin-types';
 import { qk } from '@/lib/admin-queries';
 import { api } from '@/lib/api';
-import { fromDateTimeLocal, slugify } from '@/lib/format';
+import { fromDateInput, slugify } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -35,8 +35,7 @@ const Schema = z.object({
     .min(3, 'Mínimo de 3 caracteres')
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, t.fields.slugHint),
   location: z.string().trim().max(200).optional(),
-  startsAt: z.string().optional(),
-  endsAt: z.string().optional(),
+  date: z.string().optional(),
 });
 type Values = z.infer<typeof Schema>;
 
@@ -55,8 +54,7 @@ export function NewTournamentDialog() {
         name: v.name,
         slug: v.slug,
         location: v.location || null,
-        startsAt: fromDateTimeLocal(v.startsAt ?? ''),
-        endsAt: fromDateTimeLocal(v.endsAt ?? ''),
+        date: fromDateInput(v.date ?? ''),
       }),
     {
       invalidate: [qk.tournaments],
@@ -112,14 +110,9 @@ export function NewTournamentDialog() {
           <Field id="t-location" label={`${t.fields.location} (${messages.common.optional})`}>
             <Input id="t-location" {...form.register('location')} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="t-start" label={t.fields.startsAt}>
-              <Input id="t-start" type="datetime-local" {...form.register('startsAt')} />
-            </Field>
-            <Field id="t-end" label={t.fields.endsAt}>
-              <Input id="t-end" type="datetime-local" {...form.register('endsAt')} />
-            </Field>
-          </div>
+          <Field id="t-date" label={t.fields.date} hint={t.fields.dateHint}>
+            <Input id="t-date" type="date" {...form.register('date')} />
+          </Field>
         </form>
         <FormError error={create.error} />
         <DialogFooter>

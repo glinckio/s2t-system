@@ -40,8 +40,8 @@ export interface PublicTournament {
   name: string;
   description: string | null;
   location: string | null;
-  startsAt: string | null;
-  endsAt: string | null;
+  /** Calendar day as ISO at UTC midnight; format it in UTC (see formatEventDate). */
+  date: string | null;
   status: TournamentStatus;
   bannerUrl: string | null;
   version: number;
