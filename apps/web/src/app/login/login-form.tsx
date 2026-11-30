@@ -39,7 +39,7 @@ export function LoginForm() {
   const { errors, isSubmitting } = form.formState;
 
   return (
-    <Card className="w-full max-w-sm shadow-xl">
+    <Card className="shadow-float w-full max-w-sm">
       <CardHeader>
         <CardTitle className="font-display text-2xl">{t.title}</CardTitle>
       </CardHeader>
@@ -61,7 +61,7 @@ export function LoginForm() {
               {error}
             </p>
           )}
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" size="lg" disabled={isSubmitting}>
             {isSubmitting ? t.submitting : t.submit}
           </Button>
         </form>

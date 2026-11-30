@@ -5,16 +5,36 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * S2T visual identity: team purple (#6D2EC0) on a navy-night / sand base,
- * ocean blue secondary, red only for "live". Light mode = sand / off-white.
+ * S2T visual identity (Aluma base + S2T): dark ink, white and a single team purple
+ * (#6D2EC0). Red only for "live", amber only for "switch sides". The organizer's photo
+ * is the only image. Archivo 800 wide for titles and tournament names; Geist with
+ * tabular figures for everything that is data (score, time, spots).
  */
 @theme {
   --color-brand: var(--primary);
   --color-brand-foreground: var(--primary-foreground);
-  /* Orange for text on page backgrounds (darker in light mode for contrast). */
+  /* Purple for text and marks on page backgrounds (lighter in dark mode). */
   --color-brand-ink: var(--brand-ink);
-  --color-ocean: var(--ocean);
-  --color-live: oklch(0.63 0.24 25);
+  /* Soft purple fill (active nav item, "spots left" chip, qualified rank). */
+  --color-brand-subtle: var(--brand-subtle);
+  --color-live: var(--live);
+  --color-live-ink: var(--live-ink);
+  --color-live-subtle: var(--live-subtle);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-success-ink: var(--success-ink);
+  --color-success-subtle: var(--success-subtle);
+  /* Registration wizard: sand page, purple (night: deep violet) side panel, sun yellow
+     for the main action and "last spot", ink for borders and the mobile action dock. */
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-sun: #f5b82e;
+  --color-ink: #111827;
+  --color-line: var(--line);
+  --color-panel-veil: var(--panel-veil);
+  /* Empty banner slot (sand). */
+  --color-sand: #d8d3ca;
 }
 
 @theme inline {
@@ -23,8 +43,17 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --font-display: var(--font-serif);
-  --font-score: var(--font-barlow);
+  --font-display: var(--font-archivo);
+  --font-score: var(--font-sans);
+  --font-marker: var(--font-marker);
+  --animate-poster-rise: poster-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-poster-slide: poster-slide 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-poster-photo: poster-photo 9s ease-out both;
+  --animate-poster-wipe: poster-wipe 1.1s cubic-bezier(0.7, 0, 0.2, 1) both;
+  --animate-poster-fill: poster-fill 1.4s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-poster-slide-r: poster-slide-r 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-poster-draw: poster-draw 0.9s 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-poster-pop: poster-pop 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -54,90 +83,113 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Radii: 12 field · 16 panel · 24 card · 32 hero · pill for buttons. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
 }
 
 :root {
-  --background: oklch(0.982 0.008 80);
-  --foreground: oklch(0.22 0.045 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.045 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.045 262);
-  --primary: oklch(0.474 0.21 297); /* #6D2EC0 — team purple */
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.02 240);
-  --secondary-foreground: oklch(0.3 0.08 250);
-  --muted: oklch(0.955 0.01 80);
-  --muted-foreground: oklch(0.5 0.03 262);
-  --accent: oklch(0.95 0.02 240);
-  --accent-foreground: oklch(0.25 0.06 262);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.22 0.045 262 / 10%);
-  --input: oklch(0.22 0.045 262 / 14%);
-  --ring: oklch(0.474 0.21 297);
-  --ocean: oklch(0.55 0.16 245);
-  --brand-ink: oklch(0.474 0.21 297);
-  --chart-1: oklch(0.474 0.21 297);
-  --chart-2: oklch(0.55 0.16 245);
-  --chart-3: oklch(0.7 0.14 180);
-  --chart-4: oklch(0.8 0.15 85);
-  --chart-5: oklch(0.63 0.24 25);
-  --radius: 0.875rem;
-  --sidebar: oklch(0.2 0.045 262);
-  --sidebar-foreground: oklch(0.93 0.01 262);
-  --sidebar-primary: oklch(0.474 0.21 297);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(1 0 0 / 8%);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.474 0.21 297);
-  --glow: oklch(0.82 0.1 300 / 40%);
-  --glow-2: oklch(0.85 0.08 230 / 40%);
+  --background: #f9fafb;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #6d2ec0;
+  --primary-hover: #5b24a6;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111827;
+  --muted: #f3f4f6;
+  --muted-foreground: #4b5563;
+  --accent: #f2ecfb;
+  --accent-foreground: #6d2ec0;
+  --destructive: #dc2626;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #6d2ec0;
+  --brand-ink: #6d2ec0;
+  --brand-subtle: #f2ecfb;
+  --live: #dc2626;
+  --live-ink: #b91c1c;
+  --live-subtle: #fef2f2;
+  --warning: #f59e0b;
+  --warning-ink: #b45309;
+  --warning-subtle: #fffbeb;
+  --success-ink: #15803d;
+  --success-subtle: #f0fdf4;
+  --chart-1: #6d2ec0;
+  --chart-2: #111827;
+  --chart-3: #16a34a;
+  --chart-4: #f59e0b;
+  --chart-5: #dc2626;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #f2ecfb;
+  --sidebar-primary-foreground: #6d2ec0;
+  --sidebar-accent: #f3f4f6;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #6d2ec0;
+  --paper: #f4f1ec;
+  --panel: #6d2ec0;
+  --line: #111827;
+  --panel-veil: rgb(76 29 149 / 0.8);
 }
 
 .dark {
-  --background: oklch(0.165 0.03 264);
-  --foreground: oklch(0.97 0.006 262);
-  --card: oklch(0.21 0.035 264);
-  --card-foreground: oklch(0.97 0.006 262);
-  --popover: oklch(0.23 0.035 264);
-  --popover-foreground: oklch(0.97 0.006 262);
-  --primary: oklch(0.56 0.22 297);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.28 0.05 255);
-  --secondary-foreground: oklch(0.92 0.03 240);
-  --muted: oklch(0.255 0.035 264);
-  --muted-foreground: oklch(0.72 0.025 262);
-  --accent: oklch(0.28 0.045 262);
-  --accent-foreground: oklch(0.97 0.006 262);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.56 0.22 297);
-  --ocean: oklch(0.72 0.13 240);
-  --brand-ink: oklch(0.78 0.13 300);
-  --chart-1: oklch(0.56 0.22 297);
-  --chart-2: oklch(0.72 0.13 240);
-  --chart-3: oklch(0.75 0.12 180);
-  --chart-4: oklch(0.85 0.14 85);
-  --chart-5: oklch(0.68 0.22 25);
-  --sidebar: oklch(0.145 0.03 264);
-  --sidebar-foreground: oklch(0.93 0.01 262);
-  --sidebar-primary: oklch(0.56 0.22 297);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(1 0 0 / 7%);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: oklch(0.56 0.22 297);
-  --glow: oklch(0.5 0.2 297 / 30%);
-  --glow-2: oklch(0.5 0.14 255 / 28%);
+  --background: #0b1020;
+  --foreground: #f9fafb;
+  --card: #111827;
+  --card-foreground: #f9fafb;
+  --popover: #1f2937;
+  --popover-foreground: #f9fafb;
+  --primary: #8b55db;
+  --primary-hover: #7a45c9;
+  --primary-foreground: #ffffff;
+  --secondary: #1f2937;
+  --secondary-foreground: #f9fafb;
+  --muted: #1f2937;
+  --muted-foreground: #9ca3af;
+  --accent: #24173d;
+  --accent-foreground: #b794f0;
+  --destructive: #ef4444;
+  --border: #1f2937;
+  --input: #374151;
+  --ring: #8b55db;
+  --brand-ink: #b794f0;
+  --brand-subtle: #24173d;
+  --live: #ef4444;
+  --live-ink: #f87171;
+  --live-subtle: #2d1212;
+  --warning: #f59e0b;
+  --warning-ink: #fbbf24;
+  --warning-subtle: #2e1f05;
+  --success-ink: #4ade80;
+  --success-subtle: #052c16;
+  --chart-1: #8b55db;
+  --chart-2: #f9fafb;
+  --chart-3: #22c55e;
+  --chart-4: #f59e0b;
+  --chart-5: #ef4444;
+  --sidebar: #0e1426;
+  --sidebar-foreground: #f9fafb;
+  --sidebar-primary: #24173d;
+  --sidebar-primary-foreground: #b794f0;
+  --sidebar-accent: #1f2937;
+  --sidebar-accent-foreground: #f9fafb;
+  --sidebar-border: #1f2937;
+  --sidebar-ring: #8b55db;
+  --paper: #0b1020;
+  --panel: #24173d;
+  --line: #374151;
+  --panel-veil: rgb(20 12 40 / 0.82);
 }
 
 @layer base {
@@ -147,59 +199,175 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Condensed sports numerals for scores and stat figures. */
-  .font-score {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
-  }
   html {
     @apply font-sans;
   }
+  /* Archivo 800 at 112% width: titles, tournament names, champion. Never in tables. */
+  .font-display {
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  /* Scores, times, spots: Geist with tabular figures (does not jump when a point lands). */
+  .font-score {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-/* Soft dusk glow behind full-page screens (sun on one side, sea on the other). */
+/* Kept for older screens: now the plain page background (no gradients). */
 @utility bg-dusk {
   background-color: var(--background);
-  background-image:
-    radial-gradient(60rem 30rem at 100% -10%, var(--glow), transparent 70%),
-    radial-gradient(50rem 30rem at -10% 0%, var(--glow-2), transparent 70%);
-  background-repeat: no-repeat;
 }
 
-/* Frosted panel over photos / banners. */
+/* Frosted bar over the banner photo. */
 @utility glass {
-  background-color: color-mix(in oklch, var(--card) 70%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  background-color: rgb(255 255 255 / 0.86);
+  color: #111827;
+  backdrop-filter: blur(18px);
+  border: 1px solid #e5e7eb;
 }
 
-/* Elevated surface: card with a faint top-light gradient. */
+/* Floating shadow (glass bar, hero CTA). */
+@utility shadow-float {
+  box-shadow: 0 12px 32px -12px rgb(15 17 21 / 0.22);
+}
+
+/* Card surface: white panel, hairline border, small shadow. */
 @utility surface {
   background-color: var(--card);
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in oklch, var(--foreground) 3%, transparent),
-    transparent 60%
-  );
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px oklch(0.2 0.05 262 / 6%);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
-/* Small uppercase kicker with a leading dash ("— EM ANDAMENTO"). */
+/* Label: 12px Geist 500, uppercase, 0.08em tracking. */
 @utility eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  &::before {
-    content: '';
-    width: 1.5rem;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.7;
+}
+
+/* Home poster: Archivo black italic, condensed, uppercase (tournament name, big numbers). */
+@utility poster-big {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 68%;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.84;
+}
+
+/* Home poster labels: Archivo 800 italic, condensed, uppercase. */
+@utility poster-cond {
+  font-family: var(--font-archivo);
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+/* Home poster background: the crest repeated under a sand wash. */
+@utility poster-bg-crest {
+  background-color: #f3ede2;
+  background-image: linear-gradient(rgb(243 237 226 / 0.93)), url('/logo.png');
+  background-size: auto, 72px;
+  &:where(.dark, .dark *) {
+    background-color: var(--background);
+    background-image: linear-gradient(rgb(11 16 32 / 0.93)), url('/logo.png');
+  }
+}
+
+@keyframes poster-rise {
+  from {
+    opacity: 0;
+    transform: translateY(48px) skewY(3deg);
+  }
+}
+@keyframes poster-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+}
+@keyframes poster-photo {
+  from {
+    transform: scale(1.14);
+  }
+}
+@keyframes poster-wipe {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+  }
+}
+@keyframes poster-slide-r {
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+}
+@keyframes poster-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes poster-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06) rotate(-6deg);
+  }
+  100% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* <Reveal>: entrance animations inside stay paused until the block is on screen. */
+[data-reveal='off'],
+[data-reveal='off'] * {
+  animation-play-state: paused !important;
+}
+
+/* Children rise one after the other (registration steps, division cards). */
+@utility poster-stagger {
+  & > * {
+    animation: poster-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  & > :nth-child(1) {
+    animation-delay: 0.36s;
+  }
+  & > :nth-child(2) {
+    animation-delay: 0.5s;
+  }
+  & > :nth-child(3) {
+    animation-delay: 0.62s;
+  }
+  & > :nth-child(4) {
+    animation-delay: 0.74s;
+  }
+  & > :nth-child(n + 5) {
+    animation-delay: 0.86s;
+  }
+}
+
+@keyframes poster-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-poster-'],
+  .poster-stagger > * {
+    animation: none !important;
   }
 }
 

@@ -6,13 +6,12 @@ import { messages } from '@/messages/pt-BR';
 import { TeamDisplay } from './team-display';
 
 const t = messages.public;
-const c = messages.admin.competition;
 
 function teamOf(division: PublicDivision, id: string | null) {
   return id ? division.teams.find((team) => team.id === id) : undefined;
 }
 
-/** Group table: qualifying places highlighted. */
+/** Group table: qualifying places get a purple rank chip. */
 export function GroupTable({
   group,
   division,
@@ -27,58 +26,99 @@ export function GroupTable({
 }) {
   const isDuo = division.modality === 'DUO';
   return (
-    <div className="surface overflow-hidden rounded-2xl">
-      {division.groups.length > 1 && (
-        <p
+    <section
+      className={cn(
+        'bg-card border-line flex min-h-0 flex-col overflow-hidden border-2',
+        tv ? 'gap-1.5 px-[30px] py-[26px]' : 'px-5 py-4',
+      )}
+    >
+      <h3 className={cn(tv ? 'font-display mb-1.5 text-[27px]' : 'poster-big mb-3 text-[2rem]')}>
+        {t.group} <span className="text-brand-ink">{group.name}</span>
+      </h3>
+      <table className={cn('w-full border-collapse', tv ? 'text-[28px]' : 'text-[15px]')}>
+        <thead
           className={cn(
-            'font-score bg-muted/50 px-3 font-semibold tracking-wider uppercase',
-            tv ? 'py-1.5 text-xl' : 'py-2 text-sm',
+            'text-muted-foreground',
+            tv ? 'text-lg tracking-[0.08em] uppercase' : 'poster-cond text-[11px]',
           )}
         >
-          {t.groupLabel(group.name)}
-        </p>
-      )}
-      <table className={cn('w-full', tv ? 'text-lg [&_td]:py-1.5 [&_th]:py-1.5' : 'text-sm')}>
-        <thead className="text-muted-foreground text-xs tracking-wide uppercase">
-          <tr className="border-b">
-            <th className="w-8 py-2 pl-3 text-left font-medium">#</th>
-            <th className="py-2 text-left font-medium">{c.team}</th>
-            <th className="w-10 py-2 text-center font-medium">{c.played}</th>
-            <th className="w-10 py-2 text-center font-medium">{c.wins}</th>
-            <th className="hidden w-20 py-2 pr-3 text-center font-medium sm:table-cell">
-              {c.points}
+          <tr>
+            <th scope="col" className={cn('py-1.5 text-left font-medium', tv ? 'w-10' : 'w-8')}>
+              #
+            </th>
+            <th scope="col" className="py-1.5 text-left font-medium">
+              {t.teamCol}
+            </th>
+            {!tv && (
+              <th scope="col" className="w-8 py-1.5 text-right font-medium">
+                {t.playedCol}
+              </th>
+            )}
+            <th scope="col" className={cn('py-1.5 text-right font-medium', tv ? 'w-11' : 'w-8')}>
+              {t.winsCol}
+            </th>
+            <th
+              scope="col"
+              className={cn('py-1.5 text-right font-medium', tv ? 'w-[120px]' : 'w-16')}
+            >
+              {t.pointsCol}
             </th>
           </tr>
         </thead>
-        <tbody>
-          {group.rows.map((row) => (
-            <tr key={row.teamId} className="border-b last:border-0">
-              <td className="py-2 pl-3">
-                <span
-                  className={cn(
-                    'font-score inline-flex size-6 items-center justify-center rounded-md text-sm font-bold',
-                    qualified.has(row.teamId)
-                      ? 'bg-brand text-brand-foreground'
-                      : 'bg-muted text-muted-foreground',
+        <tbody className="font-score">
+          {group.rows.map((row) => {
+            const top = qualified.has(row.teamId);
+            return (
+              <tr key={row.teamId} className={cn('border-t', tv && 'h-16')}>
+                <td className="py-2">
+                  {tv ? (
+                    <span className={cn('font-bold', top ? 'text-[#b794f0]' : 'text-[#6b7280]')}>
+                      {row.rank}
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        'poster-cond inline-flex size-6 items-center justify-center text-xs',
+                        top ? 'bg-brand text-white' : 'text-muted-foreground',
+                      )}
+                    >
+                      {row.rank}
+                    </span>
                   )}
-                >
-                  {row.rank}
-                </span>
-              </td>
-              <td className="max-w-0 py-2">
-                <TeamDisplay team={teamOf(division, row.teamId)} isDuo={isDuo} size="sm" />
-              </td>
-              <td className="py-2 text-center tabular-nums">{row.played}</td>
-              <td className="font-score py-2 text-center text-base font-bold">{row.wins}</td>
-              <td className="text-muted-foreground hidden py-2 pr-3 text-center tabular-nums sm:table-cell">
-                {row.pointsFor}:{row.pointsAgainst}
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className={cn('max-w-0 py-2', tv ? 'font-semibold' : 'font-medium')}>
+                  {tv ? (
+                    <span className="block truncate">{teamName(division, row.teamId, isDuo)}</span>
+                  ) : (
+                    <TeamDisplay
+                      team={teamOf(division, row.teamId)}
+                      isDuo={isDuo}
+                      size="sm"
+                      nameClassName="poster-cond text-sm"
+                    />
+                  )}
+                </td>
+                {!tv && <td className="text-muted-foreground py-2 text-right">{row.played}</td>}
+                <td className={cn('py-2 text-right', tv ? 'font-bold' : 'font-semibold')}>
+                  {row.wins}
+                </td>
+                <td className="text-muted-foreground py-2 text-right">
+                  {row.pointsFor}:{row.pointsAgainst}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-    </div>
+    </section>
   );
+}
+
+function teamName(division: PublicDivision, id: string, isDuo: boolean): string {
+  const team = teamOf(division, id);
+  if (!team) return '—';
+  if (!isDuo) return team.name;
+  return team.players.map((p) => p.player.name.trim().split(/\s+/).at(-1)).join(' / ');
 }
 
 /**
@@ -161,8 +201,8 @@ function BracketMatch({
   return (
     <div
       className={cn(
-        'surface divide-y rounded-xl',
-        match.status === 'IN_PROGRESS' && 'border-live ring-live/30 ring-2',
+        'bg-card divide-y overflow-hidden rounded-2xl border',
+        match.status === 'IN_PROGRESS' && 'border-live',
       )}
     >
       {row(match.teamAId, match.teamASourceLabel, 'a')}
@@ -175,24 +215,29 @@ function BracketMatch({
 export function DivisionStandings({
   division,
   tv = false,
+  only,
 }: {
   division: PublicDivision;
   tv?: boolean;
+  /** Show just this group (the live page slides through the groups one at a time). */
+  only?: string | undefined;
 }) {
   const hasKnockout = division.matches.some((m) => m.stage !== 'GROUP');
   if (hasKnockout) return <Bracket division={division} tv={tv} />;
   const qualified = qualifiedTeams(division);
   return (
-    <div className="flex flex-col gap-3">
-      {division.groups.map((group) => (
-        <GroupTable
-          key={group.groupId}
-          group={group}
-          division={division}
-          qualified={qualified}
-          tv={tv}
-        />
-      ))}
+    <div className={cn('flex min-h-0 flex-col', tv ? 'gap-6' : 'gap-4')}>
+      {division.groups
+        .filter((group) => !only || group.groupId === only)
+        .map((group) => (
+          <GroupTable
+            key={group.groupId}
+            group={group}
+            division={division}
+            qualified={qualified}
+            tv={tv}
+          />
+        ))}
     </div>
   );
 }

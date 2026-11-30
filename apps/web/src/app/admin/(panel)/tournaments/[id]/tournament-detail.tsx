@@ -2,10 +2,11 @@
 
 import { nextTournamentStatuses } from '@s2t/domain';
 import type { TournamentStatus } from '@s2t/shared';
-import { ArrowLeftIcon } from 'lucide-react';
+import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
+import { TournamentTitle } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,16 +68,26 @@ export function TournamentDetail() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Link
-          href="/admin/tournaments"
-          className="text-muted-foreground flex w-fit items-center gap-1 text-sm hover:underline"
-        >
-          <ArrowLeftIcon className="size-4" /> {t.title}
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{data.name}</h1>
-          <StatusBadge status={data.status} />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <nav aria-label={t.breadcrumb} className="text-muted-foreground text-[13px]">
+              <Link href="/admin/tournaments" className="hover:text-foreground">
+                {t.title}
+              </Link>{' '}
+              / {data.name}
+            </nav>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-display text-[1.9rem]">
+                <TournamentTitle name={data.name} />
+              </h1>
+              <StatusBadge status={data.status} />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <ExternalPill href="/">{t.publicPage}</ExternalPill>
+            <ExternalPill href="/tv">{messages.public.openTv}</ExternalPill>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {nextTournamentStatuses(data.status).map((next) => (
@@ -102,10 +113,14 @@ export function TournamentDetail() {
         value={current}
         onValueChange={(value) => router.replace(`?tab=${String(value)}`, { scroll: false })}
       >
-        <div className="overflow-x-auto overflow-y-hidden">
-          <TabsList>
+        <div className="overflow-x-auto overflow-y-hidden border-b">
+          <TabsList variant="line" className="h-11 gap-0.5 p-0">
             {TABS.map((tab) => (
-              <TabsTrigger key={tab} value={tab}>
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                className="data-active:text-brand-ink after:bg-brand-ink h-11 flex-none rounded-none px-3 group-data-horizontal/tabs:after:bottom-0 data-active:font-semibold"
+              >
                 {t.tabs[tab]}
               </TabsTrigger>
             ))}
@@ -134,5 +149,18 @@ export function TournamentDetail() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function ExternalPill({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      className="bg-card hover:bg-muted inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors"
+    >
+      {children}
+      <ArrowUpRightIcon className="size-3.5" aria-hidden />
+    </Link>
   );
 }

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: messages.register.title };
 
 export default function RegisterPage() {
   return (
-    <PublicShell>
+    <PublicShell bar={false}>
       <RegisterForm />
     </PublicShell>
   );

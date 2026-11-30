@@ -26,6 +26,7 @@ import { qk } from '@/lib/admin-queries';
 import type { Division, Team } from '@/lib/admin-types';
 import { api } from '@/lib/api';
 import { divisionLabel } from '@/lib/format';
+import { formatPhone, withPhoneMask } from '@/lib/phone';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -77,7 +78,7 @@ export function TeamDialog({
           seed: team.seed ? String(team.seed) : '',
           contact: {
             name: team.contactName,
-            phone: team.contactPhone,
+            phone: formatPhone(team.contactPhone),
             email: team.contactEmail ?? '',
           },
           players: team.players.map(({ player }) => ({
@@ -253,13 +254,13 @@ export function TeamDialog({
             <Field
               id="tm-cphone"
               label={t.fields.contactPhone}
-              error={errors.contact?.phone && 'Telefone inválido'}
+              error={errors.contact?.phone ? messages.register.invalidPhone : undefined}
             >
               <Input
                 id="tm-cphone"
                 type="tel"
                 inputMode="tel"
-                {...form.register('contact.phone')}
+                {...withPhoneMask(form.register('contact.phone'))}
               />
             </Field>
             <Field id="tm-cemail" label={`${t.fields.contactEmail} (${messages.common.optional})`}>

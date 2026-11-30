@@ -1,20 +1,27 @@
 'use client';
 
 import { cn } from 'cn';
+import Link from 'next/link';
+
+import { Logo, TournamentTitle } from '@/components/brand';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useLiveFeatured } from '@/hooks/use-live-featured';
+import { formatEventDate } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
-import { LiveCarousel } from './public/live-carousel';
 import { ImmersiveHero } from './public/immersive-hero';
+import { LiveCarousel } from './public/live-carousel';
+import { LiveBadge } from './public/live-match-card';
 import { PublicTopBar } from './public/public-shell';
-import { FinishedView, RegistrationClosedView, RegistrationOpenView } from './public/status-views';
-import { TournamentHero } from './public/tournament-hero';
+import { FinishedView, RegistrationClosedView } from './public/status-views';
+
+const t = messages.public;
 
 /**
  * Public home: the tournament chosen by the admin, rendered by status.
- * `tv` = big-screen layout (no interaction, larger type).
+ * `tv` = the venue screens: same layout, without the controls nobody can use there.
  */
 export function LiveHome({ tv = false }: { tv?: boolean }) {
-  const { tournament, display, isPending, isError, connection } = useLiveFeatured();
+  const { tournament, display, isPending, isError } = useLiveFeatured();
 
   if (isPending) return <Centered tv={tv} title={messages.home.loading} />;
   if (isError && !tournament) return <Centered tv={tv} title={messages.home.loadError} />;
@@ -31,39 +38,68 @@ export function LiveHome({ tv = false }: { tv?: boolean }) {
   const live = tournament.status === 'IN_PROGRESS';
 
   if (!live) {
-    // Before and after the games: the tournament "poster", then its divisions / results.
+    // Before and after the games: the tournament poster; once registration closes, the
+    // confirmed teams (then the results) follow below it.
+    const closed = tournament.status === 'REGISTRATION_CLOSED';
+    const finished = tournament.status === 'FINISHED';
     return (
       <main className="flex flex-1 flex-col">
         <ImmersiveHero tournament={tournament} tv={tv} />
-        <div
-          id="categorias"
-          className="mx-auto flex w-full max-w-7xl scroll-mt-4 flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
-        >
-          {tournament.status === 'REGISTRATION_OPEN' && (
-            <RegistrationOpenView tournament={tournament} />
-          )}
-          {tournament.status === 'REGISTRATION_CLOSED' && (
-            <RegistrationClosedView tournament={tournament} />
-          )}
-          {tournament.status === 'FINISHED' && <FinishedView tournament={tournament} />}
-        </div>
+        {(closed || finished) && (
+          <div className="bg-paper">
+            <div className="mx-auto w-full max-w-[1360px] px-5 pt-16 pb-24 sm:px-10 sm:pt-24">
+              {closed && <RegistrationClosedView tournament={tournament} />}
+              {finished && <FinishedView tournament={tournament} />}
+            </div>
+          </div>
+        )}
       </main>
     );
   }
 
-  return (
-    <>
-      {!tv && <PublicTopBar />}
-      <main
-        className={cn(
-          'mx-auto flex w-full flex-1 flex-col',
-          tv ? 'max-w-none gap-4 p-8' : 'max-w-7xl gap-6 p-4 sm:p-6 lg:p-8',
-        )}
+  const title = (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+      <Link href="/" aria-label={messages.app.fullName} className="rounded-full">
+        <Logo className="size-11" />
+      </Link>
+      <h1 className="poster-big text-[clamp(1.9rem,4.4vh,3rem)] lg:whitespace-nowrap">
+        <TournamentTitle name={tournament.name} />
+      </h1>
+      <LiveBadge />
+      {tournament.date && (
+        <span className="poster-cond text-muted-foreground text-xs whitespace-nowrap">
+          {formatEventDate(tournament.date, 'short')}
+        </span>
+      )}
+    </div>
+  );
+
+  const actions = tv ? null : (
+    <div className="flex items-center gap-2">
+      <Link
+        href="/tv"
+        className="poster-cond border-line bg-card hover:bg-muted inline-flex h-10 -skew-x-[10deg] items-center border-2 px-5 text-sm transition-colors"
       >
-        <TournamentHero tournament={tournament} connection={connection} compact tv={tv} />
-        <LiveCarousel tournament={tournament} seconds={display.carouselSeconds} tv={tv} />
-      </main>
-    </>
+        {t.openTv}
+      </Link>
+      <ThemeToggle />
+    </div>
+  );
+
+  return (
+    <main
+      className={cn(
+        'bg-paper flex w-full flex-1 flex-col gap-4 p-4 sm:p-6 lg:h-svh lg:min-h-[640px] lg:gap-[1.6vh] lg:overflow-hidden lg:px-[2vw] lg:py-[2vh]',
+      )}
+    >
+      <LiveCarousel
+        tournament={tournament}
+        seconds={display.carouselSeconds}
+        interactive={!tv}
+        title={title}
+        actions={actions}
+      />
+    </main>
   );
 }
 
@@ -71,8 +107,8 @@ function Centered({ title, subtitle, tv }: { title: string; subtitle?: string; t
   return (
     <>
       {!tv && <PublicTopBar />}
-      <main className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <h1 className="font-display text-5xl tracking-tight">{title}</h1>
+      <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <h1 className="poster-big text-5xl">{title}</h1>
         {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
       </main>
     </>

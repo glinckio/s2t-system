@@ -5,10 +5,16 @@ import { TvMode } from './tv-mode';
 
 export const metadata: Metadata = { robots: { index: false } };
 
-/** Big screens at the venue: no interaction, larger type, always on. */
+/**
+ * Big screens at the venue: exactly the home page, but nobody uses a mouse there — no
+ * cursor, no hover, no clicks, no theme or "TV mode" buttons. Always on.
+ */
 export default function TvPage() {
   return (
-    <PublicShell tv className="cursor-none select-none">
+    <PublicShell
+      bar={false}
+      className="pointer-events-none h-svh cursor-none overflow-hidden select-none [&_*]:cursor-none"
+    >
       <TvMode />
       <LiveHome tv />
     </PublicShell>

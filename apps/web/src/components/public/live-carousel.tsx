@@ -1,12 +1,12 @@
 'use client';
 
-import type { PublicTournament } from '@s2t/shared';
+import type { PublicDivision, PublicTournament } from '@s2t/shared';
 import { cn } from 'cn';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { divisionLabel } from '@/lib/format';
+import { PauseIcon, PlayIcon } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { buildSlides, type CarouselSlide } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
-import { LiveMatchCard, NextMatchRow } from './live-match-card';
+import { CourtCard } from './live-match-card';
 import { DivisionStandings } from './standings';
 
 const t = messages.public;
@@ -24,145 +24,315 @@ function useIsDesktop(): boolean {
   );
 }
 
+/** "Dupla Masc.", "Quarteto Misto" (tabs are narrow). */
+function shortDivision(d: PublicDivision): string {
+  const category = messages.category[d.category];
+  return `${messages.modality[d.modality]} ${category.length > 5 ? `${category.slice(0, 4)}.` : category}`;
+}
+
+/** Groups slide one at a time when the division is still in its group stage. */
+function slidingGroups(division: PublicDivision): number {
+  const knockout = division.matches.some((m) => m.stage !== 'GROUP');
+  return !knockout && division.groups.length > 1 ? division.groups.length : 1;
+}
+
+/** Round pause / resume button next to a row of tabs. */
+function PauseButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={paused}
+      aria-label={paused ? t.resumeRotation : t.pauseRotation}
+      title={paused ? t.resumeRotation : t.pauseRotation}
+      className="border-line bg-card hover:bg-muted inline-flex size-10 shrink-0 -skew-x-[10deg] items-center justify-center border-2 transition-colors [&_svg]:size-4"
+    >
+      {paused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
+    </button>
+  );
+}
+
+/** "4 jogos" next to each tab. */
+const liveGames = (n: number) => (n === 1 ? '1 jogo' : `${n} jogos`);
+
 /**
- * Live view of the divisions being played. Desktop and TV rotate automatically every
- * `seconds`; phones get tabs (the visitor chooses, nothing moves under their finger).
- * Score updates never reset the timer: the active slide is tracked by division id.
+ * Live view of the divisions being played. Desktop and TV rotate on one clock: every
+ * `seconds` the standings move to the next group, and after the last group the next
+ * division comes in (so categories and groups always change at the same pace). Phones get
+ * tabs only (nothing moves under the visitor's finger). Score updates never reset the
+ * timer: the active slide is tracked by division id.
  */
 export function LiveCarousel({
   tournament,
   seconds,
   tv = false,
+  interactive = true,
+  title,
+  actions,
 }: {
   tournament: PublicTournament;
   seconds: number;
   tv?: boolean;
+  /** false on the venue screens: everything rotates on its own, no buttons to press. */
+  interactive?: boolean;
+  /** Left side of the header (logo, name, live badge). */
+  title: ReactNode;
+  /** Right side of the header (TV link on the web, clock on the TV). */
+  actions?: ReactNode;
 }) {
   // TV: one upcoming match per court so the whole slide fits the screen without scrolling.
   const slides = useMemo(() => buildSlides(tournament, tv ? 1 : 2), [tournament, tv]);
   const isDesktop = useIsDesktop();
-  const autoRotate = (tv || isDesktop) && slides.length > 1;
+  // Phones only rotate when nobody can touch them (never: phones are always interactive).
+  const canRotate = tv || !interactive || isDesktop;
+  const [paused, setPaused] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [groupStep, setGroupStep] = useState(0);
 
   const index = Math.max(
     0,
     slides.findIndex((s) => s.division.id === activeId),
   );
   const active = slides[index];
+  const groupCount = active ? slidingGroups(active.division) : 1;
+  const group = Math.min(groupStep, groupCount - 1);
+  const ticking = canRotate && !paused && (slides.length > 1 || groupCount > 1);
 
   useEffect(() => {
-    if (!autoRotate) return;
+    if (!ticking) return;
     const timer = setTimeout(() => {
+      if (group < groupCount - 1) return setGroupStep(group + 1);
+      setGroupStep(0);
       setActiveId(slides[(index + 1) % slides.length]!.division.id);
     }, seconds * 1000);
     return () => clearTimeout(timer);
-    // Restart only when the slide changes (not on every score update).
+    // Restart only when the slide or the group changes (not on every score update).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoRotate, index, seconds, slides.length]);
+  }, [ticking, index, group, groupCount, seconds, slides.length]);
 
-  if (!active) {
-    return <p className="text-muted-foreground py-16 text-center">{t.waitingDivisions}</p>;
-  }
-
-  return (
-    <section className="flex flex-col gap-4" aria-label={t.liveNow}>
-      <div className="flex flex-col gap-2">
-        <div
-          role="tablist"
-          aria-label={t.divisionTabs}
-          className="flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
-        >
-          {slides.map((slide, i) => (
-            <button
-              key={slide.division.id}
-              role="tab"
-              type="button"
-              aria-selected={i === index}
-              tabIndex={tv ? -1 : 0}
-              onClick={() => setActiveId(slide.division.id)}
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 font-semibold transition-colors',
-                tv ? 'text-lg' : 'text-sm',
-                i === index
-                  ? 'bg-brand text-brand-foreground shadow-brand/60 border-transparent shadow-[0_6px_20px_-8px]'
-                  : 'bg-card hover:bg-muted',
-              )}
-            >
-              {divisionLabel(slide.division)}
-              {slide.liveCount > 0 && <span className="bg-live size-2 rounded-full" aria-hidden />}
-            </button>
-          ))}
-        </div>
-        {autoRotate && (
-          <div className="bg-muted h-1 overflow-hidden rounded-full" aria-hidden>
-            <div
-              key={`${active.division.id}-${index}`}
-              className="bg-brand h-full origin-left"
-              style={{ animation: `carousel-progress ${seconds}s linear forwards` }}
-            />
-          </div>
-        )}
+  const tabList = (
+    <div
+      role="tablist"
+      aria-label={t.divisionTabs}
+      className={cn(
+        'flex [scrollbar-width:none] overflow-x-auto',
+        tv ? 'gap-2.5' : 'max-w-full shrink-0 gap-2 self-start p-0.5',
+      )}
+    >
+      {slides.map((slide, i) => {
+        const on = i === index;
+        return (
+          <button
+            key={slide.division.id}
+            role="tab"
+            type="button"
+            aria-selected={on}
+            tabIndex={tv ? -1 : 0}
+            onClick={() => {
+              setActiveId(slide.division.id);
+              setGroupStep(0);
+            }}
+            className={cn(
+              'poster-cond relative inline-flex shrink-0 -skew-x-[10deg] items-center gap-2 overflow-hidden border-2 whitespace-nowrap transition-colors',
+              tv ? 'h-12 px-[22px] text-[22px]' : 'h-10 px-5 text-sm',
+              on
+                ? 'bg-brand border-brand text-white'
+                : tv
+                  ? 'text-muted-foreground border-border'
+                  : 'border-line bg-card hover:bg-muted',
+            )}
+          >
+            {shortDivision(slide.division)}
+            {!tv && slide.liveCount > 0 && (
+              <span className="font-score text-xs opacity-80">{liveGames(slide.liveCount)}</span>
+            )}
+            {on && ticking && !tv && (
+              <span
+                key={`${slide.division.id}-${index}-${group}`}
+                aria-hidden
+                className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-white/70"
+                style={{
+                  // The bar covers what is left of this division (its remaining groups).
+                  animation: `carousel-progress ${seconds * (groupCount - group)}s linear forwards`,
+                }}
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const tabs =
+    interactive && canRotate && (slides.length > 1 || groupCount > 1) ? (
+      <div className="flex max-w-full shrink-0 items-center gap-2 self-start">
+        {tabList}
+        <PauseButton paused={paused} onToggle={() => setPaused((p) => !p)} />
       </div>
+    ) : (
+      tabList
+    );
 
-      <Slide slide={active} tv={tv} />
-    </section>
+  const body = active ? (
+    <Slide
+      key={active.division.id}
+      slide={active}
+      tv={tv}
+      interactive={interactive}
+      group={group}
+      onGroup={setGroupStep}
+      progress={ticking ? seconds : null}
+    />
+  ) : (
+    <p className="text-muted-foreground py-16 text-center">{t.waitingDivisions}</p>
+  );
+
+  if (tv) {
+    return (
+      <>
+        <header className="flex h-[84px] shrink-0 items-center justify-between gap-8">
+          {title}
+          <div className="flex items-center gap-8">
+            {slides.length > 0 && tabs}
+            {actions}
+          </div>
+        </header>
+        {body}
+      </>
+    );
+  }
+  return (
+    <>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
+        {title}
+        {actions}
+      </header>
+      {slides.length > 0 && tabs}
+      {body}
+    </>
   );
 }
 
-function Slide({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
+function Slide({
+  slide,
+  tv,
+  interactive,
+  group,
+  onGroup,
+  progress,
+}: {
+  slide: CarouselSlide;
+  tv: boolean;
+  interactive: boolean;
+  group: number;
+  onGroup: (index: number) => void;
+  /** Seconds per group while rotating (progress bar), null when paused / on phones. */
+  progress: number | null;
+}) {
   const { division } = slide;
+  const many = slide.lanes.length > 2;
   return (
-    <div className="grid gap-6 lg:grid-cols-[3fr_2fr]" role="tabpanel">
-      <div className="flex flex-col gap-4">
-        <h2
-          className={cn(
-            'font-score font-bold tracking-wide uppercase',
-            tv ? 'text-3xl' : 'text-2xl',
-          )}
-        >
-          {divisionLabel(division)}
-        </h2>
+    <div
+      role="tabpanel"
+      className={cn(
+        'grid min-h-0 flex-1 gap-4 lg:gap-[1.5vw]',
+        tv
+          ? 'grid-cols-[minmax(0,1fr)_560px] gap-7'
+          : 'lg:grid-cols-[minmax(0,1fr)_clamp(280px,26vw,420px)]',
+      )}
+    >
+      <section
+        aria-label={t.liveNow}
+        className={cn(
+          'grid min-h-0 content-start items-start gap-4',
+          tv ? 'grid-cols-2 gap-6' : 'md:grid-cols-2 lg:gap-[1.6vh_1.2vw]',
+          many ? 'lg:grid-rows-2' : 'lg:grid-rows-1',
+          tv && (many ? 'grid-rows-2' : 'grid-rows-1'),
+        )}
+      >
         {slide.lanes.map((lane) => (
-          <div key={lane.courtId ?? 'none'} className="flex flex-col gap-2">
-            {lane.current ? (
-              <LiveMatchCard
-                match={lane.current}
-                division={division}
-                courtName={lane.courtName}
-                tv={tv}
-              />
-            ) : (
-              <p
-                className={cn(
-                  'font-score text-muted-foreground font-semibold tracking-widest uppercase',
-                  tv ? 'text-xl' : 'text-sm',
-                )}
-              >
-                {lane.courtName ?? t.noCourt}
-              </p>
-            )}
-            {lane.next.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <p className="eyebrow text-muted-foreground mt-1">{t.next}</p>
-                {lane.next.map((m) => (
-                  <NextMatchRow key={m.id} match={m} division={division} tv={tv} />
-                ))}
-              </div>
-            )}
-          </div>
+          <CourtCard key={lane.courtId ?? 'none'} lane={lane} division={division} tv={tv} />
         ))}
-      </div>
-      <aside className="flex flex-col gap-3">
-        <h2
-          className={cn(
-            'font-score font-bold tracking-wide uppercase',
-            tv ? 'text-3xl' : 'text-2xl',
-          )}
-        >
-          {division.matches.some((m) => m.stage !== 'GROUP') ? t.bracket : t.standings}
-        </h2>
-        <DivisionStandings division={division} tv={tv} />
+      </section>
+      <aside aria-label={t.standings} className="flex min-h-0 flex-col gap-4 overflow-hidden">
+        {!tv && (
+          <h2 className="poster-cond text-brand-ink px-1 text-xs">
+            {division.matches.some((m) => m.stage !== 'GROUP') ? t.bracket : t.standings}
+          </h2>
+        )}
+        <StandingsSlider
+          division={division}
+          tv={tv}
+          interactive={interactive}
+          index={group}
+          onSelect={onGroup}
+          progress={progress}
+        />
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Standings one group at a time, driven by the carousel clock, with group tabs to jump to
+ * one. Brackets and single-group divisions are shown whole.
+ */
+function StandingsSlider({
+  division,
+  tv,
+  interactive,
+  index,
+  onSelect,
+  progress,
+}: {
+  division: PublicDivision;
+  tv: boolean;
+  interactive: boolean;
+  index: number;
+  onSelect: (index: number) => void;
+  progress: number | null;
+}) {
+  const groups = division.groups;
+  if (slidingGroups(division) < 2) return <DivisionStandings division={division} tv={tv} />;
+  const group = groups[index] ?? groups[0]!;
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <div
+        role="tablist"
+        aria-label={t.groupTabs}
+        className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto p-0.5"
+      >
+        {groups.map((g, i) => {
+          const on = g.groupId === group.groupId;
+          return (
+            <button
+              key={g.groupId}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={t.groupLabel(g.name)}
+              tabIndex={interactive ? 0 : -1}
+              onClick={() => onSelect(i)}
+              className={cn(
+                'poster-cond relative inline-flex h-9 min-w-10 shrink-0 -skew-x-[10deg] items-center justify-center overflow-hidden border-2 px-3 text-sm transition-colors',
+                on ? 'bg-brand border-brand text-white' : 'border-line bg-card hover:bg-muted',
+              )}
+            >
+              {g.name}
+              {on && progress !== null && (
+                <span
+                  key={`${g.groupId}-${i}`}
+                  aria-hidden
+                  className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-white/70"
+                  style={{ animation: `carousel-progress ${progress}s linear forwards` }}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div key={group.groupId} className="animate-poster-rise min-h-0 [animation-duration:0.5s]">
+        <DivisionStandings division={division} tv={tv} only={group.groupId} />
+      </div>
     </div>
   );
 }
