@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 /** API origin seen by the Next server (never exposed to the browser). */
@@ -18,6 +19,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /** Browser e2e builds into its own folder so it never clashes with `next dev` / `next build`. */
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  /** Docker image ships only the traced files (monorepo root, so workspace packages are included). */
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

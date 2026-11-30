@@ -1,0 +1,142 @@
+# One environment (prod or staging).
+# Server: images come prebuilt from GHCR (IMAGE_REGISTRY + IMAGE_TAG, set by infra/deploy.sh).
+# Local test from the repository root (builds the images):
+#   docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.prod -p s2t-prod up -d --build
+name: s2t-${STACK:?set STACK}
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: '3333'
+  DATABASE_URL: postgresql://s2t:${POSTGRES_PASSWORD}@postgres:5432/s2t?schema=public
+  WEB_ORIGIN: https://${PUBLIC_HOST}
+  # EasyPanel's Traefik → Caddy → API
+  TRUST_PROXY: '2'
+  LOG_FORMAT: json
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+  COOKIE_SECURE: 'true'
+  S3_ENDPOINT: https://${PUBLIC_HOST}
+  S3_REGION: garage
+  S3_BUCKET: s2t-media
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}
+  S3_PUBLIC_URL: https://${PUBLIC_HOST}/s2t-media
+  S3_FORCE_PATH_STYLE: 'true'
+  S3_CREATE_BUCKET: 'false'
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${STACK}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: s2t
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: s2t
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U s2t -d s2t']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    command: ['/garage', 'server', '--single-node', '--default-bucket']
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?set GARAGE_RPC_SECRET}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?set GARAGE_ADMIN_TOKEN}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY}
+      GARAGE_DEFAULT_BUCKET: s2t-media
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    networks:
+      default:
+      edge:
+        aliases: ['${STACK}-garage']
+
+  migrate:
+    image: ${IMAGE_REGISTRY:-s2t}/s2t-migrate:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://s2t:${POSTGRES_PASSWORD}@postgres:5432/s2t?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: ${IMAGE_REGISTRY:-s2t}/s2t-api:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: api
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      default:
+      edge:
+        aliases: ['${STACK}-api']
+
+  web:
+    # NEXT_PUBLIC_* are baked in at build time, so each environment has its own web image.
+    image: ${IMAGE_REGISTRY:-s2t}/s2t-web:${IMAGE_TAG:-local}-${STACK}
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_SOCKET_URL: ''
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY}
+        NEXT_PUBLIC_SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${STACK}
+        API_URL: http://api:3333
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      default:
+      edge:
+        aliases: ['${STACK}-web']
+
+  # Daily database dump kept on the server (copy offsite too, see docs/DEPLOY.md).
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: s2t
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: s2t
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-5}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}/${STACK}:/backups
+    entrypoint: ['sh', '/backup.sh']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  edge:
+    name: s2t-edge
+    external: true
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:

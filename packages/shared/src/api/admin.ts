@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { UserRole } from '../enums.js';
 import { TrimmedName } from './common.js';
 
-const Password = z.string().min(8).max(200);
+/** Account password rule (admin forms and the create-admin CLI). */
+export const Password = z.string().min(8).max(200);
 
 export const CreateUserRequest = z.object({
   email: z.email().trim().toLowerCase(),

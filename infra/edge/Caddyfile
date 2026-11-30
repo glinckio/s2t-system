@@ -1,0 +1,66 @@
+{
+	# TLS ends at EasyPanel's Traefik; Caddy only routes paths over plain HTTP.
+	auto_https off
+	servers {
+		# Keep the client IP that Traefik puts in X-Forwarded-For (API uses TRUST_PROXY=2).
+		trusted_proxies static private_ranges
+	}
+}
+
+# One origin per environment: the browser only ever talks to this host.
+# {args[0]} = stack name (prod | staging); containers join the s2t-edge network with
+# aliases <stack>-web, <stack>-api and <stack>-garage.
+(s2t) {
+	encode zstd gzip
+
+	# API and realtime go straight to the API (Traefik + Caddy in front → TRUST_PROXY=2).
+	handle /api/* {
+		reverse_proxy {args[0]}-api:3333
+	}
+	handle /socket.io/* {
+		reverse_proxy {args[0]}-api:3333
+	}
+	# Uptime monitor target (checks the database). Liveness stays internal.
+	handle /health/ready {
+		reverse_proxy {args[0]}-api:3333
+	}
+
+	# Photos: browser uploads with a presigned POST (S3 API); everyone reads via the web endpoint.
+	@upload {
+		method POST
+		path /s2t-media /s2t-media/
+	}
+	handle @upload {
+		request_body {
+			max_size 6MB
+		}
+		reverse_proxy {args[0]}-garage:3900
+	}
+	handle_path /s2t-media/* {
+		@read method GET HEAD
+		handle @read {
+			header Cache-Control "public, max-age=31536000, immutable"
+			reverse_proxy {args[0]}-garage:3902 {
+				header_up Host s2t-media
+			}
+		}
+		respond 405
+	}
+
+	handle {
+		reverse_proxy {args[0]}-web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+http://{$PROD_HOST} {
+	import s2t prod
+}
+
+http://{$STAGING_HOST} {
+	import s2t staging
+}

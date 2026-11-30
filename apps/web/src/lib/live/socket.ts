@@ -14,6 +14,7 @@ let socket: LiveSocket | undefined;
 /**
  * One shared connection per browser tab. Reconnects forever with backoff
  * (TVs must recover on their own after Wi-Fi drops or API restarts).
+ * NEXT_PUBLIC_SOCKET_URL='' means same origin (production: the proxy routes /socket.io to the API).
  */
 export function getLiveSocket(): LiveSocket {
   socket ??= io(

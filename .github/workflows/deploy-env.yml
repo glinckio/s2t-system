@@ -1,0 +1,72 @@
+name: Deploy environment
+
+# Reusable: ships infra files to the server over SSH and runs infra/deploy.sh there.
+on:
+  workflow_call:
+    inputs:
+      stack: { type: string, required: true }
+      environment: { type: string, required: true }
+      host: { type: string, required: true }
+      tag: { type: string, required: true }
+      sha: { type: string, required: true }
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: https://${{ inputs.host }}
+    env:
+      APP_DIR: /srv/s2t/app
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha }}
+
+      - name: Set up SSH (pinned host key)
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host target\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+
+      - name: Ship infra files (env files and backups on the server are untouched)
+        run: |
+          tar czf - infra/deploy.sh infra/edge/docker-compose.yml infra/edge/Caddyfile \
+            infra/app/docker-compose.yml infra/app/garage.toml infra/app/backup.sh \
+            | ssh target "mkdir -p $APP_DIR && tar xzf - -C $APP_DIR && chmod +x $APP_DIR/infra/deploy.sh"
+
+      - name: Deploy
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+          STACK: ${{ inputs.stack }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          # Short-lived token: lets the server pull private GHCR images, removed right after.
+          echo "$GHCR_TOKEN" | ssh target "docker login ghcr.io -u $ACTOR --password-stdin" >/dev/null
+          ssh target "IMAGE_REGISTRY=$REGISTRY $APP_DIR/infra/deploy.sh $STACK $TAG" \
+            || { ssh target "docker logout ghcr.io" >/dev/null; exit 1; }
+          ssh target "docker logout ghcr.io" >/dev/null
+
+      - name: Smoke test
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "https://$HOST/health/ready" && exit 0
+            sleep 5
+          done
+          echo "health check failed"; exit 1
