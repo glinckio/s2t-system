@@ -102,7 +102,7 @@ export function TournamentDetail() {
         value={current}
         onValueChange={(value) => router.replace(`?tab=${String(value)}`, { scroll: false })}
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overflow-y-hidden">
           <TabsList>
             {TABS.map((tab) => (
               <TabsTrigger key={tab} value={tab}>

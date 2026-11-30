@@ -3,6 +3,7 @@
 import { overallTable } from '@s2t/domain';
 import type { LiveGroup, LiveMatch } from '@s2t/shared';
 import { ArrowDownIcon, ArrowUpIcon, ShuffleIcon } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
   TableBody,
@@ -36,16 +38,37 @@ const t = messages.admin.competition;
 
 export function CompetitionTab({ tournament }: { tournament: TournamentDetail }) {
   const divisions = useDivisions(tournament.id);
+  const router = useRouter();
+  const search = useSearchParams();
   if (divisions.isPending) return <Skeleton className="h-32 w-full" />;
   if (!divisions.data?.length) {
     return <p className="text-muted-foreground">{messages.admin.divisions.empty}</p>;
   }
+  // One division at a time (groups, overall table and brackets are long); kept in the URL.
+  const selected =
+    divisions.data.find((d) => d.id === search.get('division')) ?? divisions.data[0]!;
   return (
-    <div className="flex flex-col gap-6">
+    <Tabs
+      value={selected.id}
+      onValueChange={(value) =>
+        router.replace(`?tab=competition&division=${String(value)}`, { scroll: false })
+      }
+    >
+      <div className="overflow-x-auto overflow-y-hidden">
+        <TabsList variant="line">
+          {divisions.data.map((division) => (
+            <TabsTrigger key={division.id} value={division.id}>
+              {divisionLabel(division)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
       {divisions.data.map((division) => (
-        <DivisionCompetitionCard key={division.id} division={division} tournament={tournament} />
+        <TabsContent key={division.id} value={division.id} className="pt-4">
+          <DivisionCompetitionCard division={division} tournament={tournament} />
+        </TabsContent>
       ))}
-    </div>
+    </Tabs>
   );
 }
 
@@ -157,7 +180,7 @@ function DivisionCompetitionCard({
         ) : !drawn ? (
           <p className="text-muted-foreground text-sm">{t.noDraw}</p>
         ) : groups.length === 0 ? null : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 2xl:grid-cols-2">
             {groups.map((group) => (
               <GroupTable
                 key={group.groupId}
