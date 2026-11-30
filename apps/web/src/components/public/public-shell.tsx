@@ -41,7 +41,7 @@ export function PublicShell({
       )}
     >
       {!tv && (
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 pt-4 sm:px-6 lg:px-8">
+        <div className="relative z-20 mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
           <Link href="/" className="rounded-md" aria-label={messages.app.name}>
             <Wordmark />
           </Link>

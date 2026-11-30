@@ -129,6 +129,8 @@ export const messages = {
     standings: 'Classificação',
     bracket: 'Eliminatória',
     divisions: 'Categorias',
+    seeDivisions: 'Ver categorias',
+    spotsLabel: 'Vagas',
     teamsRegistered: 'Times inscritos',
     teamsCount: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
     spots: (confirmed: number, max: number) => `${confirmed} de ${max} vagas preenchidas`,

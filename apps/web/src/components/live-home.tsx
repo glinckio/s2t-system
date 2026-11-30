@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { useLiveFeatured } from '@/hooks/use-live-featured';
 import { messages } from '@/messages/pt-BR';
 import { LiveCarousel } from './public/live-carousel';
+import { ImmersiveHero } from './public/immersive-hero';
 import { FinishedView, RegistrationClosedView, RegistrationOpenView } from './public/status-views';
 import { TournamentHero } from './public/tournament-hero';
 
@@ -24,6 +25,27 @@ export function LiveHome({ tv = false }: { tv?: boolean }) {
 
   const live = tournament.status === 'IN_PROGRESS';
 
+  if (!live) {
+    // Before and after the games: the tournament "poster", then its divisions / results.
+    return (
+      <main className="flex flex-1 flex-col">
+        <ImmersiveHero tournament={tournament} connection={connection} tv={tv} />
+        <div
+          id="categorias"
+          className="mx-auto flex w-full max-w-7xl scroll-mt-4 flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+        >
+          {tournament.status === 'REGISTRATION_OPEN' && (
+            <RegistrationOpenView tournament={tournament} />
+          )}
+          {tournament.status === 'REGISTRATION_CLOSED' && (
+            <RegistrationClosedView tournament={tournament} />
+          )}
+          {tournament.status === 'FINISHED' && <FinishedView tournament={tournament} />}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main
       className={cn(
@@ -31,15 +53,8 @@ export function LiveHome({ tv = false }: { tv?: boolean }) {
         tv ? 'max-w-none gap-4 p-8' : 'max-w-7xl gap-6 p-4 sm:p-6 lg:p-8',
       )}
     >
-      <TournamentHero tournament={tournament} connection={connection} compact={live} tv={tv} />
-      {tournament.status === 'REGISTRATION_OPEN' && (
-        <RegistrationOpenView tournament={tournament} />
-      )}
-      {tournament.status === 'REGISTRATION_CLOSED' && (
-        <RegistrationClosedView tournament={tournament} />
-      )}
-      {live && <LiveCarousel tournament={tournament} seconds={display.carouselSeconds} tv={tv} />}
-      {tournament.status === 'FINISHED' && <FinishedView tournament={tournament} />}
+      <TournamentHero tournament={tournament} connection={connection} compact tv={tv} />
+      <LiveCarousel tournament={tournament} seconds={display.carouselSeconds} tv={tv} />
     </main>
   );
 }
