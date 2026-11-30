@@ -3,6 +3,7 @@ import {
   formatEventDate,
   fromDateInput,
   fromDateTimeLocal,
+  matchPhaseLabel,
   roundLabel,
   slugify,
   sourceLabel,
@@ -79,5 +80,18 @@ describe('tournament date', () => {
     expect(toDateInput(null)).toBe('');
     expect(fromDateInput('2027-02-13')).toBe('2027-02-13');
     expect(fromDateInput('')).toBeNull();
+  });
+});
+
+describe('double elimination labels', () => {
+  it('names losers-bracket slots and phases', () => {
+    expect(sourceLabel('L:4:1')).toBe('Perdedor Semifinal 2');
+    expect(sourceLabel('L:2:0')).toBe('Perdedor Final');
+    expect(sourceLabel('W:2:0')).toBe('Vencedor Final');
+    expect(sourceLabel('R:3:0')).toBe('Vencedor Repescagem 3.1');
+    expect(matchPhaseLabel({ stage: 'LOSERS', round: 2 })).toBe('Repescagem — 2ª rodada');
+    expect(matchPhaseLabel({ stage: 'GRAND_FINAL', round: 1 })).toBe('Grande final');
+    expect(matchPhaseLabel({ stage: 'KNOCKOUT', round: 4 })).toBe('Semifinal');
+    expect(matchPhaseLabel({ stage: 'GROUP', round: 3 })).toBe('Rodada 3');
   });
 });

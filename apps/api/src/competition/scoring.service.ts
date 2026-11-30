@@ -23,7 +23,7 @@ import { type DomainEvent, DomainEventsService } from '../events/domain-events.s
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadDivisionContext, rulesForStage, type Db } from './division-context.js';
-import { setNextRoundSlot } from './knockout.service.js';
+import { advanceFromMatch } from './knockout.service.js';
 import { matchViewSelect } from './competition-queries.service.js';
 import { isClosed, parseSets } from './match-mapping.js';
 
@@ -37,6 +37,10 @@ const matchSelect = {
   teamAId: true,
   teamBId: true,
   winnerId: true,
+  winnerNextMatchId: true,
+  winnerNextSide: true,
+  loserNextMatchId: true,
+  loserNextSide: true,
   sets: true,
   version: true,
   startedAt: true,
@@ -335,8 +339,7 @@ async function loadRallies(tx: Db, matchId: string): Promise<Side[]> {
 }
 
 async function pushNext(tx: Db, match: LoadedMatch, winnerId: string | null, ids: string[]) {
-  const next = await setNextRoundSlot(tx, match, winnerId);
-  if (next) ids.push(next);
+  ids.push(...(await advanceFromMatch(tx, match, winnerId)));
 }
 
 function snapshot(match: LoadedMatch) {

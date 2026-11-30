@@ -28,7 +28,7 @@ import {
 import { qk, useCompetition, useDivisions, useTeams } from '@/lib/admin-queries';
 import type { Division, TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
-import { divisionLabel, roundLabel, sourceLabel } from '@/lib/format';
+import { divisionLabel, matchPhaseLabel, sourceLabel } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -86,7 +86,8 @@ function DivisionCompetitionCard({
   });
 
   const groups = competition.data?.groups ?? [];
-  const knockoutMatches = (competition.data?.matches ?? []).filter((m) => m.stage === 'KNOCKOUT');
+  // Every bracket match: single elimination, or winners + losers + grand final.
+  const knockoutMatches = (competition.data?.matches ?? []).filter((m) => m.stage !== 'GROUP');
   const allMatches = competition.data?.matches ?? [];
   const drawn = groups.length > 0 || allMatches.length > 0;
   const format = division.rules.format;
@@ -176,16 +177,34 @@ function DivisionCompetitionCard({
           <OverallTable groups={groups} qualifiers={qualifiers} names={names} />
         )}
 
-        {knockoutMatches.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <h3 className="font-semibold">{messages.competition.knockout}</h3>
-            {[...new Set(knockoutMatches.map((m) => m.round))]
-              .sort((a, b) => b - a)
-              .map((round) => (
+        {(['KNOCKOUT', 'LOSERS', 'GRAND_FINAL'] as const).map((stage) => {
+          const matches = knockoutMatches.filter((m) => m.stage === stage);
+          if (matches.length === 0) return null;
+          const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) =>
+            stage === 'KNOCKOUT' ? b - a : a - b,
+          );
+          const title =
+            stage === 'LOSERS'
+              ? messages.competition.losersBracket
+              : stage === 'GRAND_FINAL'
+                ? messages.competition.grandFinal
+                : format === 'DOUBLE_ELIMINATION'
+                  ? messages.competition.winnersBracket
+                  : messages.competition.knockout;
+          return (
+            <div key={stage} className="flex flex-col gap-3">
+              <h3 className="font-semibold">{title}</h3>
+              {rounds.map((round) => (
                 <div key={round} className="flex flex-col gap-2">
-                  <p className="text-muted-foreground text-sm font-medium">{roundLabel(round)}</p>
+                  {stage !== 'GRAND_FINAL' && (
+                    <p className="text-muted-foreground text-sm font-medium">
+                      {stage === 'LOSERS'
+                        ? messages.competition.roundOrdinal(round)
+                        : matchPhaseLabel({ stage, round })}
+                    </p>
+                  )}
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {knockoutMatches
+                    {matches
                       .filter((m) => m.round === round)
                       .map((m) => (
                         <BracketMatch key={m.id} match={m} name={name} />
@@ -193,8 +212,9 @@ function DivisionCompetitionCard({
                   </div>
                 </div>
               ))}
-          </div>
-        )}
+            </div>
+          );
+        })}
       </CardContent>
     </Card>
   );

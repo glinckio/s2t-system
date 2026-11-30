@@ -1,6 +1,6 @@
 import type { LiveGroup, LiveMatch, PublicDivision } from '@s2t/shared';
 import { cn } from 'cn';
-import { roundLabel } from '@/lib/format';
+import { matchPhaseLabel } from '@/lib/format';
 import { qualifiedTeams } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
 import { TeamDisplay } from './team-display';
@@ -76,32 +76,57 @@ export function GroupTable({
   );
 }
 
-/** Knockout rounds as columns (stacked on phones). */
+/**
+ * Bracket rounds as columns (stacked on phones). Double elimination shows three blocks:
+ * winners bracket, losers bracket ("repescagem") and the grand final.
+ */
 export function Bracket({ division, tv = false }: { division: PublicDivision; tv?: boolean }) {
-  const knockout = division.matches.filter((m) => m.stage === 'KNOCKOUT');
-  const rounds = [...new Set(knockout.map((m) => m.round))].sort((a, b) => b - a);
   const isDuo = division.modality === 'DUO';
+  const winners = division.matches.filter((m) => m.stage === 'KNOCKOUT');
+  const losers = division.matches.filter((m) => m.stage === 'LOSERS');
+  const grandFinal = division.matches.filter((m) => m.stage === 'GRAND_FINAL');
+  const double = losers.length > 0 || grandFinal.length > 0;
 
-  return (
-    <div className="grid gap-3 md:auto-cols-fr md:grid-flow-col">
-      {rounds.map((round) => (
-        <div key={round} className="flex flex-col gap-2">
-          <p
-            className={cn(
-              'text-muted-foreground font-semibold uppercase',
-              tv ? 'text-base' : 'text-xs',
-            )}
-          >
-            {roundLabel(round)}
-          </p>
-          {knockout
-            .filter((m) => m.round === round)
-            .sort((a, b) => a.position - b.position)
-            .map((m) => (
-              <BracketMatch key={m.id} match={m} division={division} isDuo={isDuo} />
-            ))}
+  const block = (title: string | null, matches: LiveMatch[], descending: boolean) => {
+    const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) =>
+      descending ? b - a : a - b,
+    );
+    return (
+      <div className="flex flex-col gap-2">
+        {title && <p className={cn('font-bold', tv ? 'text-xl' : 'text-sm')}>{title}</p>}
+        <div className="grid gap-3 md:auto-cols-fr md:grid-flow-col">
+          {rounds.map((round) => (
+            <div key={round} className="flex flex-col gap-2">
+              <p
+                className={cn(
+                  'text-muted-foreground font-semibold uppercase',
+                  tv ? 'text-base' : 'text-xs',
+                )}
+              >
+                {/* Inside the "Repescagem" block, "2ª rodada" is enough. */}
+                {matches[0]!.stage === 'LOSERS'
+                  ? messages.competition.roundOrdinal(round)
+                  : matchPhaseLabel({ stage: matches[0]!.stage, round })}
+              </p>
+              {matches
+                .filter((m) => m.round === round)
+                .sort((a, b) => a.position - b.position)
+                .map((m) => (
+                  <BracketMatch key={m.id} match={m} division={division} isDuo={isDuo} />
+                ))}
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+    );
+  };
+
+  if (!double) return block(null, winners, true);
+  return (
+    <div className="flex flex-col gap-5">
+      {block(messages.competition.winnersBracket, winners, true)}
+      {losers.length > 0 && block(messages.competition.losersBracket, losers, false)}
+      {grandFinal.length > 0 && block(null, grandFinal, false)}
     </div>
   );
 }
@@ -146,7 +171,7 @@ export function DivisionStandings({
   division: PublicDivision;
   tv?: boolean;
 }) {
-  const hasKnockout = division.matches.some((m) => m.stage === 'KNOCKOUT');
+  const hasKnockout = division.matches.some((m) => m.stage !== 'GROUP');
   if (hasKnockout) return <Bracket division={division} tv={tv} />;
   const qualified = qualifiedTeams(division);
   return (

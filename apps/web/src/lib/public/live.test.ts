@@ -165,4 +165,39 @@ describe('podiumFor', () => {
     const pending = division('d', 0, [match({ status: 'SCHEDULED' })], { groups });
     expect(podiumFor(pending)).toBeNull();
   });
+
+  it('double elimination: grand final for 1st/2nd, losers-bracket final for 3rd', () => {
+    const d = division('d', 0, [
+      match({
+        stage: 'LOSERS',
+        round: 1,
+        teamAId: 'd',
+        teamBId: 'c',
+        status: 'FINISHED',
+        winnerId: 'c',
+      }),
+      match({
+        stage: 'LOSERS',
+        round: 2,
+        teamAId: 'c',
+        teamBId: 'b',
+        status: 'FINISHED',
+        winnerId: 'b',
+      }),
+      match({
+        stage: 'GRAND_FINAL',
+        round: 1,
+        teamAId: 'a',
+        teamBId: 'b',
+        status: 'FINISHED',
+        winnerId: 'b',
+      }),
+    ]);
+    expect(podiumFor(d)).toEqual({ champion: 'b', runnerUp: 'a', third: ['c'] });
+
+    const pending = division('d', 0, [
+      match({ stage: 'GRAND_FINAL', round: 1, teamAId: 'a', teamBId: 'b', status: 'SCHEDULED' }),
+    ]);
+    expect(podiumFor(pending)).toBeNull();
+  });
 });

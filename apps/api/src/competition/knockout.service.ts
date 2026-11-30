@@ -7,6 +7,8 @@ import {
   planKnockout,
   rankQualifiers,
 } from '@s2t/domain';
+import type { MatchStage } from '@s2t/shared';
+import type { Side } from '@s2t/domain';
 import { conflict, unprocessable } from '../common/app-exception.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,9 +18,15 @@ import { computeDivisionStandings } from './standings.service.js';
 interface KnockoutSlotMatch {
   id: string;
   divisionId: string;
-  stage: 'GROUP' | 'KNOCKOUT';
+  stage: MatchStage;
   round: number;
   position: number;
+  teamAId: string | null;
+  teamBId: string | null;
+  winnerNextMatchId: string | null;
+  winnerNextSide: Side | null;
+  loserNextMatchId: string | null;
+  loserNextSide: Side | null;
 }
 
 @Injectable()
@@ -107,26 +115,60 @@ export class KnockoutService {
 }
 
 /**
- * Puts `teamId` (or clears it with null) in the next-round slot fed by `match`.
- * Fails if the next match already started with a different team there.
- * Returns the id of the next match when it changed (for realtime events).
+ * Moves the teams of a finished match forward (or clears them with winnerId = null when
+ * the result is undone): the winner to its next match, and in a double elimination the
+ * loser to the losers bracket. Fails if a target match already started with a different
+ * team there. Returns the ids of the matches that changed (for realtime events).
  */
-export async function setNextRoundSlot(
+export async function advanceFromMatch(
   tx: Db,
   match: KnockoutSlotMatch,
+  winnerId: string | null,
+): Promise<string[]> {
+  if (match.stage === 'GROUP') return [];
+  const changed: string[] = [];
+
+  if (match.winnerNextMatchId && match.winnerNextSide) {
+    const id = await fillSlot(tx, match.winnerNextMatchId, match.winnerNextSide, winnerId);
+    if (id) changed.push(id);
+  } else if (match.stage === 'KNOCKOUT') {
+    // Single elimination: the next slot follows from round/position.
+    const slot = nextSlot(match.round, match.position);
+    if (slot) {
+      const next = await tx.match.findFirst({
+        where: {
+          divisionId: match.divisionId,
+          stage: 'KNOCKOUT',
+          round: slot.round,
+          position: slot.position,
+        },
+        select: { id: true },
+      });
+      if (next) {
+        const id = await fillSlot(tx, next.id, slot.side, winnerId);
+        if (id) changed.push(id);
+      }
+    }
+  }
+
+  if (match.loserNextMatchId && match.loserNextSide) {
+    const loserId =
+      winnerId === null ? null : winnerId === match.teamAId ? match.teamBId : match.teamAId;
+    const id = await fillSlot(tx, match.loserNextMatchId, match.loserNextSide, loserId);
+    if (id) changed.push(id);
+  }
+  return changed;
+}
+
+/** Sets one side of a scheduled match. Returns its id when something changed. */
+async function fillSlot(
+  tx: Db,
+  matchId: string,
+  side: Side,
   teamId: string | null,
 ): Promise<string | null> {
-  if (match.stage !== 'KNOCKOUT') return null;
-  const slot = nextSlot(match.round, match.position);
-  if (!slot) return null;
-
-  const next = await tx.match.findFirst({
-    where: {
-      divisionId: match.divisionId,
-      stage: 'KNOCKOUT',
-      round: slot.round,
-      position: slot.position,
-    },
+  const next = await tx.match.findUnique({
+    where: { id: matchId },
     select: {
       id: true,
       status: true,
@@ -136,17 +178,15 @@ export async function setNextRoundSlot(
     },
   });
   if (!next) return null;
-
-  const current = slot.side === 'A' ? next.teamAId : next.teamBId;
+  const current = side === 'A' ? next.teamAId : next.teamBId;
   if (current === teamId) return null;
   if (next.status !== 'SCHEDULED' || next._count.rallies > 0) {
     throw conflict('MATCH_NEXT_ALREADY_STARTED', { nextMatchId: next.id });
   }
-
   await tx.match.update({
     where: { id: next.id },
     data: {
-      ...(slot.side === 'A' ? { teamAId: teamId } : { teamBId: teamId }),
+      ...(side === 'A' ? { teamAId: teamId } : { teamBId: teamId }),
       version: { increment: 1 },
     },
   });

@@ -66,8 +66,18 @@ export function sourceLabel(value: string | null | undefined): string {
     return `${source.position}º ${messages.competition.group} ${groupLetter(source.groupIndex)}`;
   }
   if (source.kind === 'SEED') return `${messages.competition.seed} ${source.seed}`;
-  return `${messages.competition.winnerOf} ${roundLabel(source.round)} ${source.position + 1}`;
+  if (source.kind === 'LOSER') {
+    return `${messages.competition.loserOf} ${roundLabel(source.round)}${matchNumber(source)}`;
+  }
+  if (source.kind === 'LOSERS_WINNER') {
+    return `${messages.competition.winnerOf} ${messages.competition.losersShort} ${source.round}.${source.position + 1}`;
+  }
+  return `${messages.competition.winnerOf} ${roundLabel(source.round)}${matchNumber(source)}`;
 }
+
+/** " 2" for "Semifinal 2"; nothing for the final, which is a single match. */
+const matchNumber = (source: { round: number; position: number }) =>
+  source.round === 2 ? '' : ` ${source.position + 1}`;
 
 /**
  * <input type="datetime-local"> works in the browser's local time.
@@ -110,7 +120,26 @@ export function compareMatches(
     if (!b.scheduledAt) return -1;
     return a.scheduledAt < b.scheduledAt ? -1 : 1;
   }
-  if (a.stage !== b.stage) return a.stage === 'GROUP' ? -1 : 1;
-  if (a.round !== b.round) return a.stage === 'GROUP' ? a.round - b.round : b.round - a.round;
+  if (a.stage !== b.stage) return STAGE_ORDER[a.stage]! - STAGE_ORDER[b.stage]!;
+  if (a.round !== b.round) {
+    // Group and losers rounds count up (1, 2…); bracket rounds are sizes counting down (8, 4, 2).
+    return a.stage === 'KNOCKOUT' ? b.round - a.round : a.round - b.round;
+  }
   return a.position - b.position;
+}
+
+const STAGE_ORDER: Record<string, number> = { GROUP: 0, KNOCKOUT: 1, LOSERS: 2, GRAND_FINAL: 3 };
+
+/** "Rodada 2", "Semifinal", "Repescagem — 3ª rodada", "Grande final". */
+export function matchPhaseLabel(match: { stage: string; round: number }): string {
+  switch (match.stage) {
+    case 'GROUP':
+      return `${messages.competition.round} ${match.round}`;
+    case 'LOSERS':
+      return messages.competition.losersRound(match.round);
+    case 'GRAND_FINAL':
+      return messages.competition.grandFinal;
+    default:
+      return roundLabel(match.round);
+  }
 }

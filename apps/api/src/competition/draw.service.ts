@@ -7,8 +7,10 @@ import {
   distributeIntoGroups,
   encodeSource,
   groupLabel,
+  planDoubleElimination,
   planKnockout,
   roundRobinRounds,
+  type Seeded,
   seedTeams,
 } from '@s2t/domain';
 import { ErrorCode } from '@s2t/shared';
@@ -76,6 +78,9 @@ export class DrawService {
           });
           break;
         }
+        case 'DOUBLE_ELIMINATION':
+          await createDoubleElimination(tx, divisionId, seedTeams(teams, secureRng));
+          break;
         default:
           throw unprocessable('FORMAT_NOT_AVAILABLE', { format: ctx.rules.format });
       }
@@ -142,5 +147,48 @@ async function createGroups(tx: Db, divisionId: string, groups: string[][]): Pro
       })),
     );
     await tx.match.createMany({ data: matches });
+  }
+}
+
+const STAGE_OF = { WINNERS: 'KNOCKOUT', LOSERS: 'LOSERS', GRAND_FINAL: 'GRAND_FINAL' } as const;
+
+/**
+ * Winners bracket + losers bracket + grand final. Every match stores where its winner and
+ * loser go next, because a double elimination cannot be derived from round/position.
+ */
+async function createDoubleElimination(
+  tx: Db,
+  divisionId: string,
+  seeded: Seeded[],
+): Promise<void> {
+  const plan = planDoubleElimination(seeded);
+  const ids = new Map<string, string>();
+  for (const m of plan) {
+    const created = await tx.match.create({
+      data: {
+        divisionId,
+        stage: STAGE_OF[m.bracket],
+        round: m.round,
+        position: m.position,
+        teamAId: m.teamAId,
+        teamBId: m.teamBId,
+        teamASourceLabel: encodeSource(m.sourceA),
+        teamBSourceLabel: encodeSource(m.sourceB),
+      },
+      select: { id: true },
+    });
+    ids.set(m.key, created.id);
+  }
+  for (const m of plan) {
+    if (!m.winnerTo && !m.loserTo) continue;
+    await tx.match.update({
+      where: { id: ids.get(m.key)! },
+      data: {
+        winnerNextMatchId: m.winnerTo ? ids.get(m.winnerTo.key)! : null,
+        winnerNextSide: m.winnerTo?.side ?? null,
+        loserNextMatchId: m.loserTo ? ids.get(m.loserTo.key)! : null,
+        loserNextSide: m.loserTo?.side ?? null,
+      },
+    });
   }
 }

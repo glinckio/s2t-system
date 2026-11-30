@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { compareMatches, divisionLabel, formatTime, roundLabel } from '@/lib/format';
+import { compareMatches, divisionLabel, formatTime, matchPhaseLabel } from '@/lib/format';
 import type { ScorekeeperListItem } from '@/lib/scoring/types';
 import { messages } from '@/messages/pt-BR';
 
@@ -50,10 +50,7 @@ export function MatchesScreen() {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs">
-                      {divisionLabel(m.division)} ·{' '}
-                      {m.stage === 'GROUP'
-                        ? `${messages.competition.round} ${m.round}`
-                        : roundLabel(m.round)}
+                      {divisionLabel(m.division)} · {matchPhaseLabel(m)}
                       {m.scheduledAt && ` · ${formatTime(m.scheduledAt)}`}
                     </p>
                     <p className="truncate text-base font-medium">{m.teamA?.name}</p>

@@ -84,6 +84,13 @@ export const messages = {
     group: 'Grupo',
     seed: 'Cabeça de chave',
     winnerOf: 'Vencedor',
+    loserOf: 'Perdedor',
+    losersRound: (n: number) => `Repescagem — ${n}ª rodada`,
+    losersShort: 'Repescagem',
+    roundOrdinal: (n: number) => `${n}ª rodada`,
+    grandFinal: 'Grande final',
+    winnersBracket: 'Chave dos vencedores',
+    losersBracket: 'Repescagem (chave dos perdedores)',
     groupStage: 'Fase de grupos',
     knockout: 'Eliminatória',
     round: 'Rodada',
@@ -299,7 +306,7 @@ export const messages = {
         GROUPS_KNOCKOUT: 'Fase de grupos + eliminatória',
         ROUND_ROBIN: 'Pontos corridos (todos contra todos)',
         SINGLE_ELIMINATION: 'Eliminatória simples',
-        DOUBLE_ELIMINATION: 'Dupla eliminatória (em breve)',
+        DOUBLE_ELIMINATION: 'Dupla eliminatória',
       } as Record<CompetitionFormat, string>,
       formatHints: {
         GROUPS_KNOCKOUT:
@@ -309,7 +316,7 @@ export const messages = {
         SINGLE_ELIMINATION:
           'Chave desde o início: perdeu, está fora. Os cabeças de chave ficam com as folgas.',
         DOUBLE_ELIMINATION:
-          'Quem perde uma vez vai para a chave dos perdedores; só sai com duas derrotas. Disponível em breve.',
+          'Quem perde uma vez vai para a repescagem (chave dos perdedores); só sai com duas derrotas. O campeão da repescagem enfrenta o da chave dos vencedores na grande final.',
       } as Record<CompetitionFormat, string>,
       sections: {
         who: 'Quem joga',
@@ -381,7 +388,10 @@ export const messages = {
         everyoneAdvances: 'Atenção: todos os times passam — a fase de grupos não elimina ninguém.',
         notEveryWinner: (groups: number) =>
           `Atenção: com menos de ${groups} classificados, nem todo 1º colocado passa.`,
-        comingSoon: 'A dupla eliminatória chega na próxima atualização.',
+        doubleElimination: (teams: number, size: number, round: string) =>
+          `${teams} times na chave dos vencedores (chave de ${size}, começando ${inRound(round)}); quem perde vai para a repescagem e só sai com duas derrotas.`,
+        grandFinalNote:
+          'A grande final é um jogo só: campeão dos vencedores × campeão da repescagem.',
       },
     },
     courts: {

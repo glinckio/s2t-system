@@ -49,6 +49,17 @@ describe('describeFormat', () => {
     ]);
   });
 
+  it('double elimination: bracket, losers bracket and 2n − 2 matches', () => {
+    expect(
+      describeFormat({ format: 'DOUBLE_ELIMINATION', groupCount: 1, qualifiers: 0, teams: 6 }),
+    ).toEqual([
+      '6 times na chave dos vencedores (chave de 8, começando nas Quartas de final); quem perde vai para a repescagem e só sai com duas derrotas.',
+      '2 times passam direto (folga) das Quartas de final.',
+      'A grande final é um jogo só: campeão dos vencedores × campeão da repescagem.',
+      'Total: 10 jogos.',
+    ]);
+  });
+
   it('warns about formats that make no sense', () => {
     const tooMany = describeFormat({
       format: 'GROUPS_KNOCKOUT',
@@ -63,9 +74,6 @@ describe('describeFormat', () => {
     expect(
       describeFormat({ format: 'GROUPS_KNOCKOUT', groupCount: 4, qualifiers: 2, teams: 16 }),
     ).toContain('Atenção: com menos de 4 classificados, nem todo 1º colocado passa.');
-    expect(describeFormat({ format: 'DOUBLE_ELIMINATION', groupCount: 1, qualifiers: 0 })).toEqual([
-      'A dupla eliminatória chega na próxima atualização.',
-    ]);
   });
 });
 

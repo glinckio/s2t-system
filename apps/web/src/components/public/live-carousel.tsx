@@ -142,7 +142,7 @@ function Slide({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
       </div>
       <aside className="flex flex-col gap-3">
         <h2 className={cn('font-bold', tv ? 'text-3xl' : 'text-xl')}>
-          {division.matches.some((m) => m.stage === 'KNOCKOUT') ? t.bracket : t.standings}
+          {division.matches.some((m) => m.stage !== 'GROUP') ? t.bracket : t.standings}
         </h2>
         <DivisionStandings division={division} tv={tv} />
       </aside>

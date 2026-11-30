@@ -56,7 +56,7 @@ export const toServerMatch = (m: {
 
 export function rulesFor(match: Pick<ScorekeeperMatch, 'stage' | 'division'>): MatchRules {
   const rules = match.division.rules;
-  return match.stage === 'KNOCKOUT' && rules.knockoutMatchRules
+  return match.stage !== 'GROUP' && rules.knockoutMatchRules
     ? rules.knockoutMatchRules
     : rules.groupMatchRules;
 }

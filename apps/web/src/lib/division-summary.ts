@@ -33,7 +33,15 @@ export function describeFormat({ format, groupCount, qualifiers, teams }: Format
   const lines: string[] = [];
   const prefix = (line: string) => (known ? line : `${t.example}: ${line}`);
 
-  if (format === 'DOUBLE_ELIMINATION') return [t.comingSoon];
+  if (format === 'DOUBLE_ELIMINATION') {
+    const n = known ? teams : 8;
+    const size = bracketSizeFor(n);
+    lines.push(prefix(t.doubleElimination(n, size, roundLabel(size))));
+    if (size > n) lines.push(t.byes(size - n, roundLabel(size)));
+    lines.push(t.grandFinalNote);
+    lines.push(t.totalMatches(2 * n - 2));
+    return lines;
+  }
 
   if (format === 'ROUND_ROBIN') {
     const n = known ? teams : 5;

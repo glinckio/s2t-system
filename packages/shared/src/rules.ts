@@ -26,7 +26,7 @@ export type MatchRules = z.infer<typeof MatchRules>;
  *   picks the qualifiers (best 1st places, then 2nd, 3rd…) for a single-elimination bracket.
  * - ROUND_ROBIN: everybody plays everybody in one table; the leader is the champion.
  * - SINGLE_ELIMINATION: straight bracket from the start (seeds first, the rest drawn).
- * - DOUBLE_ELIMINATION: winners + losers brackets (coming next; not playable yet).
+ * - DOUBLE_ELIMINATION: winners + losers brackets and a grand final; out after two losses.
  */
 export const CompetitionFormat = z.enum([
   'GROUPS_KNOCKOUT',
@@ -41,6 +41,7 @@ export const PLAYABLE_FORMATS: readonly CompetitionFormat[] = [
   'GROUPS_KNOCKOUT',
   'ROUND_ROBIN',
   'SINGLE_ELIMINATION',
+  'DOUBLE_ELIMINATION',
 ];
 
 export const GroupStageConfig = z

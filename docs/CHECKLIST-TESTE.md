@@ -109,7 +109,8 @@ conforme o tipo. Crie as três:
 | Duração média de um jogo (minutos)                  | 30                            | 30                | 40                   |
 
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
-- [ ] "Dupla eliminatória (em breve)" aparece na lista, mas não deixa salvar.
+- [ ] Crie também uma divisão extra de **Dupla eliminatória** (ex.: Dupla Feminina, 6 times) para
+      testar a seção 7.6.
 - [ ] O quadro **Como vai ficar** muda enquanto você digita. Teste o exemplo dos melhores 3º:
       tipo "Fase de grupos + eliminatória", **3 grupos** e **8 passam** → "Passam 8: os 2 primeiros de
       cada grupo + os 2 melhores 3º colocados" e "A eliminatória começa nas Quartas de final".
@@ -329,6 +330,20 @@ Com todos os jogos de grupo encerrados → **Gerar eliminatória**:
 - [ ] Vencedores das semifinais vão sozinhos para a final.
 
 ---
+
+### 7.6 Dupla eliminatória
+
+Na divisão de dupla eliminatória, **Montar chave** (com inscrições encerradas):
+
+- [ ] Aparecem três blocos: **Chave dos vencedores**, **Repescagem (chave dos perdedores)** e
+      **Grande final**. Com 6 times: 10 jogos no total.
+- [ ] Ao terminar um jogo da chave dos vencedores, o vencedor avança e o **perdedor aparece na
+      repescagem**, sem recarregar a página.
+- [ ] Zerar esse jogo (Jogos → Zerar jogo) tira os dois times dos jogos seguintes.
+- [ ] Quem perde na repescagem não aparece em mais nenhum jogo (eliminado com 2 derrotas).
+- [ ] Faça o 2º colocado ganhar a final da chave dos vencedores: o 1º volta pela final da
+      repescagem e pode ser campeão na grande final.
+- [ ] Pódio: campeão e vice pela grande final; 3º = quem perdeu a final da repescagem.
 
 ## 8. Finalizar
 

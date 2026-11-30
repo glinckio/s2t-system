@@ -79,6 +79,21 @@ const loserOf = (m: LiveMatch) => (m.winnerId === m.teamAId ? m.teamBId : m.team
 
 /** Final placings of a division, or null while it is still being played. */
 export function podiumFor(division: PublicDivision): Podium | null {
+  // Double elimination: grand final decides 1st and 2nd; the losers-bracket final, 3rd.
+  const grandFinal = division.matches.find((m) => m.stage === 'GRAND_FINAL');
+  if (grandFinal) {
+    if (!closed(grandFinal) || !grandFinal.winnerId) return null;
+    const losers = division.matches.filter((m) => m.stage === 'LOSERS');
+    const lastRound = Math.max(...losers.map((m) => m.round));
+    const losersFinal = losers.find((m) => m.round === lastRound);
+    const third = losersFinal && closed(losersFinal) ? loserOf(losersFinal) : null;
+    return {
+      champion: grandFinal.winnerId,
+      runnerUp: loserOf(grandFinal),
+      third: third ? [third] : [],
+    };
+  }
+
   const knockout = division.matches.filter((m) => m.stage === 'KNOCKOUT');
   if (knockout.length > 0) {
     const final = knockout.find((m) => m.round === 2);

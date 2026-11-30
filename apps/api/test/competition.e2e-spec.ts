@@ -3,7 +3,7 @@ import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } f
 
 interface MatchView {
   id: string;
-  stage: 'GROUP' | 'KNOCKOUT';
+  stage: 'GROUP' | 'KNOCKOUT' | 'LOSERS' | 'GRAND_FINAL';
   groupId: string | null;
   round: number;
   position: number;
@@ -478,20 +478,59 @@ describe('Competition flow (e2e)', () => {
     expect(comp.matches.every((m) => m.stage === 'GROUP')).toBe(true);
   });
 
-  it('rejects more qualifiers than teams and formats that are not available yet', async () => {
+  it('rejects more qualifiers than confirmed teams', async () => {
     const { divisionId } = await setup(3, groupsKnockout(1, 4));
     const res = await admin.post(`/api/divisions/${divisionId}/draw`).expect(422);
     expect(res.body.code).toBe('BRACKET_QUALIFIERS_EXCEED_TEAMS');
+  });
 
-    const t = await admin.post('/api/tournaments').send({ name: 'Outro', slug: 'outro' });
-    const de = await admin
-      .post(`/api/tournaments/${t.body.id}/divisions`)
-      .send({
-        modality: 'DUO',
-        category: 'MALE',
-        rules: { ...singleElimination, format: 'DOUBLE_ELIMINATION' },
-      })
-      .expect(422);
-    expect(de.body.code).toBe('FORMAT_NOT_AVAILABLE');
+  it('double elimination: losers drop to the losers bracket, grand final decides', async () => {
+    const { tournamentId, divisionId, teams } = await setup(6, {
+      ...singleElimination,
+      format: 'DOUBLE_ELIMINATION',
+    });
+    await admin.post(`/api/divisions/${divisionId}/draw`).expect(204);
+    let comp = await competition(divisionId);
+    // 6 teams → 2n − 2 = 10 matches across three stages.
+    expect(comp.matches).toHaveLength(10);
+    expect(comp.matches.filter((m) => m.stage === 'GRAND_FINAL')).toHaveLength(1);
+    expect(comp.matches.filter((m) => m.stage === 'LOSERS').length).toBeGreaterThan(0);
+
+    await status(tournamentId, 'IN_PROGRESS');
+    const strength = new Map(teams.map((t) => [t.id, t.strength]));
+
+    // A first-round winners match: its loser must appear in the losers bracket.
+    const opener = comp.matches.find(
+      (m) => m.stage === 'KNOCKOUT' && m.round === 8 && m.teamAId && m.teamBId,
+    )!;
+    await playManual(await getMatch(opener.id), strength);
+    const played = await getMatch(opener.id);
+    const loser = played.winnerId === played.teamAId ? played.teamBId : played.teamAId;
+    comp = await competition(divisionId);
+    const dropped = comp.matches.find(
+      (m) => m.stage === 'LOSERS' && (m.teamAId === loser || m.teamBId === loser),
+    );
+    expect(dropped).toBeDefined();
+
+    // Undoing the result takes both teams back out of the next matches.
+    await admin
+      .post(`/api/matches/${played.id}/reset`)
+      .send({ version: played.version })
+      .expect(200);
+    comp = await competition(divisionId);
+    expect(
+      comp.matches.some(
+        (m) => m.stage !== 'KNOCKOUT' && (m.teamAId === loser || m.teamBId === loser),
+      ),
+    ).toBe(false);
+
+    await playAllPending(divisionId, strength);
+    comp = await competition(divisionId);
+    const grandFinal = comp.matches.find((m) => m.stage === 'GRAND_FINAL')!;
+    expect(grandFinal.status).toBe('FINISHED');
+    // Stronger team always wins → the strongest team (Time 1) is champion.
+    const strongest = teams.reduce((a, b) => (a.strength > b.strength ? a : b)).id;
+    expect(grandFinal.winnerId).toBe(strongest);
+    expect(comp.matches.every((m) => m.status === 'FINISHED')).toBe(true);
   });
 });

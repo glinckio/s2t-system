@@ -27,7 +27,8 @@ export type MatchStatus = z.infer<typeof MatchStatus>;
 export const UserRole = z.enum(['ADMIN', 'SCOREKEEPER']);
 export type UserRole = z.infer<typeof UserRole>;
 
-export const MatchStage = z.enum(['GROUP', 'KNOCKOUT']);
+/** KNOCKOUT = single-elimination bracket or the winners bracket of a double elimination. */
+export const MatchStage = z.enum(['GROUP', 'KNOCKOUT', 'LOSERS', 'GRAND_FINAL']);
 export type MatchStage = z.infer<typeof MatchStage>;
 
 export const RegistrationSource = z.enum(['PUBLIC_FORM', 'ADMIN']);

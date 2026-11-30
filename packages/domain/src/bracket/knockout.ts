@@ -6,7 +6,11 @@ import { type FirstRound, overallTable } from './bracket.js';
 export type SlotSource =
   | { kind: 'GROUP'; groupIndex: number; position: number }
   | { kind: 'SEED'; seed: number }
-  | { kind: 'WINNER'; round: number; position: number };
+  | { kind: 'WINNER'; round: number; position: number }
+  /** Double elimination: loser of a winners-bracket match. */
+  | { kind: 'LOSER'; round: number; position: number }
+  /** Double elimination: winner of a losers-bracket match (round = 1..n). */
+  | { kind: 'LOSERS_WINNER'; round: number; position: number };
 
 export interface PlannedKnockoutMatch {
   /** Round size: 8 = quarterfinal, 4 = semifinal, 2 = final. */
@@ -28,6 +32,10 @@ export function encodeSource(source: SlotSource): string {
       return `S:${source.seed}`;
     case 'WINNER':
       return `W:${source.round}:${source.position}`;
+    case 'LOSER':
+      return `L:${source.round}:${source.position}`;
+    case 'LOSERS_WINNER':
+      return `R:${source.round}:${source.position}`;
   }
 }
 
@@ -40,6 +48,8 @@ export function decodeSource(value: string): SlotSource | null {
   if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
   if (kind === 'G') return { kind: 'GROUP', groupIndex: x, position: y };
   if (kind === 'W') return { kind: 'WINNER', round: x, position: y };
+  if (kind === 'L') return { kind: 'LOSER', round: x, position: y };
+  if (kind === 'R') return { kind: 'LOSERS_WINNER', round: x, position: y };
   return null;
 }
 

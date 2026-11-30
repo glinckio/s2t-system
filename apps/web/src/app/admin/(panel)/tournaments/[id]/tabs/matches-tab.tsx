@@ -11,8 +11,8 @@ import {
   compareMatches,
   divisionLabel,
   formatDateTime,
-  roundLabel,
   sourceLabel,
+  matchPhaseLabel,
 } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 import { MatchDialog } from './match-dialog';
@@ -91,10 +91,7 @@ export function MatchesTab({ tournament }: { tournament: TournamentDetail }) {
               >
                 <div className="min-w-0">
                   <p className="text-muted-foreground text-xs">
-                    {division && divisionLabel(division)} ·{' '}
-                    {m.stage === 'GROUP'
-                      ? `${messages.competition.round} ${m.round}`
-                      : roundLabel(m.round)}
+                    {division && divisionLabel(division)} · {matchPhaseLabel(m)}
                     {m.courtId && ` · ${courtById.get(m.courtId) ?? ''}`}
                     {m.scheduledAt && ` · ${formatDateTime(m.scheduledAt)}`}
                   </p>
