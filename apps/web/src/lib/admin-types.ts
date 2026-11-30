@@ -23,6 +23,8 @@ export interface Tournament {
   status: TournamentStatus;
   bannerUrl: string | null;
   registrationInstructions: string | null;
+  /** Local time of the first match (e.g. 08:00). */
+  firstMatchTime: string;
   version: number;
   createdAt: string;
 }
@@ -41,6 +43,8 @@ export interface Division {
   sortOrder: number;
   version: number;
   _count?: { teams: number; matches: number };
+  /** Courts this division plays on. */
+  courts?: { courtId: string }[];
 }
 
 export interface Court {
@@ -49,6 +53,8 @@ export interface Court {
   name: string;
   sortOrder: number;
   scorekeeperId: string | null;
+  /** Divisions played on this court, in order. */
+  divisions?: { divisionId: string }[];
 }
 
 export interface TournamentDetail extends Tournament {

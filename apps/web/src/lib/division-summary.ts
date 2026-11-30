@@ -13,6 +13,9 @@ export interface FormatInput {
   qualifiers: number;
   /** Division spots: the summary describes a full division. */
   maxTeams: number;
+  /** Courts chosen for the division and match duration (minutes), for a rough duration. */
+  courts?: number;
+  minutes?: number;
 }
 
 const roundRobinMatches = (n: number) => (n * (n - 1)) / 2;
@@ -28,14 +31,32 @@ function groupSizes(teams: number, groups: number): number[] {
  * Plain-language description of a division format for the organizer, recalculated as the
  * form changes. Lines starting with "Atenção" are warnings.
  */
-export function describeFormat({
-  format,
-  groupCount,
-  qualifiers,
-  maxTeams,
-}: FormatInput): string[] {
-  if (!Number.isInteger(maxTeams) || maxTeams < 2) return [];
+export function describeFormat(input: FormatInput): string[] {
+  const { lines, total } = describeMatches(input);
+  const { courts = 0, minutes = 0 } = input;
+  if (total && courts > 0 && minutes > 0) {
+    const totalMinutes = Math.ceil(total / courts) * minutes;
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    const time = h > 0 ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
+    lines.push(t.duration(courts, time));
+  }
+  return lines;
+}
+
+/** Description lines plus the total number of matches of a full division (when known). */
+function describeMatches({ format, groupCount, qualifiers, maxTeams }: FormatInput): {
+  lines: string[];
+  total: number;
+} {
   const lines: string[] = [];
+  let total = 0;
+  const result = () => ({ lines, total });
+  const totalMatches = (n: number) => {
+    total = n;
+    lines.push(t.totalMatches(n));
+  };
+  if (!Number.isInteger(maxTeams) || maxTeams < 2) return result();
   const prefix = (line: string) => `${t.full}: ${line}`;
 
   if (format === 'DOUBLE_ELIMINATION') {
@@ -44,15 +65,15 @@ export function describeFormat({
     lines.push(prefix(t.doubleElimination(n, size, roundLabel(size))));
     if (size > n) lines.push(t.byes(size - n, roundLabel(size)));
     lines.push(t.grandFinalNote);
-    lines.push(t.totalMatches(2 * n - 2));
-    return lines;
+    totalMatches(2 * n - 2);
+    return result();
   }
 
   if (format === 'ROUND_ROBIN') {
     const n = maxTeams;
     lines.push(prefix(t.roundRobin(n)));
-    lines.push(t.totalMatches(roundRobinMatches(n)));
-    return lines;
+    totalMatches(roundRobinMatches(n));
+    return result();
   }
 
   if (format === 'SINGLE_ELIMINATION') {
@@ -60,20 +81,20 @@ export function describeFormat({
     const size = bracketSizeFor(n);
     lines.push(prefix(t.singleElimination(n, size, roundLabel(size))));
     if (size > n) lines.push(t.byes(size - n, roundLabel(size)));
-    lines.push(t.totalMatches(n - 1));
-    return lines;
+    totalMatches(n - 1);
+    return result();
   }
 
   // GROUPS_KNOCKOUT
-  if (!Number.isInteger(groupCount) || groupCount < 1) return [];
+  if (!Number.isInteger(groupCount) || groupCount < 1) return result();
   const n = maxTeams;
   const sizes = groupSizes(n, groupCount);
   lines.push(prefix(t.groups(n, groupCount, Math.min(...sizes), Math.max(...sizes))));
 
-  if (!Number.isInteger(qualifiers) || qualifiers < 2) return lines;
+  if (!Number.isInteger(qualifiers) || qualifiers < 2) return result();
   if (qualifiers > n) {
     lines.push(t.tooManyQualifiers(n));
-    return lines;
+    return result();
   }
 
   const perGroup = Math.floor(qualifiers / groupCount);
@@ -88,11 +109,11 @@ export function describeFormat({
   if (size > qualifiers) lines.push(t.byes(size - qualifiers, roundLabel(size)));
 
   const groupMatches = sizes.reduce((sum, k) => sum + roundRobinMatches(k), 0);
-  lines.push(t.totalMatches(groupMatches + qualifiers - 1));
+  totalMatches(groupMatches + qualifiers - 1);
 
   if (qualifiers >= n) lines.push(t.everyoneAdvances);
   else if (qualifiers < groupCount) lines.push(t.notEveryWinner(groupCount));
-  return lines;
+  return result();
 }
 
 /** Short description of saved rules, e.g. ["Fase de grupos + eliminatória · 3 grupos · passam 8", "Grupos: 1 set · Eliminatória: Melhor de 3 sets"]. */

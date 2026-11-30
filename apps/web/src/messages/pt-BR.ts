@@ -146,6 +146,7 @@ export const messages = {
     sets: 'Sets',
     vs: 'x',
     nextAt: (time: string) => `às ${time}`,
+    projected: (time: string) => `prev. ${time}`,
     nextSlide: 'Próxima categoria',
     divisionTabs: 'Categorias em jogo',
     groupLabel: (name: string) => `Grupo ${name}`,
@@ -283,11 +284,13 @@ export const messages = {
         location: 'Local',
         date: 'Data do torneio',
         dateHint:
-          'O dia em que os jogos acontecem. Os horários de cada jogo são definidos na Agenda.',
+          'O dia em que os jogos acontecem. Os horários de cada jogo saem sozinhos, a partir do horário do primeiro jogo.',
         banner: 'Banner',
         registrationInstructions: 'Instruções de pagamento da inscrição',
         registrationInstructionsHint:
           'Aparece para quem se inscreve pelo formulário (ex.: chave Pix).',
+        firstMatchTime: 'Horário do primeiro jogo',
+        firstMatchTimeHint: 'Base para prever o horário de cada jogo na fila das quadras.',
       },
       tabs: {
         details: 'Dados',
@@ -351,8 +354,11 @@ export const messages = {
         maxReservesHint:
           'Jogadores além dos 4 titulares que o time pode inscrever. 0 = sem reservas.',
         estimatedMatchMinutes: 'Duração média de um jogo (minutos)',
-        estimatedMatchMinutesHint:
-          'Usada na Agenda para avisar quando dois jogos na mesma quadra se sobrepõem.',
+        estimatedMatchMinutesHint: 'Usada para prever os horários na fila de cada quadra.',
+        courts: 'Quadras desta divisão',
+        courtsHint:
+          'A divisão joga nessas quadras. Em cada quadra, a ordem das categorias é definida na aba Quadras.',
+        noCourts: 'Cadastre as quadras na aba Quadras para escolher aqui.',
       },
       bestOf: { 1: '1 set', 3: 'Melhor de 3 sets', 5: 'Melhor de 5 sets' } as Record<
         number,
@@ -391,6 +397,8 @@ export const messages = {
         singleElimination: (teams: number, size: number, round: string) =>
           `${teams} times numa chave de ${size}, começando ${inRound(round)}.`,
         totalMatches: (n: number) => `Total: ${n} ${n === 1 ? 'jogo' : 'jogos'}.`,
+        duration: (courts: number, hours: string) =>
+          `Com ${courts} ${courts === 1 ? 'quadra' : 'quadras'}: cerca de ${hours} de jogos.`,
         tooManyQualifiers: (teams: number) =>
           `Atenção: passam mais times do que as ${teams} vagas.`,
         everyoneAdvances: 'Atenção: todos os times passam — a fase de grupos não elimina ninguém.',
@@ -411,7 +419,11 @@ export const messages = {
       saved: 'Quadra salva.',
       deleted: 'Quadra excluída.',
       deleteTitle: 'Excluir quadra?',
-      deleteHint: 'Jogos agendados nela ficam sem quadra.',
+      deleteHint: 'Os jogos dela voltam para a fila das outras quadras das mesmas categorias.',
+      order: 'Ordem das categorias nesta quadra',
+      orderEmpty: 'Nenhuma categoria usa esta quadra. Escolha as quadras em cada divisão.',
+      moveUp: 'Subir',
+      moveDown: 'Descer',
     },
     teams: {
       division: 'Divisão',
@@ -510,18 +522,15 @@ export const messages = {
     },
     schedule: {
       title: 'Agenda',
-      hint: 'Defina quadra e horário de cada jogo. O sistema bloqueia conflitos de quadra e de time.',
-      court: 'Quadra',
-      time: 'Horário',
-      noCourt: 'Sem quadra',
-      unsaved: (n: number) => `${n} alteração(ões) não salva(s)`,
-      saveAll: 'Salvar agenda',
-      discard: 'Descartar',
-      saved: 'Agenda salva.',
-      conflictCourt: 'Mesma quadra no mesmo horário',
-      conflictTeam: 'Time em dois jogos no mesmo horário',
+      hint: 'Filas automáticas: cada quadra joga suas categorias na ordem da aba Quadras; terminou um jogo, entra o próximo. Os horários são previsões e se ajustam sozinhos.',
       empty: 'Nenhum jogo gerado ainda. Faça o sorteio em "Grupos e chaves".',
+      playingNow: 'Jogando agora',
+      projected: (time: string) => `prev. ${time}`,
+      noDivisions: 'Nenhuma categoria nesta quadra — escolha as quadras em cada divisão.',
+      courtIdle: 'Nada na fila desta quadra.',
       filterDivision: 'Divisão',
+      unassigned: (n: number) =>
+        `${n} ${n === 1 ? 'jogo está' : 'jogos estão'} sem quadra: escolha as quadras da divisão na aba Divisões.`,
     },
     matches: {
       empty: 'Nenhum jogo.',

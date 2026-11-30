@@ -121,7 +121,7 @@ export function NextMatchRow({
           tv ? 'w-16' : 'w-12',
         )}
       >
-        {match.scheduledAt ? formatTime(match.scheduledAt) : '—'}
+        {match.scheduledAt ? t.projected(formatTime(match.scheduledAt)) : '—'}
       </span>
       {/* Phones: teams stacked; wider screens: A × B on one line. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-2">

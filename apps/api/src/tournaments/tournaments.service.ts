@@ -9,6 +9,7 @@ import {
 import { conflict, notFound } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
+import { replanQueues } from '../competition/queue.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -65,6 +66,10 @@ export class TournamentsService {
       if (isUniqueViolation(error)) throw conflict('SLUG_TAKEN', { slug: data.slug });
       throw error;
     }
+    if (data.date !== undefined || data.firstMatchTime !== undefined) {
+      await this.prisma.$transaction((tx) => replanQueues(tx, id));
+      this.events.publish({ type: 'schedule.updated', tournamentId: id });
+    }
     this.events.publish({ type: 'tournament.updated', tournamentId: id });
     return this.get(id);
   }
@@ -107,7 +112,12 @@ export class TournamentsService {
       data: { status: input.status, version: { increment: 1 } },
     });
     await assertVersionedUpdate(count, () => this.findVersion(id), 'tournament');
-    this.events.publish({ type: 'tournament.updated', tournamentId: id });
+    // Starting the day moves the projection from "planned" to "from now on".
+    await this.prisma.$transaction((tx) => replanQueues(tx, id));
+    this.events.publish(
+      { type: 'tournament.updated', tournamentId: id },
+      { type: 'schedule.updated', tournamentId: id },
+    );
     return this.get(id);
   }
 

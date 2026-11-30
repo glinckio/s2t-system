@@ -87,11 +87,19 @@ Aba **Dados**, complete e **Salvar**:
 | Descrição                            | `Torneio de teste do sistema.`                                |
 | Instruções de pagamento da inscrição | `Pix: chave teste@pix.com — envie o comprovante no WhatsApp.` |
 | Banner                               | qualquer foto de praia (JPG/PNG)                              |
+| Horário do primeiro jogo             | `08:00`                                                       |
 
 - [ ] Mensagem "Salvo." e a foto do banner aparece.
 - [ ] Tentar enviar um arquivo que não é imagem (ex.: PDF) → recusado.
 
-### 2.4 Divisões
+### 2.4 Quadras
+
+Aba **Quadras**: crie `Quadra 1` e `Quadra 2`.
+
+- [ ] Na Quadra 1, escolha o mesário `Mesa Quadra 1` e **Salvar** → "Quadra salva."
+- [ ] Cada quadra mostra "Ordem das categorias" vazia (ainda não há divisões).
+
+### 2.5 Divisões
 
 Aba **Divisões** → **Nova divisão**. Primeiro escolha o **Tipo de competição**; os campos mudam
 conforme o tipo. Crie as três:
@@ -108,6 +116,7 @@ conforme o tipo. Crie as três:
 | Pontos do set de desempate          | 15                            | —                 | —                    |
 | Reservas por time                   | —                             | —                 | 2                    |
 | Duração média de um jogo (minutos)  | 30                            | 30                | 40                   |
+| Quadras desta divisão               | Quadra 1 e Quadra 2           | Quadra 1          | Quadra 2             |
 
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
 - [ ] O quadro **Como vai ficar** usa o máximo de times ("Divisão cheia: 12 times → …").
@@ -119,14 +128,13 @@ conforme o tipo. Crie as três:
       cada grupo + os 2 melhores 3º colocados" e "A eliminatória começa nas Quartas de final".
 - [ ] Teste um formato sem sentido: 2 grupos e 20 passam → aviso em vermelho. Volte para os
       valores da tabela antes de salvar.
+- [ ] Marcando as quadras, o quadro **Como vai ficar** mostra a duração ("Com 2 quadras: cerca
+      de …").
+- [ ] Aba **Quadras**: Quadra 1 lista "Dupla Mista → Dupla Masculina"; Quadra 2 lista "Dupla Mista
+      → Quarteto Misto" (ordem de criação). Use ↑/↓ e confira que a ordem muda e fica salva ao
+      recarregar. Deixe Dupla Mista em 1º nas duas.
 - [ ] Cada divisão aparece na lista com o resumo (ex.: "Fase de grupos + eliminatória · 2 grupos ·
       passam 4").
-
-### 2.5 Quadras
-
-Aba **Quadras**: crie `Quadra 1` e `Quadra 2`.
-
-- [ ] Na Quadra 1, escolha o mesário `Mesa Quadra 1` e **Salvar** → "Quadra salva."
 
 ### 2.6 Abrir inscrições e mostrar na página inicial
 
@@ -258,15 +266,24 @@ tabela** (Dupla Masculina) e **Montar chave** (Quarteto). Confirme cada um:
 - [ ] Aba **Inscrições**: aviso de que, com sorteio feito, não dá para mudar quem joga.
 - [ ] **Desfazer sorteio** e sortear de novo funciona (antes de qualquer jogo começar).
 
-### 6.2 Agenda
+### 6.2 Agenda (automática)
 
-Aba **Agenda**: para cada jogo, escolha a **quadra** e o **horário**.
+Aba **Agenda**: o sistema monta sozinho uma fila por quadra. Ninguém escolhe quadra ou horário.
 
-| Teste                                                         | Confira                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| Dois jogos na **mesma quadra e mesmo horário**                | [ ] Os dois ficam vermelhos: "Mesma quadra no mesmo horário" |
-| Mesmo time em dois jogos no mesmo horário                     | [ ] "Time em dois jogos no mesmo horário"                    |
-| Corrija tudo, use Quadra 1 e 2, horários 08:00, 08:40, 09:20… | [ ] **Salvar agenda** → "Agenda salva."                      |
+- [ ] Cada quadra mostra sua ordem de categorias ("Dupla Mista → Dupla Masculina") e a fila de
+      jogos com horário previsto ("prev. 08:00", "prev. 08:30"…).
+- [ ] O primeiro jogo de cada quadra começa no **Horário do primeiro jogo** (08:00).
+- [ ] A Dupla Masculina só aparece na Quadra 1 depois de todos os jogos da Dupla Mista nela.
+- [ ] Nenhum time aparece em dois jogos no mesmo horário.
+- [ ] Mude o **Horário do primeiro jogo** para 09:00 em **Dados** → previsões andam 1 hora.
+      Volte para 08:00.
+- [ ] Divisão sem quadra marcada → aviso amarelo "… jogos estão sem quadra".
+- [ ] Na aba **Quadras**, troque a ordem da Quadra 1 → a Agenda muda junto.
+
+------------------------------------------------------------- | ------------------------------------------------------------ |
+| Dois jogos na **mesma quadra e mesmo horário** | [ ] Os dois ficam vermelhos: "Mesma quadra no mesmo horário" |
+| Mesmo time em dois jogos no mesmo horário | [ ] "Time em dois jogos no mesmo horário" |
+| Corrija tudo, use Quadra 1 e 2, horários 08:00, 08:40, 09:20… | [ ] **Salvar agenda** → "Agenda salva." |
 
 ---
 
@@ -346,9 +363,9 @@ os 2º… com uma linha marcando até onde passa.
 Com todos os jogos de grupo encerrados → **Gerar eliminatória**:
 
 - [ ] Cria a chave **por campanha**: 1º da tabela geral × último classificado, 2º × penúltimo.
-- [ ] Os jogos aparecem na **Agenda** para escolher quadra e horário.
+- [ ] Os jogos entram sozinhos na fila da **Agenda**, depois dos jogos de grupo.
 - [ ] Site: a direita passa a mostrar a **chave da eliminatória**.
-- [ ] Semifinal em **melhor de 3**: o 3º set vai até **15** (pontos do set decisivo do 2.4),
+- [ ] Semifinal em **melhor de 3**: o 3º set vai até **15** (pontos do set decisivo do 2.5),
       com troca de lado a cada **5** pontos.
 - [ ] Vencedores das semifinais vão sozinhos para a final.
 

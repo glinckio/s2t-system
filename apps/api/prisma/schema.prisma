@@ -123,6 +123,8 @@ model Tournament {
   location                 String?
   /// Day the tournament happens (one day, no time).
   date                     DateTime?        @db.Date
+  /// Local time of the first match ("08:00"), base for the projected schedule.
+  firstMatchTime           String           @default("08:00") @map("first_match_time")
   status                   TournamentStatus @default(DRAFT)
   bannerUrl                String?          @map("banner_url")
   /// Shown on the public registration confirmation screen (payment instructions, Pix key…).
@@ -153,10 +155,11 @@ model Division {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   teams      Team[]
   groups     Group[]
   matches    Match[]
+  courts     CourtDivision[]
 
   @@unique([tournamentId, modality, category])
   @@map("divisions")
@@ -170,12 +173,28 @@ model Court {
   /// Scorekeeper responsible for this court (optional).
   scorekeeperId String? @map("scorekeeper_id") @db.Uuid
 
-  tournament  Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  scorekeeper User?      @relation("CourtScorekeeper", fields: [scorekeeperId], references: [id], onDelete: SetNull)
+  tournament  Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  scorekeeper User?           @relation("CourtScorekeeper", fields: [scorekeeperId], references: [id], onDelete: SetNull)
   matches     Match[]
+  divisions   CourtDivision[]
 
   @@unique([tournamentId, name])
   @@map("courts")
+}
+
+/// Which divisions play on a court, in order: the court plays its first division until
+/// that division has nothing left for it, then the next one.
+model CourtDivision {
+  courtId    String @map("court_id") @db.Uuid
+  divisionId String @map("division_id") @db.Uuid
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  court    Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  division Division @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+
+  @@id([courtId, divisionId])
+  @@index([divisionId])
+  @@map("court_divisions")
 }
 
 // ─── Teams & players ─────────────────────────────────────────────────────────

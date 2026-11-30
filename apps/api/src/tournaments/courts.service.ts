@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { CourtRequest } from '@s2t/shared';
-import { conflict, notFound } from '../common/app-exception.js';
+import type { CourtDivisionsOrderRequest, CourtRequest } from '@s2t/shared';
+import { replanQueues } from '../competition/queue.js';
+import { conflict, notFound, unprocessable } from '../common/app-exception.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -13,7 +14,38 @@ export class CourtsService {
   ) {}
 
   list(tournamentId: string) {
-    return this.prisma.court.findMany({ where: { tournamentId }, orderBy: { sortOrder: 'asc' } });
+    return this.prisma.court.findMany({
+      where: { tournamentId },
+      orderBy: { sortOrder: 'asc' },
+      include: { divisions: { orderBy: { sortOrder: 'asc' }, select: { divisionId: true } } },
+    });
+  }
+
+  /** New order of the divisions a court plays (same divisions). Queues follow. */
+  async orderDivisions(id: string, input: CourtDivisionsOrderRequest) {
+    const court = await this.prisma.court.findUnique({
+      where: { id },
+      select: { tournamentId: true, divisions: { select: { divisionId: true } } },
+    });
+    if (!court) throw notFound('court');
+    const current = new Set(court.divisions.map((d) => d.divisionId));
+    const next = new Set(input.divisionIds);
+    if (current.size !== next.size || [...next].some((d) => !current.has(d))) {
+      throw unprocessable('COURT_DIVISIONS_MISMATCH');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      for (const [sortOrder, divisionId] of input.divisionIds.entries()) {
+        await tx.courtDivision.update({
+          where: { courtId_divisionId: { courtId: id, divisionId } },
+          data: { sortOrder },
+        });
+      }
+      await replanQueues(tx, court.tournamentId);
+    });
+    this.events.publish(
+      { type: 'tournament.updated', tournamentId: court.tournamentId },
+      { type: 'schedule.updated', tournamentId: court.tournamentId },
+    );
   }
 
   async create(tournamentId: string, input: CourtRequest) {
@@ -38,8 +70,15 @@ export class CourtsService {
 
   async remove(id: string): Promise<void> {
     // Matches keep existing with court = null (onDelete: SetNull) and show up as unassigned.
-    const court = await this.prisma.court.delete({ where: { id } });
-    this.events.publish({ type: 'tournament.updated', tournamentId: court.tournamentId });
+    const court = await this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.court.delete({ where: { id } });
+      await replanQueues(tx, deleted.tournamentId);
+      return deleted;
+    });
+    this.events.publish(
+      { type: 'tournament.updated', tournamentId: court.tournamentId },
+      { type: 'schedule.updated', tournamentId: court.tournamentId },
+    );
   }
 
   private async assertScorekeeper(userId: string | null | undefined): Promise<void> {

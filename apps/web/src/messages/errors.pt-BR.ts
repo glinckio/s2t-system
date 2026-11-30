@@ -63,6 +63,7 @@ export const errorMessages = {
   MATCH_COURT_FORBIDDEN: 'Este jogo é de uma quadra que não está atribuída a você.',
   SCHEDULE_CONFLICT: 'Conflito na agenda (mesma quadra ou mesmo time no mesmo horário).',
   COURT_NOT_IN_TOURNAMENT: 'Quadra não pertence a este torneio.',
+  COURT_DIVISIONS_MISMATCH: 'A lista de categorias mudou. Recarregue a página e tente de novo.',
   KNOCKOUT_NOT_CONFIGURED: 'Esta divisão não tem eliminatória depois dos grupos.',
   KNOCKOUT_ALREADY_GENERATED: 'A eliminatória já foi gerada.',
   GROUP_MATCHES_PENDING: 'Ainda há jogos de grupo não encerrados.',

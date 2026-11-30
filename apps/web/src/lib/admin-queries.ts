@@ -92,10 +92,12 @@ export const useFeatured = () =>
 export const useDisplay = () =>
   useQuery({ queryKey: qk.display, queryFn: () => api.get<DisplaySettings>('/settings/display') });
 
-export const useTournamentMatches = (tournamentId: string) =>
+export const useTournamentMatches = (tournamentId: string, options?: { live?: boolean }) =>
   useQuery({
     queryKey: qk.matches(tournamentId),
     queryFn: () => api.get<LiveMatch[]>(`/tournaments/${tournamentId}/matches`),
+    // The agenda follows the automatic queues as matches start and finish.
+    refetchInterval: options?.live ? 15_000 : false,
   });
 
 /** teamId → name across all divisions of a tournament. */

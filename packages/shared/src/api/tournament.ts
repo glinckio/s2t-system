@@ -23,6 +23,11 @@ const TournamentFields = z.object({
     .nullish(),
   bannerUrl: z.url().nullish(),
   registrationInstructions: z.string().trim().max(2000).nullish(),
+  /** Local time of the first match ("08:00"): base for the projected schedule. */
+  firstMatchTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'use HH:MM')
+    .optional(),
 });
 
 export const CreateTournamentRequest = TournamentFields;
@@ -34,11 +39,15 @@ export type UpdateTournamentRequest = z.infer<typeof UpdateTournamentRequest>;
 export const ChangeTournamentStatusRequest = VersionField.extend({ status: TournamentStatus });
 export type ChangeTournamentStatusRequest = z.infer<typeof ChangeTournamentStatusRequest>;
 
+/** Courts the division plays on (each court keeps its own order of divisions). */
+const CourtIds = z.array(z.uuid()).max(64);
+
 export const CreateDivisionRequest = z.object({
   modality: Modality,
   category: Category,
   rules: DivisionRules,
   sortOrder: z.number().int().min(0).default(0),
+  courtIds: CourtIds.default([]),
 });
 export type CreateDivisionRequest = z.infer<typeof CreateDivisionRequest>;
 
@@ -46,6 +55,7 @@ export const UpdateDivisionRequest = VersionField.extend({
   rules: DivisionRules.optional(),
   sortOrder: z.number().int().min(0).optional(),
   drawOrder: z.array(z.uuid()).optional(),
+  courtIds: CourtIds.optional(),
 });
 export type UpdateDivisionRequest = z.infer<typeof UpdateDivisionRequest>;
 
@@ -55,6 +65,12 @@ export const CourtRequest = z.object({
   scorekeeperId: z.uuid().nullish(),
 });
 export type CourtRequest = z.infer<typeof CourtRequest>;
+
+/** Order in which a court plays its divisions (same set of divisions, new order). */
+export const CourtDivisionsOrderRequest = z.object({
+  divisionIds: z.array(z.uuid()).max(64),
+});
+export type CourtDivisionsOrderRequest = z.infer<typeof CourtDivisionsOrderRequest>;
 
 export const SetFeaturedTournamentRequest = z.object({ tournamentId: z.uuid().nullable() });
 export type SetFeaturedTournamentRequest = z.infer<typeof SetFeaturedTournamentRequest>;

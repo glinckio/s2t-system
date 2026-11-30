@@ -8,6 +8,8 @@ import {
 import { conflict, notFound, unprocessable } from '../common/app-exception.js';
 import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-errors.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
+import { replanQueues } from '../competition/queue.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Divisions are editable until matches exist or the tournament starts. */
@@ -24,7 +26,10 @@ export class DivisionsService {
     return this.prisma.division.findMany({
       where: { tournamentId },
       orderBy: { sortOrder: 'asc' },
-      include: { _count: { select: { teams: true, matches: true } } },
+      include: {
+        _count: { select: { teams: true, matches: true } },
+        courts: { select: { courtId: true } },
+      },
     });
   }
 
@@ -43,9 +48,18 @@ export class DivisionsService {
     if (!isEditable(tournament.status)) throw conflict('DIVISION_LOCKED');
     assertPlayable(input.rules);
 
+    const { courtIds, ...data } = input;
     try {
-      const division = await this.prisma.division.create({ data: { tournamentId, ...input } });
-      this.events.publish({ type: 'tournament.updated', tournamentId });
+      const division = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.division.create({ data: { tournamentId, ...data } });
+        await syncCourts(tx, tournamentId, created.id, courtIds);
+        await replanQueues(tx, tournamentId);
+        return created;
+      });
+      this.events.publish(
+        { type: 'tournament.updated', tournamentId },
+        { type: 'schedule.updated', tournamentId },
+      );
       return division;
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -59,7 +73,7 @@ export class DivisionsService {
   }
 
   async update(id: string, input: UpdateDivisionRequest) {
-    const { version, ...data } = input;
+    const { version, courtIds, ...data } = input;
     const division = await this.loadForChange(id);
     // Draw order is the only thing that may change after matches exist (tie resolution).
     const changesStructure = data.rules !== undefined;
@@ -76,16 +90,24 @@ export class DivisionsService {
       }
     }
 
-    const { count } = await this.prisma.division.updateMany({
-      where: { id, version },
-      data: { ...data, version: { increment: 1 } },
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.division.updateMany({
+        where: { id, version },
+        data: { ...data, version: { increment: 1 } },
+      });
+      await assertVersionedUpdate(
+        count,
+        () => tx.division.findUnique({ where: { id }, select: { version: true } }),
+        'division',
+      );
+      // Courts can change at any time (even during the tournament): the queues follow.
+      if (courtIds) await syncCourts(tx, division.tournamentId, id, courtIds);
+      if (courtIds || data.rules) await replanQueues(tx, division.tournamentId);
     });
-    await assertVersionedUpdate(
-      count,
-      () => this.prisma.division.findUnique({ where: { id }, select: { version: true } }),
-      'division',
+    this.events.publish(
+      { type: 'tournament.updated', tournamentId: division.tournamentId },
+      { type: 'schedule.updated', tournamentId: division.tournamentId },
     );
-    this.events.publish({ type: 'tournament.updated', tournamentId: division.tournamentId });
     return this.get(id);
   }
 
@@ -124,5 +146,40 @@ function isEditable(status: string): boolean {
 function assertPlayable(rules: DivisionRules): void {
   if (!PLAYABLE_FORMATS.includes(rules.format)) {
     throw unprocessable('FORMAT_NOT_AVAILABLE', { format: rules.format });
+  }
+}
+
+/**
+ * Makes the division play on exactly `courtIds`. A court that gains the division puts it
+ * at the end of its own order; courts not listed drop it.
+ */
+async function syncCourts(
+  tx: Prisma.TransactionClient,
+  tournamentId: string,
+  divisionId: string,
+  courtIds: readonly string[],
+): Promise<void> {
+  const valid = await tx.court.findMany({
+    where: { tournamentId, id: { in: [...courtIds] } },
+    select: { id: true },
+  });
+  if (valid.length !== new Set(courtIds).size) {
+    throw unprocessable('COURT_NOT_IN_TOURNAMENT', { courtIds });
+  }
+  await tx.courtDivision.deleteMany({ where: { divisionId, courtId: { notIn: [...courtIds] } } });
+  const existing = await tx.courtDivision.findMany({
+    where: { divisionId },
+    select: { courtId: true },
+  });
+  const have = new Set(existing.map((e) => e.courtId));
+  for (const courtId of new Set(courtIds)) {
+    if (have.has(courtId)) continue;
+    const last = await tx.courtDivision.aggregate({
+      where: { courtId },
+      _max: { sortOrder: true },
+    });
+    await tx.courtDivision.create({
+      data: { courtId, divisionId, sortOrder: (last._max.sortOrder ?? -1) + 1 },
+    });
   }
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import {
   ChangeTournamentStatusRequest,
+  CourtDivisionsOrderRequest,
   CourtRequest,
   DisplaySettings,
   CreateDivisionRequest,
@@ -119,6 +120,15 @@ export class TournamentsController {
   @HttpCode(204)
   removeCourt(@Param('id', id) courtId: string) {
     return this.courts.remove(courtId);
+  }
+
+  @Put('courts/:id/divisions')
+  @HttpCode(204)
+  orderCourtDivisions(
+    @Param('id', id) courtId: string,
+    @Body({ schema: CourtDivisionsOrderRequest }) body: CourtDivisionsOrderRequest,
+  ) {
+    return this.courts.orderDivisions(courtId, body);
   }
 
   // ── Settings ──

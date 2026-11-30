@@ -1,201 +1,105 @@
 'use client';
 
 import type { LiveMatch } from '@s2t/shared';
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  qk,
-  useCourts,
-  useDivisions,
-  useTeamNames,
-  useTournamentMatches,
-} from '@/lib/admin-queries';
+import { useCourts, useDivisions, useTeamNames, useTournamentMatches } from '@/lib/admin-queries';
 import type { TournamentDetail } from '@/lib/admin-types';
-import { ApiError, api } from '@/lib/api';
-import {
-  compareMatches,
-  divisionLabel,
-  fromDateTimeLocal,
-  sourceLabel,
-  toDateTimeLocal,
-  matchPhaseLabel,
-} from '@/lib/format';
-import { errorMessage } from '@/messages/errors.pt-BR';
+import { divisionLabel, formatTime, matchPhaseLabel, sourceLabel } from '@/lib/format';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.admin.schedule;
 
-interface Edit {
-  courtId: string;
-  scheduledAt: string; // datetime-local value
-}
-
-type Conflict = { type: 'COURT' | 'TEAM'; matchIds: [string, string] };
-
+/**
+ * Read-only view of the automatic court queues: what each court plays now and next, with
+ * the projected time. The system builds the queues from the courts chosen in each division
+ * and the order of divisions in each court (Quadras tab); nobody edits them by hand.
+ */
 export function ScheduleTab({ tournament }: { tournament: TournamentDetail }) {
-  const queryClient = useQueryClient();
-  const matches = useTournamentMatches(tournament.id);
+  const matches = useTournamentMatches(tournament.id, { live: true });
   const divisions = useDivisions(tournament.id);
   const courts = useCourts(tournament.id);
   const names = useTeamNames((divisions.data ?? []).map((d) => d.id));
-  const [divisionId, setDivisionId] = useState('');
-  const [edits, setEdits] = useState<Record<string, Edit>>({});
-  const [conflicts, setConflicts] = useState<Conflict[]>([]);
-  const [saving, setSaving] = useState(false);
 
-  if (matches.isPending || divisions.isPending) return <Skeleton className="h-48 w-full" />;
-  const all = [...(matches.data ?? [])].sort(compareMatches);
+  if (matches.isPending || divisions.isPending || courts.isPending) {
+    return <Skeleton className="h-48 w-full" />;
+  }
+  const all = matches.data ?? [];
   if (all.length === 0) return <p className="text-muted-foreground">{t.empty}</p>;
 
   const divisionById = new Map((divisions.data ?? []).map((d) => [d.id, d]));
-  const visible = divisionId ? all.filter((m) => m.divisionId === divisionId) : all;
-  const changed = Object.keys(edits);
-  const conflicting = new Map<string, Conflict['type'][]>();
-  for (const c of conflicts) {
-    for (const id of c.matchIds) conflicting.set(id, [...(conflicting.get(id) ?? []), c.type]);
-  }
-
-  const current = (m: LiveMatch): Edit =>
-    edits[m.id] ?? { courtId: m.courtId ?? '', scheduledAt: toDateTimeLocal(m.scheduledAt) };
-
-  function update(m: LiveMatch, patch: Partial<Edit>) {
-    const next = { ...current(m), ...patch };
-    const original = { courtId: m.courtId ?? '', scheduledAt: toDateTimeLocal(m.scheduledAt) };
-    setEdits((prev) => {
-      const copy = { ...prev };
-      if (next.courtId === original.courtId && next.scheduledAt === original.scheduledAt) {
-        delete copy[m.id];
-      } else {
-        copy[m.id] = next;
-      }
-      return copy;
-    });
-    setConflicts([]);
-  }
-
-  async function save() {
-    setSaving(true);
-    try {
-      await api.post(`/tournaments/${tournament.id}/schedule`, {
-        items: changed.map((matchId) => {
-          const match = all.find((m) => m.id === matchId)!;
-          return {
-            matchId,
-            version: match.version,
-            courtId: edits[matchId]!.courtId || null,
-            scheduledAt: fromDateTimeLocal(edits[matchId]!.scheduledAt),
-          };
-        }),
-      });
-      setEdits({});
-      toast.success(t.saved);
-      await queryClient.invalidateQueries({ queryKey: qk.matches(tournament.id) });
-    } catch (error) {
-      const err = error instanceof ApiError ? error : undefined;
-      toast.error(errorMessage(err?.code));
-      if (err?.code === 'SCHEDULE_CONFLICT') {
-        setConflicts(((err.details as { conflicts?: Conflict[] })?.conflicts ?? []) as Conflict[]);
-      }
-      if (err?.code === 'VERSION_CONFLICT') {
-        await queryClient.invalidateQueries({ queryKey: qk.matches(tournament.id) });
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
+  const open = all.filter((m) => m.status === 'SCHEDULED' || m.status === 'IN_PROGRESS');
+  const byTime = (a: LiveMatch, b: LiveMatch) =>
+    (a.scheduledAt ?? '').localeCompare(b.scheduledAt ?? '') || a.position - b.position;
+  const unassigned = open.filter((m) => !m.courtId && m.status === 'SCHEDULED');
   const team = (id: string | null, source: string | null) =>
     (id && names.get(id)) || sourceLabel(source);
+
+  const row = (m: LiveMatch, live: boolean) => {
+    const division = divisionById.get(m.divisionId);
+    return (
+      <li
+        key={m.id}
+        className={`flex flex-col gap-0.5 rounded-lg border p-3 ${live ? 'border-primary bg-primary/5' : ''}`}
+      >
+        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+          <span>
+            {division && divisionLabel(division)} · {matchPhaseLabel(m)}
+          </span>
+          {live ? (
+            <Badge>{t.playingNow}</Badge>
+          ) : (
+            m.scheduledAt && (
+              <span className="font-mono tabular-nums">
+                {t.projected(formatTime(m.scheduledAt))}
+              </span>
+            )
+          )}
+        </div>
+        <p className="text-sm font-medium">
+          {team(m.teamAId, m.teamASourceLabel)} × {team(m.teamBId, m.teamBSourceLabel)}
+        </p>
+      </li>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">{t.hint}</p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <NativeSelect
-          aria-label={t.filterDivision}
-          value={divisionId}
-          onChange={(e) => setDivisionId(e.target.value)}
-          className="sm:w-64"
-        >
-          <option value="">{messages.admin.teams.all}</option>
-          {divisions.data?.map((d) => (
-            <option key={d.id} value={d.id}>
-              {divisionLabel(d)}
-            </option>
-          ))}
-        </NativeSelect>
-        {changed.length > 0 && (
-          <div className="bg-background sticky top-2 z-10 flex items-center gap-2">
-            <span className="text-muted-foreground text-sm">{t.unsaved(changed.length)}</span>
-            <Button variant="outline" size="sm" onClick={() => setEdits({})} disabled={saving}>
-              {t.discard}
-            </Button>
-            <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? messages.common.saving : t.saveAll}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <ul className="flex flex-col gap-2">
-        {visible.map((m) => {
-          const division = divisionById.get(m.divisionId);
-          const edit = current(m);
-          const problems = conflicting.get(m.id);
+      {unassigned.length > 0 && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {t.unassigned(unassigned.length)}
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {(courts.data ?? []).map((court) => {
+          const here = open.filter((m) => m.courtId === court.id);
+          const live = here.filter((m) => m.status === 'IN_PROGRESS');
+          const next = here.filter((m) => m.status === 'SCHEDULED').sort(byTime);
+          const order = (court.divisions ?? [])
+            .map((d) => divisionById.get(d.divisionId))
+            .filter((d) => d !== undefined)
+            .map(divisionLabel);
           return (
-            <li
-              key={m.id}
-              className={`grid gap-2 rounded-lg border p-3 md:grid-cols-[1fr_12rem_14rem] md:items-center ${
-                problems
-                  ? 'border-destructive bg-destructive/5'
-                  : edits[m.id]
-                    ? 'border-primary/60'
-                    : ''
-              }`}
-            >
-              <div className="min-w-0">
+            <section key={court.id} className="flex flex-col gap-2">
+              <div>
+                <h3 className="font-semibold">{court.name}</h3>
                 <p className="text-muted-foreground text-xs">
-                  {division && divisionLabel(division)} · {matchPhaseLabel(m)} ·{' '}
-                  {messages.matchStatus[m.status]}
+                  {order.length > 0 ? order.join(' → ') : t.noDivisions}
                 </p>
-                <p className="truncate text-sm font-medium">
-                  {team(m.teamAId, m.teamASourceLabel)} × {team(m.teamBId, m.teamBSourceLabel)}
-                </p>
-                {problems && (
-                  <p className="text-destructive text-xs" role="alert">
-                    {[...new Set(problems)]
-                      .map((p) => (p === 'COURT' ? t.conflictCourt : t.conflictTeam))
-                      .join(' · ')}
-                  </p>
-                )}
               </div>
-              <NativeSelect
-                aria-label={t.court}
-                value={edit.courtId}
-                onChange={(e) => update(m, { courtId: e.target.value })}
-              >
-                <option value="">{t.noCourt}</option>
-                {courts.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Input
-                type="datetime-local"
-                aria-label={t.time}
-                value={edit.scheduledAt}
-                onChange={(e) => update(m, { scheduledAt: e.target.value })}
-              />
-            </li>
+              {live.length === 0 && next.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t.courtIdle}</p>
+              ) : (
+                <ol className="flex flex-col gap-2">
+                  {live.map((m) => row(m, true))}
+                  {next.map((m) => row(m, false))}
+                </ol>
+              )}
+            </section>
           );
         })}
-      </ul>
+      </div>
     </div>
   );
 }

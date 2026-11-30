@@ -51,7 +51,8 @@ export function MatchesScreen() {
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs">
                       {divisionLabel(m.division)} · {matchPhaseLabel(m)}
-                      {m.scheduledAt && ` · ${formatTime(m.scheduledAt)}`}
+                      {m.scheduledAt &&
+                        ` · ${messages.admin.schedule.projected(formatTime(m.scheduledAt))}`}
                     </p>
                     <p className="truncate text-base font-medium">{m.teamA?.name}</p>
                     <p className="truncate text-base font-medium">{m.teamB?.name}</p>

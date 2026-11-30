@@ -55,6 +55,15 @@ test('full tournament flow', async ({ browser }) => {
   await expect(admin).toHaveURL(/\/admin\/tournaments\/[\w-]+/);
   await expect(admin.getByRole('heading', { name: TOURNAMENT })).toBeVisible();
 
+  await openTab(admin, 'Quadras');
+  await admin.getByPlaceholder(/Quadra 1/).fill(COURT);
+  await admin.getByRole('button', { name: 'Nova quadra' }).click();
+  const courtRow = admin.getByRole('listitem').filter({ has: admin.getByLabel('Mesário') });
+  await expect(courtRow).toHaveCount(1);
+  await courtRow.getByLabel('Mesário').selectOption({ index: 1 });
+  await courtRow.getByRole('button', { name: 'Salvar' }).click();
+  await expect(admin.getByText('Quadra salva.')).toBeVisible();
+
   await openTab(admin, 'Divisões');
   await admin.getByRole('button', { name: 'Nova divisão' }).click();
   const divisionForm = admin.getByRole('dialog');
@@ -64,18 +73,11 @@ test('full tournament flow', async ({ browser }) => {
   await divisionForm.getByLabel('Tipo de competição').selectOption('ROUND_ROBIN');
   await divisionForm.getByLabel('Jogos da tabela').selectOption('1');
   await expect(divisionForm.getByText(/o 1º da tabela é o campeão/)).toBeVisible();
+  // The division plays on the court created above; the agenda queue is automatic.
+  await divisionForm.getByRole('checkbox', { name: COURT }).click();
   await divisionForm.getByRole('button', { name: 'Salvar' }).click();
   await expect(divisionForm).toBeHidden();
   await expect(admin.getByText('Dupla Masculino')).toBeVisible();
-
-  await openTab(admin, 'Quadras');
-  await admin.getByPlaceholder(/Quadra 1/).fill(COURT);
-  await admin.getByRole('button', { name: 'Nova quadra' }).click();
-  const courtRow = admin.getByRole('listitem').filter({ has: admin.getByLabel('Mesário') });
-  await expect(courtRow).toHaveCount(1);
-  await courtRow.getByLabel('Mesário').selectOption({ index: 1 });
-  await courtRow.getByRole('button', { name: 'Salvar' }).click();
-  await expect(admin.getByText('Quadra salva.')).toBeVisible();
 
   await changeStatus(admin, 'Abrir inscrições');
   const tournamentUrl = admin.url();
@@ -126,22 +128,16 @@ test('full tournament flow', async ({ browser }) => {
     await expect(publicPage.getByText(firstNames)).toBeVisible();
   }
 
-  // ── Draw and schedule ──
+  // ── Draw: the court queue fills itself ──
   await openTab(admin, 'Grupos e chaves');
   await admin.getByRole('button', { name: 'Montar tabela' }).click();
   await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(admin.getByText('Sorteio realizado.')).toBeVisible();
 
   await openTab(admin, 'Agenda');
-  const slots = admin.getByRole('listitem').filter({ has: admin.getByLabel('Horário') });
-  await expect(slots).toHaveCount(3); // 3 teams, round robin
-  for (let i = 0; i < 3; i++) {
-    const slot = slots.nth(i);
-    await slot.getByLabel('Quadra').selectOption({ label: COURT });
-    await slot.getByLabel('Horário').fill(`2027-02-13T${String(9 + i).padStart(2, '0')}:00`);
-  }
-  await admin.getByRole('button', { name: 'Salvar agenda' }).click();
-  await expect(admin.getByText('Agenda salva.')).toBeVisible();
+  // 3 teams, round robin: all 3 matches queued on the court, the first at 08:00.
+  await expect(admin.getByText(/^prev\. \d{2}:\d{2}$/)).toHaveCount(3);
+  await expect(admin.getByText('prev. 08:00')).toBeVisible();
 
   await changeStatus(admin, 'Iniciar torneio');
   await expect(publicPage.getByText('Classificação')).toBeVisible();

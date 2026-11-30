@@ -18,6 +18,7 @@ import { conflict, unprocessable } from '../common/app-exception.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type Db, loadDivisionContext } from './division-context.js';
+import { replanQueues } from './queue.js';
 
 /** Cryptographically random draw (fairness: nobody can predict or replay it). */
 const secureRng = () => randomInt(0, 2 ** 32) / 2 ** 32;
@@ -89,6 +90,7 @@ export class DrawService {
         where: { id: divisionId },
         data: { drawOrder: [], version: { increment: 1 } },
       });
+      await replanQueues(tx, ctx.tournamentId);
       return ctx.tournamentId;
     });
 
@@ -114,6 +116,7 @@ export class DrawService {
         where: { id: divisionId },
         data: { drawOrder: [], version: { increment: 1 } },
       });
+      await replanQueues(tx, ctx.tournamentId);
       return ctx.tournamentId;
     });
 

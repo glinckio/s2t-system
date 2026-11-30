@@ -29,6 +29,7 @@ const Schema = z.object({
   description: z.string().max(5000),
   location: z.string().max(200),
   date: z.string(),
+  firstMatchTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   bannerUrl: z.string().nullable(),
   registrationInstructions: z.string().max(2000),
 });
@@ -44,6 +45,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
       description: tournament.description ?? '',
       location: tournament.location ?? '',
       date: toDateInput(tournament.date),
+      firstMatchTime: tournament.firstMatchTime,
       bannerUrl: tournament.bannerUrl,
       registrationInstructions: tournament.registrationInstructions ?? '',
     },
@@ -58,6 +60,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         description: v.description || null,
         location: v.location || null,
         date: fromDateInput(v.date),
+        firstMatchTime: v.firstMatchTime,
         bannerUrl: v.bannerUrl,
         registrationInstructions: v.registrationInstructions || null,
       }),
@@ -95,6 +98,9 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         </Field>
         <Field id="d-date" label={t.fields.date} hint={t.fields.dateHint}>
           <Input id="d-date" type="date" {...form.register('date')} />
+        </Field>
+        <Field id="d-time" label={t.fields.firstMatchTime} hint={t.fields.firstMatchTimeHint}>
+          <Input id="d-time" type="time" {...form.register('firstMatchTime')} />
         </Field>
       </div>
       <Field id="d-desc" label={t.fields.description}>

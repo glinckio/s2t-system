@@ -12,13 +12,14 @@ import {
 } from '@s2t/shared';
 import { PencilIcon, PlusIcon, TrashIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { FormError } from '@/components/admin/form-error';
 import { Field } from '@/components/admin/field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -30,7 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { qk, useDivisions } from '@/lib/admin-queries';
+import { qk, useCourts, useDivisions } from '@/lib/admin-queries';
 import type { Division, TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
 import { describeFormat, rulesSummary } from '@/lib/division-summary';
@@ -61,6 +62,7 @@ const Form = z
     knockoutTieBreakPoints: z.coerce.number().int().min(1).max(99),
     maxReserves: z.coerce.number().int().min(0).max(10),
     estimatedMatchMinutes: z.coerce.number().int().min(5).max(240),
+    courtIds: z.array(z.string()),
   })
   .refine((v) => v.format !== 'GROUPS_KNOCKOUT' || v.qualifiers <= v.maxTeams, {
     message: messages.admin.divisions.qualifiersOverMax,
@@ -105,6 +107,7 @@ function toForm(d?: Division): FormInput {
     knockoutTieBreakPoints: d?.rules.knockoutMatchRules?.tieBreakPoints ?? 15,
     maxReserves: d?.rules.maxReserves ?? 0,
     estimatedMatchMinutes: d?.rules.estimatedMatchMinutes ?? 40,
+    courtIds: d?.courts?.map((c) => c.courtId) ?? [],
   };
 }
 
@@ -205,16 +208,28 @@ function DivisionDialog({
     defaultValues: toForm(division),
   });
   const locked = (division?._count?.matches ?? 0) > 0;
-  const invalidate = [qk.divisions(tournamentId), qk.tournament(tournamentId)];
+  const courts = useCourts(tournamentId);
+  const invalidate = [
+    qk.divisions(tournamentId),
+    qk.tournament(tournamentId),
+    qk.courts(tournamentId),
+    qk.matches(tournamentId),
+  ];
 
   const save = useApiMutation(
     (v: FormValues) =>
       division
-        ? api.patch(`/divisions/${division.id}`, { version: division.version, rules: toRules(v) })
+        ? api.patch(`/divisions/${division.id}`, {
+            version: division.version,
+            // After the draw the rules are locked, but the courts can still change.
+            ...(locked ? {} : { rules: toRules(v) }),
+            courtIds: v.courtIds,
+          })
         : api.post(`/tournaments/${tournamentId}/divisions`, {
             modality: v.modality,
             category: v.category,
             rules: toRules(v),
+            courtIds: v.courtIds,
           }),
     { invalidate, success: t.saved, onSuccess: onClose },
   );
@@ -227,6 +242,8 @@ function DivisionDialog({
     qualifiersRaw,
     groupBestOfRaw,
     knockoutBestOfRaw,
+    courtIdsRaw,
+    minutesRaw,
   ] = useWatch({
     control: form.control,
     name: [
@@ -237,6 +254,8 @@ function DivisionDialog({
       'qualifiers',
       'groupBestOf',
       'knockoutBestOf',
+      'courtIds',
+      'estimatedMatchMinutes',
     ],
   });
   const playable = PLAYABLE_FORMATS.includes(format);
@@ -245,6 +264,8 @@ function DivisionDialog({
     groupCount: Number(groupCountRaw),
     qualifiers: Number(qualifiersRaw),
     maxTeams: Number(maxTeamsRaw),
+    courts: courtIdsRaw?.length ?? 0,
+    minutes: Number(minutesRaw),
   });
   const groupBestOf = Number(groupBestOfRaw);
   const knockoutBestOf = Number(knockoutBestOfRaw);
@@ -374,8 +395,40 @@ function DivisionDialog({
                 )}
               </Section>
             )}
-
-            <Section title={t.sections.schedule}>
+          </fieldset>
+          <Section title={t.sections.schedule}>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <p className="text-sm font-medium">{t.fields.courts}</p>
+              {(courts.data ?? []).length === 0 ? (
+                <p className="text-muted-foreground text-xs">{t.fields.noCourts}</p>
+              ) : (
+                <Controller
+                  control={form.control}
+                  name="courtIds"
+                  render={({ field }) => (
+                    <div className="flex flex-wrap gap-x-5 gap-y-2">
+                      {(courts.data ?? []).map((court) => (
+                        <label key={court.id} className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={field.value.includes(court.id)}
+                            onCheckedChange={(checked) =>
+                              field.onChange(
+                                checked
+                                  ? [...field.value, court.id]
+                                  : field.value.filter((id) => id !== court.id),
+                              )
+                            }
+                          />
+                          {court.name}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                />
+              )}
+              <p className="text-muted-foreground text-xs">{t.fields.courtsHint}</p>
+            </div>
+            <fieldset disabled={locked} className="contents">
               <Field
                 id="dv-min"
                 label={t.fields.estimatedMatchMinutes}
@@ -388,8 +441,8 @@ function DivisionDialog({
                   {...form.register('estimatedMatchMinutes')}
                 />
               </Field>
-            </Section>
-          </fieldset>
+            </fieldset>
+          </Section>
 
           {summary.length > 0 && (
             <div className="bg-muted/50 rounded-lg border p-4" aria-live="polite">
@@ -410,11 +463,7 @@ function DivisionDialog({
         <FormError error={save.error} />
         <DialogFooter>
           {!playable && <p className="text-muted-foreground mr-auto text-sm">{t.notAvailable}</p>}
-          <Button
-            type="submit"
-            form="division-form"
-            disabled={locked || !playable || save.isPending}
-          >
+          <Button type="submit" form="division-form" disabled={!playable || save.isPending}>
             {save.isPending ? messages.common.saving : messages.common.save}
           </Button>
         </DialogFooter>

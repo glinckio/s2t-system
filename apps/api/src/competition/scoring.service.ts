@@ -24,6 +24,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadDivisionContext, rulesForStage, type Db } from './division-context.js';
 import { advanceFromMatch } from './knockout.service.js';
+import { replanQueues } from './queue.js';
 import { matchViewSelect } from './competition-queries.service.js';
 import { isClosed, parseSets } from './match-mapping.js';
 
@@ -55,6 +56,8 @@ interface Outcome {
   matchIds: string[];
   /** Standings change only when a group match opens/closes or its closed score changes. */
   standingsChanged: boolean;
+  /** The match started, finished or reopened: court queues were recomputed. */
+  queueChanged?: boolean;
 }
 
 @Injectable()
@@ -257,7 +260,16 @@ export class ScoringService {
       }
       const ctx = await loadDivisionContext(tx, match.divisionId);
       const result = await run(tx, match, ctx);
-      return { ...result, tournamentId: ctx.tournamentId, divisionId: match.divisionId };
+      // A match that started, finished or reopened changes what each court plays next.
+      const now = await tx.match.findUnique({ where: { id: matchId }, select: { status: true } });
+      const queueChanged = now?.status !== match.status;
+      if (queueChanged) await replanQueues(tx, ctx.tournamentId);
+      return {
+        ...result,
+        tournamentId: ctx.tournamentId,
+        divisionId: match.divisionId,
+        queueChanged,
+      };
     });
 
     if (outcome === null) return this.view(matchId);
@@ -274,6 +286,9 @@ export class ScoringService {
         tournamentId: outcome.tournamentId,
         divisionId: outcome.divisionId,
       });
+    }
+    if (outcome.queueChanged) {
+      events.push({ type: 'schedule.updated', tournamentId: outcome.tournamentId });
     }
     this.events.publish(...events);
 

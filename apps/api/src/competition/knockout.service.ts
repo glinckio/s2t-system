@@ -13,6 +13,7 @@ import { conflict, unprocessable } from '../common/app-exception.js';
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { loadDivisionContext, type Db } from './division-context.js';
+import { replanQueues } from './queue.js';
 import { computeDivisionStandings } from './standings.service.js';
 
 interface KnockoutSlotMatch {
@@ -83,6 +84,7 @@ export class KnockoutService {
           teamBSourceLabel: encodeSource(m.sourceB),
         })),
       });
+      await replanQueues(tx, ctx.tournamentId);
       return ctx.tournamentId;
     });
 
@@ -105,6 +107,7 @@ export class KnockoutService {
       });
       if (played > 0) throw conflict('DRAW_LOCKED');
       await tx.match.deleteMany({ where: { divisionId, stage: 'KNOCKOUT' } });
+      await replanQueues(tx, ctx.tournamentId);
       return ctx.tournamentId;
     });
     this.events.publish(

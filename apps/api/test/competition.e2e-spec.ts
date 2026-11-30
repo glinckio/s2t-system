@@ -16,6 +16,7 @@ interface MatchView {
   winnerId: string | null;
   version: number;
   courtId: string | null;
+  scheduledAt: string | null;
 }
 
 interface CompetitionView {
@@ -62,7 +63,7 @@ describe('Competition flow (e2e)', () => {
   async function setup(teamCount: number, rules: object) {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao' })
+      .send({ name: 'Verão', slug: 'verao', date: '2027-02-13' })
       .expect(201);
     const tournamentId: string = t.body.id;
     const d = await admin
@@ -147,33 +148,37 @@ describe('Competition flow (e2e)', () => {
       .expect(409);
     expect(lockedTeam.body.code).toBe('DIVISION_LOCKED');
 
-    // ── Schedule ──
-    const [m1, m2] = comp.matches;
-    const at8 = '2027-02-13T08:00:00-03:00';
-    const clash = await admin
-      .post(`/api/tournaments/${tournamentId}/schedule`)
-      .send({
-        items: [
-          { matchId: m1!.id, version: m1!.version, courtId: courts[0].id, scheduledAt: at8 },
-          { matchId: m2!.id, version: m2!.version, courtId: courts[0].id, scheduledAt: at8 },
-        ],
-      })
-      .expect(409);
-    expect(clash.body.code).toBe('SCHEDULE_CONFLICT');
+    // ── Automatic court queues ──
+    // The division plays on both courts; the system plans every match (court + projected time).
+    const divisions = await admin.get(`/api/tournaments/${tournamentId}/divisions`).expect(200);
+    const divisionRow = divisions.body.find((d: { id: string }) => d.id === divisionId);
     await admin
-      .post(`/api/tournaments/${tournamentId}/schedule`)
-      .send({
-        items: [
-          { matchId: m1!.id, version: m1!.version, courtId: courts[0].id, scheduledAt: at8 },
-          { matchId: m2!.id, version: m2!.version, courtId: courts[1].id, scheduledAt: at8 },
-        ],
-      })
-      .expect(204);
+      .patch(`/api/divisions/${divisionId}`)
+      .send({ version: divisionRow.version, courtIds: courts.map((c: { id: string }) => c.id) })
+      .expect(200);
+    comp = await competition(divisionId);
+    const group = comp.matches.filter((m) => m.stage === 'GROUP');
+    expect(group.every((m) => m.courtId && m.scheduledAt)).toBe(true);
+    const byTime = [...group].sort((x, y) => x.scheduledAt!.localeCompare(y.scheduledAt!));
+    const at8 = new Date('2027-02-13T08:00:00-03:00').getTime();
+    // Two courts → the first two matches start together at 08:00, on different courts.
+    expect(byTime.slice(0, 2).map((m) => new Date(m.scheduledAt!).getTime())).toEqual([at8, at8]);
+    expect(byTime[0]!.courtId).not.toBe(byTime[1]!.courtId);
+    // Nobody plays two matches at the same time.
+    for (const slot of new Set(group.map((m) => m.scheduledAt))) {
+      const teamsAtOnce = group
+        .filter((m) => m.scheduledAt === slot)
+        .flatMap((m) => [m.teamAId, m.teamBId]);
+      expect(new Set(teamsAtOnce).size).toBe(teamsAtOnce.length);
+    }
+    // First match of each court.
+    const m1 = byTime.find((m) => m.courtId === courts[0].id);
+    const m2 = byTime.find((m) => m.courtId === courts[1].id);
 
     // ── Cannot score before the tournament starts ──
     const early = await admin
       .post(`/api/matches/${m1!.id}/start`)
-      .send({ version: m1!.version + 1 })
+      .send({ version: m1!.version })
       .expect(409);
     expect(early.body.code).toBe('TOURNAMENT_NOT_IN_PROGRESS');
     await status(tournamentId, 'IN_PROGRESS');
