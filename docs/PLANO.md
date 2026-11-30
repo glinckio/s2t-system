@@ -295,7 +295,7 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 ### Etapa 6 — Painel do mesário (semana 6)
 
 - [x] Login único em `/login` com redirecionamento por papel (admin → `/admin`, mesário → `/scorekeeper`; mesário nunca vai para o admin).
-- [x] Lista de jogos por quadra; tela de placar com metades da tela como botões gigantes, placar do set, sets anteriores, aviso "Trocar de lado!" (a cada 7 pontos / 5 no set de 15), inverter lados na tela, desfazer, tela sempre acesa (Wake Lock) e vibração.
+- [x] Lista de jogos por quadra; tela de placar com metades da tela como botões gigantes, placar do set, sets anteriores, aviso "Trocar de lado!" (uma vez por set, quando o primeiro time chega a 11; 8 no set de 15), inverter lados na tela, desfazer, tela sempre acesa (Wake Lock) e vibração.
 - [x] Fila offline: ponto aparece na hora (calculado com as regras do domínio), fila guardada no aparelho (sobrevive a recarregar), envio em ordem com reenvio automático; desfazer de ponto não enviado funciona sem internet.
 - [x] Reenvio seguro na API: ponto com id gerado no aparelho e desfazer com o número do ponto → reenviar nunca conta duas vezes.
 - [x] Conflito (placar alterado em outro aparelho): a fila para e o mesário escolhe reenviar ou descartar os pontos pendentes.

@@ -310,7 +310,8 @@ Na janela anônima (ou celular), entre com `mesa1@teste.com` / `mesa12345`:
 - [ ] Toque **Ponto para** o time da esquerda 3 vezes:
   - [ ] Placar no celular do mesário: 3 × 0, indicador "Sincronizado".
   - [ ] **No site e na TV, o placar muda em 1–2 segundos**, sem recarregar, com o selo **AO VIVO**.
-- [ ] Marque até 7 pontos somados → aparece o aviso **Trocar de lado!**
+- [ ] Leve um time até **11** pontos → aparece o aviso **Trocar de lado!** (só nesse ponto).
+- [ ] Marque mais pontos, inclusive o outro time chegando a 11 → o aviso **não** volta nesse set.
 - [ ] **Desfazer último ponto** → volta um ponto (no site também).
 - [ ] **Inverter lados na tela** → só troca a posição na tela do mesário.
 
@@ -368,7 +369,7 @@ Com todos os jogos de grupo encerrados → **Gerar eliminatória**:
 - [ ] Os jogos entram sozinhos na fila da **Agenda**, depois dos jogos de grupo.
 - [ ] Site: a direita passa a mostrar a **chave da eliminatória**.
 - [ ] Semifinal em **melhor de 3**: o 3º set vai até **15** (pontos do set decisivo do 2.5),
-      com troca de lado a cada **5** pontos.
+      com uma única troca de lado quando o primeiro time chega a **8**.
 - [ ] Vencedores das semifinais vão sozinhos para a final.
 
 ---

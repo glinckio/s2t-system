@@ -124,7 +124,23 @@ function ScoringScreen({
   const current = view.sets[view.currentSetIndex] ?? { a: 0, b: 0 };
   const target = setTarget(rules, view.currentSetIndex);
   const setOver = setWinner(current, target) !== null;
-  const switchDue = !view.finished && isSideSwitchDue(current, target, setOver);
+  // The switch warning shows on the point that makes the first team reach the middle of
+  // the set and stays until the next point (React's "store info from previous renders").
+  const [seen, setSeen] = useState({ index: view.currentSetIndex, score: current, due: false });
+  if (
+    seen.index !== view.currentSetIndex ||
+    seen.score.a !== current.a ||
+    seen.score.b !== current.b
+  ) {
+    setSeen({
+      index: view.currentSetIndex,
+      score: current,
+      due:
+        seen.index === view.currentSetIndex &&
+        isSideSwitchDue(seen.score, current, target, setOver),
+    });
+  }
+  const switchDue = !view.finished && seen.due;
   const canUndo = state.pending.length > 0 || state.server.rallyCount > 0;
   const blocked = state.conflict || hasPendingUndo(state);
 
