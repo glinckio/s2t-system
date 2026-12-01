@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormError } from '@/components/admin/form-error';
 import { Field } from '@/components/admin/field';
+import { PageHeader } from '@/components/admin/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,11 +42,8 @@ export function UsersScreen() {
   const me = useMe();
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-[1.9rem]">{t.title}</h1>
-        <NewUserDialog />
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t.title} description={t.subtitle} actions={<NewUserDialog />} />
       {users.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : (
