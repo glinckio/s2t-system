@@ -231,11 +231,23 @@ export function ImmersiveHero({
               {sideline}
             </p>
           )}
+          {/* Where the tournament stands: the first thing people need to know. */}
           <p
-            className={`poster-cond inline-flex items-center gap-2 text-sm ${open ? 'text-brand-ink' : 'text-muted-foreground'}`}
+            className={`animate-poster-rise poster-cond inline-flex h-11 -skew-x-[10deg] items-center self-start px-5 text-lg shadow-lg sm:h-12 sm:text-xl ${
+              open
+                ? 'bg-brand text-brand-foreground shadow-brand/30'
+                : 'bg-foreground text-background shadow-black/10'
+            }`}
           >
-            {open && <span className="bg-brand size-2 animate-pulse rounded-full" aria-hidden />}
-            {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+            <span className="inline-flex skew-x-[10deg] items-center gap-2.5">
+              {open && (
+                <span className="relative flex size-2.5" aria-hidden>
+                  <span className="bg-sun absolute inset-0 rounded-full opacity-75 motion-safe:animate-ping" />
+                  <span className="bg-sun relative size-2.5 rounded-full" />
+                </span>
+              )}
+              {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+            </span>
           </p>
 
           <h1 className="poster-big text-[clamp(3rem,18vw,6.5rem)] sm:text-[clamp(3rem,13vw,7.5rem)] lg:text-[min(10.4vw,150px,17svh)]">
