@@ -2,8 +2,8 @@
 
 import type { PublicTournament } from '@s2t/shared';
 import { cn } from 'cn';
-import { Crown, Trophy } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { Trophy } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { matchPhaseLabel } from '@/lib/format';
@@ -11,7 +11,6 @@ import {
   type Announcement,
   announcementsFor,
   type FinishedAnnouncement,
-  type PodiumAnnouncement as PodiumItem,
 } from '@/lib/public/finished-matches';
 import { messages } from '@/messages/pt-BR';
 import { Confetti, QueueBadge, TeamPhotos, TimerBar, teamTitle } from './announcement-parts';
@@ -77,22 +76,7 @@ export function WinnerOverlay({
     return () => window.removeEventListener('keydown', onKey);
   }, [interactive, currentKey]);
 
-  // Dev only: lets whoever is building the screens play the announcements on demand.
-  const preview =
-    PREVIEW_ENABLED && interactive && tournament && !current ? (
-      <div className="fixed right-6 bottom-6 z-[90] flex flex-col items-end gap-3">
-        <PreviewButton onClick={() => setQueue(demoPodium(tournament))}>
-          <Crown className="size-5" />
-          {t.previewPodium}
-        </PreviewButton>
-        <PreviewButton onClick={() => setQueue(demoMatches(tournament))}>
-          <Trophy className="size-5" />
-          {t.previewMatchOver}
-        </PreviewButton>
-      </div>
-    ) : null;
-
-  if (!current) return preview;
+  if (!current) return null;
 
   const props = {
     leaving: leaving === current.key,
@@ -108,90 +92,6 @@ export function WinnerOverlay({
     ),
     document.body,
   );
-}
-
-const PREVIEW_ENABLED = process.env.NODE_ENV !== 'production';
-
-function PreviewButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="poster-cond bg-brand inline-flex h-12 -skew-x-[10deg] items-center gap-2 px-6 text-white shadow-lg transition-transform hover:scale-105"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Seen from team A; demos 2 and 3 are won by team B. */
-const DEMO_SETS = [
-  [
-    { a: 21, b: 17 },
-    { a: 21, b: 14 },
-  ],
-  [
-    { a: 18, b: 21 },
-    { a: 21, b: 19 },
-    { a: 12, b: 15 },
-  ],
-  [
-    { a: 19, b: 21 },
-    { a: 21, b: 23 },
-  ],
-];
-
-/** Fake finishes for the preview button: one match per division (up to 3), real teams. */
-function demoMatches(tournament: PublicTournament): FinishedAnnouncement[] {
-  const courts = new Map(tournament.courts.map((c) => [c.id, c]));
-  const stamp = Date.now();
-  return tournament.divisions
-    .map((division) => {
-      const match =
-        division.matches.find((m) => m.status === 'IN_PROGRESS' && m.teamAId && m.teamBId) ??
-        division.matches.find((m) => m.teamAId && m.teamBId);
-      return match && { division, match };
-    })
-    .filter((x) => !!x)
-    .slice(0, 3)
-    .map(({ division, match }, i) => ({
-      kind: 'match' as const,
-      key: `demo:${stamp}:${i}`,
-      division,
-      court:
-        (match.courtId ? courts.get(match.courtId) : undefined) ?? tournament.courts[i] ?? null,
-      match: {
-        ...match,
-        status: 'FINISHED' as const,
-        sets: DEMO_SETS[i]!,
-        winnerId: i === 0 ? match.teamAId : match.teamBId,
-        finishedAt: new Date(stamp).toISOString(),
-      },
-    }));
-}
-
-/**
- * Fake podium for the preview button, with real teams. Each click picks the next
- * division; the shared 3rd place (two semifinal losers) shows when there are 4+ teams.
- */
-let demoPodiumTurn = 0;
-function demoPodium(tournament: PublicTournament): PodiumItem[] {
-  const divisions = tournament.divisions.filter((d) => d.teams.length >= 3);
-  const division = divisions[demoPodiumTurn++ % Math.max(divisions.length, 1)];
-  if (!division) return [];
-  const [first, second, ...rest] = division.teams;
-  return [
-    {
-      kind: 'podium',
-      key: `demo-podium:${Date.now()}`,
-      division,
-      podium: {
-        champion: first!.id,
-        runnerUp: second!.id,
-        third: rest.slice(0, 2).map((team) => team.id),
-      },
-    },
-  ];
 }
 
 function MatchAnnouncement({

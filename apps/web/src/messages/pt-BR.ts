@@ -182,8 +182,6 @@ export const messages = {
     spotsFilled: (filled: number, max: number) => `${filled} de ${max} preenchidas`,
     openTv: 'Abrir modo TV',
     matchOver: 'Fim de jogo',
-    previewMatchOver: 'Ver aviso de fim de jogo',
-    previewPodium: 'Ver aviso de pódio',
     podium: 'Pódio',
     winner: 'Vitória',
     beat: 'venceu',
