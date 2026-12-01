@@ -43,9 +43,9 @@ jobs:
 
       - name: Ship infra files (env files and backups on the server are untouched)
         run: |
-          tar czf - infra/deploy.sh infra/edge/docker-compose.yml infra/edge/Caddyfile \
-            infra/app/docker-compose.yml infra/app/garage.toml infra/app/backup.sh \
-            | ssh target "mkdir -p $APP_DIR && tar xzf - -C $APP_DIR && chmod +x $APP_DIR/infra/deploy.sh"
+          tar czf - infra/deploy.sh infra/bootstrap-admin.sh infra/edge/docker-compose.yml \
+            infra/edge/Caddyfile infra/app/docker-compose.yml infra/app/garage.toml infra/app/backup.sh \
+            | ssh target "mkdir -p $APP_DIR && tar xzf - -C $APP_DIR && chmod +x $APP_DIR/infra/*.sh"
 
       - name: Deploy
         env:
@@ -60,6 +60,20 @@ jobs:
           ssh target "IMAGE_REGISTRY=$REGISTRY $APP_DIR/infra/deploy.sh $STACK $TAG" \
             || { ssh target "docker logout ghcr.io" >/dev/null; exit 1; }
           ssh target "docker logout ghcr.io" >/dev/null
+
+      - name: First organizer (only when ADMIN_EMAIL is set and that account does not exist)
+        env:
+          STACK: ${{ inputs.stack }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_NAME: ${{ vars.ADMIN_NAME }}
+        run: |
+          if [ -z "$ADMIN_EMAIL" ] || [ -z "$ADMIN_PASSWORD" ]; then
+            echo "ADMIN_EMAIL / ADMIN_PASSWORD not set for this environment: skipped"; exit 0
+          fi
+          # Password through stdin, never on a command line.
+          printf '%s' "$ADMIN_PASSWORD" | ssh target \
+            "$APP_DIR/infra/bootstrap-admin.sh $STACK $(printf %q "$ADMIN_EMAIL") $(printf %q "${ADMIN_NAME:-Organizador}")"
 
       - name: Smoke test
         env:
