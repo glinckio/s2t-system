@@ -143,6 +143,7 @@ model Tournament {
 
   divisions Division[]
   courts    Court[]
+  prizes    Prize[]
 
   @@map("tournaments")
 }
@@ -249,7 +250,8 @@ model Player {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  teams TeamPlayer[]
+  teams     TeamPlayer[]
+  prizesWon Prize[]
 
   @@map("players")
 }
@@ -380,6 +382,30 @@ model ScoreAudit {
 
   @@index([matchId])
   @@map("score_audits")
+}
+
+// ─── Prizes ──────────────────────────────────────────────────────────────────
+
+/// Voucher or item raffled among the athletes of confirmed teams. Each person enters
+/// the pot once, even when playing several divisions (rule in packages/domain).
+model Prize {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tournamentId   String    @map("tournament_id") @db.Uuid
+  description    String
+  imageUrl       String?   @map("image_url")
+  sortOrder      Int       @default(0) @map("sort_order")
+  /// Draw result. The name is a snapshot: it stays if the team/player is removed later.
+  winnerPlayerId String?   @map("winner_player_id") @db.Uuid
+  winnerName     String?   @map("winner_name")
+  drawnAt        DateTime? @map("drawn_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  winnerPlayer Player?    @relation(fields: [winnerPlayerId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, sortOrder])
+  @@map("prizes")
 }
 
 // ─── Settings ────────────────────────────────────────────────────────────────

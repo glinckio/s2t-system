@@ -81,59 +81,65 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
 
   return (
     <form
-      className="flex max-w-2xl flex-col gap-4"
+      className="flex max-w-4xl flex-col gap-4"
       onSubmit={form.handleSubmit((v) => save.mutate(v))}
       noValidate
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="d-name" label={t.fields.name} error={errors.name?.message}>
-          <Input id="d-name" {...form.register('name')} />
-        </Field>
-        <Field
-          id="d-slug"
-          label={t.fields.slug}
-          hint={t.fields.slugHint}
-          error={errors.slug?.message}
-        >
-          <Input id="d-slug" {...form.register('slug')} />
-        </Field>
+      <FormSection title={t.sections.general} hint={t.sections.generalHint}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="d-name" label={t.fields.name} error={errors.name?.message}>
+            <Input id="d-name" {...form.register('name')} />
+          </Field>
+          <Field
+            id="d-slug"
+            label={t.fields.slug}
+            hint={t.fields.slugHint}
+            error={errors.slug?.message}
+          >
+            <Input id="d-slug" {...form.register('slug')} />
+          </Field>
+          <Field id="d-date" label={t.fields.date} hint={t.fields.dateHint}>
+            <Input id="d-date" type="date" {...form.register('date')} />
+          </Field>
+          <Field id="d-time" label={t.fields.firstMatchTime} hint={t.fields.firstMatchTimeHint}>
+            <Input id="d-time" type="time" {...form.register('firstMatchTime')} />
+          </Field>
+        </div>
+      </FormSection>
+      <FormSection title={t.sections.address} hint={t.sections.addressHint}>
         <Field id="d-location" label={t.fields.location} hint={t.fields.locationHint}>
           <Input id="d-location" {...form.register('location')} />
         </Field>
-        <Field id="d-date" label={t.fields.date} hint={t.fields.dateHint}>
-          <Input id="d-date" type="date" {...form.register('date')} />
+        <AddressFields form={form} idPrefix="d" />
+      </FormSection>
+      <FormSection title={t.sections.public} hint={t.sections.publicHint}>
+        <Field id="d-desc" label={t.fields.description}>
+          <Textarea id="d-desc" rows={4} {...form.register('description')} />
         </Field>
-        <Field id="d-time" label={t.fields.firstMatchTime} hint={t.fields.firstMatchTimeHint}>
-          <Input id="d-time" type="time" {...form.register('firstMatchTime')} />
+        <Field
+          id="d-instructions"
+          label={t.fields.registrationInstructions}
+          hint={t.fields.registrationInstructionsHint}
+        >
+          <Textarea id="d-instructions" rows={3} {...form.register('registrationInstructions')} />
         </Field>
-      </div>
-      <AddressFields form={form} idPrefix="d" />
-      <Field id="d-desc" label={t.fields.description}>
-        <Textarea id="d-desc" rows={4} {...form.register('description')} />
-      </Field>
-      <Field
-        id="d-instructions"
-        label={t.fields.registrationInstructions}
-        hint={t.fields.registrationInstructionsHint}
-      >
-        <Textarea id="d-instructions" rows={3} {...form.register('registrationInstructions')} />
-      </Field>
-      <Field id="d-banner" label={t.fields.banner}>
-        <Controller
-          control={form.control}
-          name="bannerUrl"
-          render={({ field }) => (
-            <ImageUpload
-              kind="tournament-banner"
-              label={t.fields.banner}
-              value={field.value}
-              onChange={(url) => field.onChange(url)}
-            />
-          )}
-        />
-      </Field>
+        <Field id="d-banner" label={t.fields.banner}>
+          <Controller
+            control={form.control}
+            name="bannerUrl"
+            render={({ field }) => (
+              <ImageUpload
+                kind="tournament-banner"
+                label={t.fields.banner}
+                value={field.value}
+                onChange={(url) => field.onChange(url)}
+              />
+            )}
+          />
+        </Field>
+      </FormSection>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div className="surface bg-card/90 sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3 shadow-lg backdrop-blur">
         <Button type="submit" disabled={!isDirty || save.isPending}>
           {save.isPending ? messages.common.saving : messages.common.save}
         </Button>
@@ -153,5 +159,26 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Titled card that groups related fields (title + hint on the left from lg up). */
+function FormSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="surface grid gap-5 rounded-3xl p-5 sm:p-6 lg:grid-cols-[220px_1fr] lg:gap-8">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-muted-foreground text-[13px]">{hint}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    </section>
   );
 }

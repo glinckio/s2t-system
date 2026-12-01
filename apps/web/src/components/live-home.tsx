@@ -13,6 +13,7 @@ import { LiveCarousel } from './public/live-carousel';
 import { LiveBadge } from './public/live-match-card';
 import { PublicTopBar } from './public/public-shell';
 import { FinishedView, RegistrationClosedView } from './public/status-views';
+import { WinnerOverlay } from './public/winner-overlay';
 
 const t = messages.public;
 
@@ -21,8 +22,25 @@ const t = messages.public;
  * `tv` = the venue screens: same layout, without the controls nobody can use there.
  */
 export function LiveHome({ tv = false }: { tv?: boolean }) {
-  const { tournament, display, isPending, isError } = useLiveFeatured();
+  const live = useLiveFeatured();
+  return (
+    <>
+      <LiveHomeContent tv={tv} {...live} />
+      {/* Outside the status branches: a result still shows if the tournament closes. */}
+      <WinnerOverlay tournament={live.tournament} interactive={!tv} />
+    </>
+  );
+}
 
+function LiveHomeContent({
+  tv,
+  tournament,
+  display,
+  isPending,
+  isError,
+}: Pick<ReturnType<typeof useLiveFeatured>, 'tournament' | 'display' | 'isPending' | 'isError'> & {
+  tv: boolean;
+}) {
   if (isPending) return <Centered tv={tv} title={messages.home.loading} />;
   if (isError && !tournament) return <Centered tv={tv} title={messages.home.loadError} />;
   if (!tournament) {

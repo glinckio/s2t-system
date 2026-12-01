@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-export const UploadKind = z.enum(['player-photo', 'team-crest', 'tournament-banner']);
+export const UploadKind = z.enum([
+  'player-photo',
+  'team-crest',
+  'tournament-banner',
+  'prize-image',
+]);
 export type UploadKind = z.infer<typeof UploadKind>;
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

@@ -3,6 +3,7 @@
 import type { DisplaySettings } from '@s2t/shared';
 import { useState } from 'react';
 import { Field } from '@/components/admin/field';
+import { PageHeader } from '@/components/admin/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,8 +23,8 @@ export function SettingsScreen() {
   const display = useDisplay();
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <h1 className="font-display text-[1.9rem]">{t.title}</h1>
+    <div className="flex max-w-xl flex-col gap-6">
+      <PageHeader title={t.title} description={t.subtitle} />
       {tournaments.data && featured.data && display.data ? (
         <SettingsForm
           tournaments={tournaments.data}

@@ -3,10 +3,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRightIcon,
+  GlobeIcon,
   LogOutIcon,
   MenuIcon,
   MonitorIcon,
   TrophyIcon,
+  TvIcon,
   UsersIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -62,10 +64,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   const item =
-    'flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors [&_svg]:size-[18px]';
+    'relative flex h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors [&_svg]:size-[18px]';
+  const section = 'text-muted-foreground eyebrow px-3 pb-1 text-[11px]';
 
   const nav = (
     <nav className="flex flex-col gap-0.5" aria-label={messages.admin.title}>
+      <span className={section}>{t.manage}</span>
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);
         return (
@@ -76,20 +80,30 @@ export function AdminShell({ children }: { children: ReactNode }) {
             aria-current={active ? 'page' : undefined}
             className={`${item} ${
               active
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent'
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground before:bg-brand-ink font-semibold before:absolute before:inset-y-2.5 before:-left-3 before:w-1 before:rounded-r-full'
+                : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground'
             }`}
           >
             <Icon aria-hidden /> {label}
           </Link>
         );
       })}
+      <span className={`${section} mt-5`}>{t.shortcuts}</span>
       <Link
         href="/"
         target="_blank"
-        className={`${item} text-sidebar-foreground hover:bg-sidebar-accent`}
+        className={`${item} text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground`}
       >
-        <ArrowUpRightIcon aria-hidden /> {t.publicSite}
+        <GlobeIcon aria-hidden /> {t.publicSite}
+        <ArrowUpRightIcon className="ml-auto !size-3.5 opacity-60" aria-hidden />
+      </Link>
+      <Link
+        href="/tv"
+        target="_blank"
+        className={`${item} text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground`}
+      >
+        <TvIcon aria-hidden /> {messages.public.openTv}
+        <ArrowUpRightIcon className="ml-auto !size-3.5 opacity-60" aria-hidden />
       </Link>
     </nav>
   );
@@ -104,9 +118,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   const user = (
-    <div className="flex items-center gap-2.5 rounded-[14px] border p-2.5">
+    <div className="bg-sidebar-accent/50 flex items-center gap-2.5 rounded-2xl border p-2.5">
       <span
-        className="bg-muted inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
+        className="bg-brand text-brand-foreground inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
         aria-hidden
       >
         {initials(me.data.name)}
@@ -129,8 +143,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-background flex min-h-svh flex-1">
-      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-5 border-r px-3 py-[18px] md:flex">
-        <BrandLockup subtitle={messages.app.organization} size="sm" className="px-1.5" />
+      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-7 border-r px-3 py-5 md:flex">
+        <BrandLockup subtitle={messages.app.organization} size="sm" className="px-2" />
         {nav}
         <div className="mt-auto flex flex-col gap-2">
           <ThemeToggle className="self-start" />
@@ -160,7 +174,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <BrandLockup size="sm" />
           <ThemeToggle />
         </header>
-        <main className="flex-1 px-4 pt-[22px] pb-10 md:px-7">{children}</main>
+        <main className="relative isolate flex-1 px-4 pt-6 pb-12 md:px-8 md:pt-8">
+          {/* Soft brand glow behind the page heading. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(60%_100%_at_20%_0%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent)]"
+          />
+          <div className="mx-auto w-full max-w-[1200px]">{children}</div>
+        </main>
       </div>
       <Toaster richColors position="top-center" />
     </div>

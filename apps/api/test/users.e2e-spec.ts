@@ -94,13 +94,13 @@ describe('Users & display settings (e2e)', () => {
     await agent.get('/api/users').expect(403);
   });
 
-  it('display settings default to 15s and appear in the public snapshot', async () => {
+  it('display settings default to 8s and appear in the public snapshot', async () => {
     expect((await admin.get('/api/settings/display').expect(200)).body).toEqual({
-      carouselSeconds: 15,
+      carouselSeconds: 8,
     });
     expect((await ctx.http().get('/api/public/featured').expect(200)).body).toEqual({
       tournament: null,
-      display: { carouselSeconds: 15 },
+      display: { carouselSeconds: 8 },
     });
     await admin.put('/api/settings/display').send({ carouselSeconds: 3 }).expect(400);
     await admin.put('/api/settings/display').send({ carouselSeconds: 20 }).expect(200);

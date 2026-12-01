@@ -21,7 +21,7 @@ import {
 
 export const featuredQueryKey = ['public', 'featured'] as const;
 
-const DEFAULT_DISPLAY: DisplaySettings = { carouselSeconds: 15 };
+const DEFAULT_DISPLAY: DisplaySettings = { carouselSeconds: 8 };
 
 export type { ConnectionState };
 

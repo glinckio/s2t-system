@@ -9,6 +9,8 @@ import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PostalCodesModule } from './postal-codes/postal-codes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PrizesController } from './prizes/prizes.controller.js';
+import { PrizesService } from './prizes/prizes.service.js';
 import { PublicController } from './public/public.controller.js';
 import { PublicService } from './public/public.service.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -42,6 +44,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     TeamsController,
     PublicController,
     UsersController,
+    PrizesController,
   ],
   providers: [
     TournamentsService,
@@ -51,6 +54,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     CaptchaService,
     PublicService,
     UsersService,
+    PrizesService,
     // AuthGuard and HttpThrottlerGuard are registered globally by AuthModule (in that order).
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

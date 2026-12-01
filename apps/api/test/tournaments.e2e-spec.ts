@@ -213,7 +213,7 @@ describe('Tournaments (e2e)', () => {
     });
 
     const draftView = await ctx.http().get('/api/public/featured').expect(200);
-    expect(draftView.body).toEqual({ tournament: null, display: { carouselSeconds: 15 } });
+    expect(draftView.body).toEqual({ tournament: null, display: { carouselSeconds: 8 } });
 
     await admin
       .post(`/api/tournaments/${t.id}/divisions`)

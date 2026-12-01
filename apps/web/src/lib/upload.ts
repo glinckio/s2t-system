@@ -5,7 +5,11 @@ const MAX_SIDE: Record<UploadKind, number> = {
   'player-photo': 512,
   'team-crest': 512,
   'tournament-banner': 1920,
+  'prize-image': 1280,
 };
+
+/** Photos and crests are cropped to a square; banners and prize images keep their shape. */
+export const isSquareKind = (kind: UploadKind) => kind === 'player-photo' || kind === 'team-crest';
 
 /**
  * Resizes in the browser before upload (phones take 4000px photos; TVs and phones
@@ -13,7 +17,7 @@ const MAX_SIDE: Record<UploadKind, number> = {
  */
 export async function prepareImage(file: File, kind: UploadKind): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
-  const square = kind !== 'tournament-banner';
+  const square = isSquareKind(kind);
   const sourceW = square ? Math.min(bitmap.width, bitmap.height) : bitmap.width;
   const sourceH = square ? sourceW : bitmap.height;
   const sx = (bitmap.width - sourceW) / 2;
