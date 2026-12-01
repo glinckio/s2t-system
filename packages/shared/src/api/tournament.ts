@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Category, Modality, TournamentStatus } from '../enums.js';
 import { DivisionRules } from '../rules.js';
 import { TrimmedName, VersionField } from './common.js';
+import { PostalCode } from './postal-code.js';
 
 export const Slug = z
   .string()
@@ -15,7 +16,20 @@ const TournamentFields = z.object({
   name: z.string().trim().min(3).max(120),
   slug: Slug,
   description: z.string().trim().max(5000).nullish(),
+  /** Venue name or reference ("Praia Brava, Posto 4"). */
   location: z.string().trim().max(200).nullish(),
+  /** Required: the venue must be exact (map link, directions). */
+  postalCode: PostalCode,
+  addressStreet: z.string().trim().max(200).nullish(),
+  addressNumber: z.string().trim().max(20).nullish(),
+  addressDistrict: z.string().trim().max(120).nullish(),
+  addressCity: z.string().trim().max(120).nullish(),
+  addressState: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, 'use the two-letter state code')
+    .nullish(),
   /** Day of the tournament, "YYYY-MM-DD" (stored as a calendar date, no time zone). */
   date: z.iso
     .date()

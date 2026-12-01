@@ -40,6 +40,12 @@ export interface PublicTournament {
   name: string;
   description: string | null;
   location: string | null;
+  postalCode: string | null;
+  addressStreet: string | null;
+  addressNumber: string | null;
+  addressDistrict: string | null;
+  addressCity: string | null;
+  addressState: string | null;
   /** Calendar day as ISO at UTC midnight; format it in UTC (see formatEventDate). */
   date: string | null;
   status: TournamentStatus;

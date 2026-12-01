@@ -50,6 +50,9 @@ test('full tournament flow', async ({ browser }) => {
   const dialog = admin.getByRole('dialog');
   await dialog.getByLabel('Nome').fill(TOURNAMENT);
   await dialog.getByLabel('Local (opcional)').fill('Praia de Teste');
+  // CEP is required (the venue must be exact); the address lookup fills the rest.
+  await dialog.getByLabel('CEP').fill('88302000');
+  await expect(dialog.getByLabel('CEP')).toHaveValue('88302-000');
   await dialog.getByLabel('Data do torneio').fill('2027-02-13');
   await dialog.getByRole('button', { name: 'Criar' }).click();
   await expect(admin).toHaveURL(/\/admin\/tournaments\/[\w-]+/);

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AddressFields } from '@/components/admin/address-fields';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { Field } from '@/components/admin/field';
 import { ImageUpload } from '@/components/admin/image-upload';
@@ -14,12 +15,13 @@ import { qk } from '@/lib/admin-queries';
 import type { TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
 import { fromDateInput, toDateInput } from '@/lib/format';
+import { AddressSchema, addressBody, addressValues } from '@/lib/postal-code';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.admin.tournaments;
 
-const Schema = z.object({
+const Schema = AddressSchema.extend({
   name: z.string().trim().min(3).max(120),
   slug: z
     .string()
@@ -44,6 +46,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
       slug: tournament.slug,
       description: tournament.description ?? '',
       location: tournament.location ?? '',
+      ...addressValues(tournament),
       date: toDateInput(tournament.date),
       firstMatchTime: tournament.firstMatchTime,
       bannerUrl: tournament.bannerUrl,
@@ -59,6 +62,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         slug: v.slug,
         description: v.description || null,
         location: v.location || null,
+        ...addressBody(v),
         date: fromDateInput(v.date),
         firstMatchTime: v.firstMatchTime,
         bannerUrl: v.bannerUrl,
@@ -93,7 +97,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         >
           <Input id="d-slug" {...form.register('slug')} />
         </Field>
-        <Field id="d-location" label={t.fields.location}>
+        <Field id="d-location" label={t.fields.location} hint={t.fields.locationHint}>
           <Input id="d-location" {...form.register('location')} />
         </Field>
         <Field id="d-date" label={t.fields.date} hint={t.fields.dateHint}>
@@ -103,6 +107,7 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
           <Input id="d-time" type="time" {...form.register('firstMatchTime')} />
         </Field>
       </div>
+      <AddressFields form={form} idPrefix="d" />
       <Field id="d-desc" label={t.fields.description}>
         <Textarea id="d-desc" rows={4} {...form.register('description')} />
       </Field>

@@ -7,6 +7,7 @@ import { CompetitionModule } from './competition/competition.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
+import { PostalCodesModule } from './postal-codes/postal-codes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PublicController } from './public/public.controller.js';
 import { PublicService } from './public/public.service.js';
@@ -32,6 +33,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     AuthModule,
     EventsModule,
     CompetitionModule,
+    PostalCodesModule,
     RealtimeModule,
   ],
   controllers: [

@@ -24,7 +24,12 @@ describe('Teams & public registration (e2e)', () => {
     ({ agent: admin } = await loginAgent(ctx));
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao', registrationInstructions: 'Pague via Pix' })
+      .send({
+        name: 'Verão',
+        slug: 'verao',
+        postalCode: '88302000',
+        registrationInstructions: 'Pague via Pix',
+      })
       .expect(201);
     tournamentId = t.body.id;
     const d = await admin
@@ -194,7 +199,9 @@ describe('Teams & public registration (e2e)', () => {
 
   it('public registration rejects divisions from other tournaments', async () => {
     await openRegistration();
-    const other = await admin.post('/api/tournaments').send({ name: 'Outro', slug: 'outro' });
+    const other = await admin
+      .post('/api/tournaments')
+      .send({ name: 'Outro', slug: 'outro', postalCode: '88302000' });
     const otherDivision = await admin
       .post(`/api/tournaments/${other.body.id}/divisions`)
       .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })

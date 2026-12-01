@@ -63,7 +63,7 @@ describe('Competition flow (e2e)', () => {
   async function setup(teamCount: number, rules: object) {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao', date: '2027-02-13' })
+      .send({ name: 'Verão', slug: 'verao', postalCode: '88302000', date: '2027-02-13' })
       .expect(201);
     const tournamentId: string = t.body.id;
     const d = await admin
