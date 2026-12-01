@@ -21,7 +21,12 @@ describe('Division spots (e2e)', () => {
     ({ agent: admin } = await loginAgent(ctx));
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao', registrationInstructions: 'Pague via Pix' })
+      .send({
+        name: 'Verão',
+        slug: 'verao',
+        postalCode: '88302000',
+        registrationInstructions: 'Pague via Pix',
+      })
       .expect(201);
     tournamentId = t.body.id;
   });

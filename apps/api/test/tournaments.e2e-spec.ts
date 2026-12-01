@@ -23,7 +23,7 @@ describe('Tournaments (e2e)', () => {
   const createTournament = (slug = 'verao-2027') =>
     admin
       .post('/api/tournaments')
-      .send({ name: 'Verão 2027', slug, date: '2027-02-13' })
+      .send({ name: 'Verão 2027', slug, postalCode: '88302000', date: '2027-02-13' })
       .expect(201);
 
   it('creates, lists and gets a tournament', async () => {
@@ -38,20 +38,35 @@ describe('Tournaments (e2e)', () => {
 
   it('rejects duplicate slug and invalid payloads', async () => {
     await createTournament();
-    const dup = await admin.post('/api/tournaments').send({ name: 'Outro', slug: 'verao-2027' });
+    const dup = await admin
+      .post('/api/tournaments')
+      .send({ name: 'Outro', slug: 'verao-2027', postalCode: '88302000' });
     expect(dup.status).toBe(409);
     expect(dup.body.code).toBe('SLUG_TAKEN');
 
     const bad = await admin
       .post('/api/tournaments')
-      .send({ name: 'X', slug: 'Has Spaces' })
+      .send({ name: 'X', slug: 'Has Spaces', postalCode: '88302000' })
       .expect(400);
     expect(bad.body.code).toBe('VALIDATION_FAILED');
+
+    // The venue CEP is required (8 digits).
+    const noCep = await admin.post('/api/tournaments').send({ name: 'Sem CEP', slug: 'sem-cep' });
+    expect(noCep.status).toBe(400);
+    await admin
+      .post('/api/tournaments')
+      .send({ name: 'CEP curto', slug: 'cep-curto', postalCode: '8830' })
+      .expect(400);
 
     // A day only: times are rejected.
     await admin
       .post('/api/tournaments')
-      .send({ name: 'Outro', slug: 'outro-2027', date: '2027-02-13T08:00:00-03:00' })
+      .send({
+        name: 'Outro',
+        slug: 'outro-2027',
+        postalCode: '88302000',
+        date: '2027-02-13T08:00:00-03:00',
+      })
       .expect(400);
   });
 
@@ -80,7 +95,12 @@ describe('Tournaments (e2e)', () => {
   it('rejects banner URLs outside our bucket', async () => {
     const res = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao', bannerUrl: 'https://evil.example/a.jpg' })
+      .send({
+        name: 'Verão',
+        slug: 'verao',
+        postalCode: '88302000',
+        bannerUrl: 'https://evil.example/a.jpg',
+      })
       .expect(422);
     expect(res.body.code).toBe('IMAGE_URL_NOT_ALLOWED');
   });

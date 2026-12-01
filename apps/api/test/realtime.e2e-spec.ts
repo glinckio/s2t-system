@@ -67,7 +67,7 @@ describe('Realtime (e2e)', () => {
   async function liveTournament() {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Ao vivo', slug: 'ao-vivo' })
+      .send({ name: 'Ao vivo', slug: 'ao-vivo', postalCode: '88302000' })
       .expect(201);
     const d = await admin
       .post(`/api/tournaments/${t.body.id}/divisions`)
@@ -183,7 +183,7 @@ describe('Realtime (e2e)', () => {
   it('coalesces bulk changes into one invalidation and notifies featured changes', async () => {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Torneio X', slug: 'torneio-x' })
+      .send({ name: 'Torneio X', slug: 'torneio-x', postalCode: '88302000' })
       .expect(201);
     const tournamentId: string = t.body.id;
     const tv = await connect();

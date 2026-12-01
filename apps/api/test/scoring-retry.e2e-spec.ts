@@ -33,7 +33,7 @@ describe('Scoring retries (e2e)', () => {
   async function liveMatch(): Promise<MatchState> {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Retry', slug: 'retry' })
+      .send({ name: 'Retry', slug: 'retry', postalCode: '88302000' })
       .expect(201);
     const d = await admin
       .post(`/api/tournaments/${t.body.id}/divisions`)

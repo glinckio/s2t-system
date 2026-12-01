@@ -31,7 +31,13 @@ describe('Automatic court queues (e2e)', () => {
   it('each court plays its divisions in its own order', async () => {
     const t = await admin
       .post('/api/tournaments')
-      .send({ name: 'Verão', slug: 'verao', date: '2027-02-13', firstMatchTime: '09:00' })
+      .send({
+        name: 'Verão',
+        slug: 'verao',
+        postalCode: '88302000',
+        date: '2027-02-13',
+        firstMatchTime: '09:00',
+      })
       .expect(201);
     const tournamentId: string = t.body.id;
     const court = async (name: string) =>
