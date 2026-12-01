@@ -8,13 +8,14 @@ export const metadata: Metadata = { robots: { index: false } };
 
 /**
  * Big screens at the venue: exactly the home page, but nobody uses a mouse there — no
- * cursor, no hover, no clicks, no theme or "TV mode" buttons. Always on.
+ * cursor, no hover, no clicks, no theme or "TV mode" buttons. Always on, and always
+ * light: `force-light` overrides the stored/system theme (see globals.css).
  */
 export default function TvPage() {
   return (
     <PublicShell
       bar={false}
-      className="pointer-events-none h-svh cursor-none overflow-hidden select-none [&_*]:cursor-none"
+      className="force-light pointer-events-none h-svh cursor-none overflow-hidden select-none [&_*]:cursor-none"
     >
       <TvMode />
       <LiveHome tv />
