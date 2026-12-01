@@ -58,8 +58,8 @@ s2t-system/                     (pnpm workspaces + Turborepo)
 
 ### Conceitos
 
-- **Tournament** — nome, local, datas, descrição, banner, status, nº de quadras.
-- **Division** (Modalidade + Categoria) — ex.: _Dupla Mista_, _Quarteto Masculino_. Cada divisão tem suas regras (formato, sets, pontos). É a unidade que joga, tem tabela e aparece no carrossel.
+- **Tournament** — nome, local, datas, descrição, status, nº de quadras.
+- **Division** (Modalidade + Categoria) — ex.: _Dupla Mista_, _Quarteto Masculino_. Cada divisão tem suas regras (formato, sets, pontos) e um **banner obrigatório**, que gira no carrossel da página inicial. É a unidade que joga, tem tabela e aparece no carrossel.
   - `modality`: `DUPLA | QUARTETO` (extensível: trio etc.)
   - `category`: `FEMININO | MASCULINO | MISTO`
 - **Court** — quadras do torneio (Quadra 1, 2, 3…).
@@ -154,13 +154,13 @@ SCHEDULED ──► IN_PROGRESS ──► FINISHED
 
 ### Público (`/`) — mostra torneio em destaque
 
-| Status                     | Conteúdo                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `DRAFT` / nenhum destacado | tela neutra "em breve"                                                                       |
-| `REGISTRATION_OPEN`        | dados do torneio (banner, data, local, divisões, regras) + **botão/formulário de inscrição** |
-| `REGISTRATION_CLOSED`      | dados + times **confirmados** (pagos) por divisão                                            |
-| `IN_PROGRESS`              | **Ao vivo**: carrossel (ver abaixo)                                                          |
-| `FINISHED`                 | campeões/pódio por divisão + tabela final                                                    |
+| Status                     | Conteúdo                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `DRAFT` / nenhum destacado | tela neutra "em breve"                                                                                                       |
+| `REGISTRATION_OPEN`        | dados do torneio (carrossel com o banner de cada divisão, data, local, divisões, regras) + **botão/formulário de inscrição** |
+| `REGISTRATION_CLOSED`      | dados + times **confirmados** (pagos) por divisão                                                                            |
+| `IN_PROGRESS`              | **Ao vivo**: carrossel (ver abaixo)                                                                                          |
+| `FINISHED`                 | campeões/pódio por divisão + tabela final                                                                                    |
 
 **Carrossel ao vivo**
 
@@ -283,7 +283,7 @@ Cada etapa termina com: código revisado, testes passando no CI, critérios de a
 ### Etapa 5 — Painel admin (semana 5–6)
 
 - [x] Layout admin (menu lateral no desktop, menu em gaveta no celular), login, rotas protegidas por `proxy.ts` (Next 16) com cookie marcador de sessão; renovação automática da sessão em 401.
-- [x] Telas: torneios (criar, editar, banner, status com confirmação, destaque, excluir rascunho), divisões (regras), quadras (+ mesário por quadra), inscrições (filtros, confirmar pagamento, cancelar, reativar, cadastro/edição de time com fotos e brasão), grupos e chaves (sorteio, classificação, sorteio de desempate, mata-mata), agenda (lote, conflitos destacados), jogos (iniciar, WO, lançar/corrigir placar, zerar, histórico), usuários (mesários/admins) e exibição (destaque + tempo do carrossel).
+- [x] Telas: torneios (criar, editar, status com confirmação, destaque, excluir rascunho), divisões (regras, banner), quadras (+ mesário por quadra), inscrições (filtros, confirmar pagamento, cancelar, reativar, cadastro/edição de time com fotos e brasão), grupos e chaves (sorteio, classificação, sorteio de desempate, mata-mata), agenda (lote, conflitos destacados), jogos (iniciar, WO, lançar/corrigir placar, zerar, histórico), usuários (mesários/admins) e exibição (destaque + tempo do carrossel).
 - [x] Formulários com react-hook-form + Zod (schemas de `packages/shared` sempre que possível).
 - [x] Confirmações em ações destrutivas/irreversíveis; erros da API em pt-BR (dicionário completo checado pelo TypeScript) e mostrados dentro do diálogo.
 - [x] API: usuários (`/users`) e configuração de exibição (`/settings/display`) adicionados.

@@ -1,5 +1,12 @@
 import type TestAgent from 'supertest/lib/agent.js';
-import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } from './utils.js';
+import {
+  contact,
+  createTestApp,
+  loginAgent,
+  resetDatabase,
+  type TestContext,
+  BANNER_URL,
+} from './utils.js';
 
 interface MatchView {
   id: string;
@@ -51,7 +58,7 @@ describe('Automatic court queues (e2e)', () => {
       (
         await admin
           .post(`/api/tournaments/${tournamentId}/divisions`)
-          .send({ modality: 'DUO', category, rules: roundRobin, courtIds })
+          .send({ bannerUrl: BANNER_URL, modality: 'DUO', category, rules: roundRobin, courtIds })
           .expect(201)
       ).body.id as string;
     const mixed = await division('MIXED', [c1]);

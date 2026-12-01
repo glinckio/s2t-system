@@ -35,7 +35,6 @@ const TournamentFields = z.object({
     .date()
     .transform((day) => new Date(`${day}T00:00:00.000Z`))
     .nullish(),
-  bannerUrl: z.url().nullish(),
   registrationInstructions: z.string().trim().max(2000).nullish(),
   /** Local time of the first match ("08:00"): base for the projected schedule. */
   firstMatchTime: z
@@ -60,6 +59,8 @@ export const CreateDivisionRequest = z.object({
   modality: Modality,
   category: Category,
   rules: DivisionRules,
+  /** Banner photo shown in the home carousel (required). */
+  bannerUrl: z.url(),
   sortOrder: z.number().int().min(0).default(0),
   courtIds: CourtIds.default([]),
 });
@@ -67,6 +68,7 @@ export type CreateDivisionRequest = z.infer<typeof CreateDivisionRequest>;
 
 export const UpdateDivisionRequest = VersionField.extend({
   rules: DivisionRules.optional(),
+  bannerUrl: z.url().optional(),
   sortOrder: z.number().int().min(0).optional(),
   drawOrder: z.array(z.uuid()).optional(),
   courtIds: CourtIds.optional(),

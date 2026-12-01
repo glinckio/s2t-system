@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test';
-import { SEED_ADMIN, SEED_SCOREKEEPER } from '../env';
+import { SEED_ADMIN, SEED_SCOREKEEPER, apiEnv } from '../env';
 
 /**
  * The whole tournament story, the way people use it on the day:
@@ -16,6 +16,29 @@ const TEAMS = [
   { players: ['Diego Lima', 'Enzo Rocha'] },
   { players: ['Felipe Dias', 'Gabriel Melo'] },
 ];
+
+/** 1×1 PNG: every division needs a banner (home carousel). */
+const BANNER = {
+  name: 'banner.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
+/**
+ * The e2e stack has no bucket: the browser's direct upload and the image downloads are
+ * answered here (presigning is local signing, the API still checks the URL is ours).
+ */
+async function fakeStorage(page: Page) {
+  await page.route(`${apiEnv.S3_PUBLIC_URL}/**`, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 204 })
+      : route.fulfill({ contentType: BANNER.mimeType, body: BANNER.buffer }),
+  );
+  await page.route(`${apiEnv.S3_PUBLIC_URL}`, (route) => route.fulfill({ status: 204 }));
+}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -79,6 +102,10 @@ test('full tournament flow', async ({ browser }) => {
   await expect(divisionForm.getByText(/o 1º da tabela é o campeão/)).toBeVisible();
   // The division plays on the court created above; the agenda queue is automatic.
   await divisionForm.getByRole('checkbox', { name: COURT }).click();
+  // The banner is required: upload it straight to storage, the preview shows it.
+  await fakeStorage(admin);
+  await divisionForm.getByLabel('Banner', { exact: true }).setInputFiles(BANNER);
+  await expect(divisionForm.getByRole('img', { name: 'Banner' })).toBeVisible();
   await divisionForm.getByRole('button', { name: 'Salvar' }).click();
   await expect(divisionForm).toBeHidden();
   await expect(admin.getByText('Dupla Masculino')).toBeVisible();
@@ -97,9 +124,13 @@ test('full tournament flow', async ({ browser }) => {
 
   // ── Public site: registration open ──
   const publicPage = await (await browser.newContext()).newPage();
+  await fakeStorage(publicPage);
   await publicPage.goto('/');
   await expect(publicPage.getByRole('heading', { name: TOURNAMENT })).toBeVisible();
   await expect(publicPage.getByText('Inscrições abertas!')).toBeVisible();
+  await expect(
+    publicPage.getByRole('img', { name: 'Banner da categoria Dupla Masculino' }),
+  ).toBeVisible();
 
   await publicPage.getByRole('link', { name: 'Inscrever meu time' }).click();
   for (const [i, team] of TEAMS.entries()) {

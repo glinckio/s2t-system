@@ -27,7 +27,6 @@ export interface Tournament {
   /** Calendar day as ISO at UTC midnight; format it in UTC (see formatEventDate). */
   date: string | null;
   status: TournamentStatus;
-  bannerUrl: string | null;
   registrationInstructions: string | null;
   /** Local time of the first match (e.g. 08:00). */
   firstMatchTime: string;
@@ -37,6 +36,8 @@ export interface Tournament {
 
 export interface TournamentListItem extends Tournament {
   _count: { divisions: number; courts: number };
+  /** First division with a banner (card cover). */
+  divisions: { bannerUrl: string | null }[];
 }
 
 export interface Division {
@@ -45,6 +46,8 @@ export interface Division {
   modality: Modality;
   category: Category;
   rules: DivisionRules;
+  /** Null only on divisions created before banners were required. */
+  bannerUrl: string | null;
   drawOrder: string[];
   sortOrder: number;
   version: number;

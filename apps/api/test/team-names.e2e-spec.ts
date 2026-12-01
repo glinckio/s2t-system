@@ -6,6 +6,7 @@ import {
   loginAgent,
   resetDatabase,
   type TestContext,
+  BANNER_URL,
 } from './utils.js';
 
 const photo = 'http://localhost:9020/s2t-test/player-photo/2027/0b1c2d3e-aaaa.jpg';
@@ -34,7 +35,7 @@ describe('Team names (e2e)', () => {
     tournamentId = t.body.id;
     const d = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(201);
     mixedDuoId = d.body.id;
   });
@@ -60,7 +61,7 @@ describe('Team names (e2e)', () => {
 
     const quartet = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'QUARTET', category: 'MALE', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'QUARTET', category: 'MALE', rules: divisionRules })
       .expect(201);
     const four = ['A', 'B', 'C', 'D'].map((n) => ({ name: `Jogador ${n}`, gender: 'MALE' }));
     const noName = await admin

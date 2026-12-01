@@ -1,5 +1,12 @@
 import type TestAgent from 'supertest/lib/agent.js';
-import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } from './utils.js';
+import {
+  contact,
+  createTestApp,
+  loginAgent,
+  resetDatabase,
+  type TestContext,
+  BANNER_URL,
+} from './utils.js';
 
 interface MatchView {
   id: string;
@@ -68,7 +75,7 @@ describe('Competition flow (e2e)', () => {
     const tournamentId: string = t.body.id;
     const d = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules })
       .expect(201);
     const divisionId: string = d.body.id;
     const courts = [];

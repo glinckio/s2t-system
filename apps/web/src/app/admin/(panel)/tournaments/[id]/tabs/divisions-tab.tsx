@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { FormError } from '@/components/admin/form-error';
 import { Field } from '@/components/admin/field';
+import { ImageUpload } from '@/components/admin/image-upload';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -63,6 +64,7 @@ const Form = z
     maxReserves: z.coerce.number().int().min(0).max(10),
     estimatedMatchMinutes: z.coerce.number().int().min(5).max(240),
     courtIds: z.array(z.string()),
+    bannerUrl: z.string().min(1, messages.admin.divisions.fields.bannerRequired),
   })
   .refine((v) => v.format !== 'GROUPS_KNOCKOUT' || v.qualifiers <= v.maxTeams, {
     message: messages.admin.divisions.qualifiersOverMax,
@@ -108,6 +110,7 @@ function toForm(d?: Division): FormInput {
     maxReserves: d?.rules.maxReserves ?? 0,
     estimatedMatchMinutes: d?.rules.estimatedMatchMinutes ?? 40,
     courtIds: d?.courts?.map((c) => c.courtId) ?? [],
+    bannerUrl: d?.bannerUrl ?? '',
   };
 }
 
@@ -137,7 +140,22 @@ export function DivisionsTab({ tournament }: { tournament: TournamentDetail }) {
             const r = division.rules;
             const locked = (division._count?.matches ?? 0) > 0;
             return (
-              <Card key={division.id}>
+              <Card key={division.id} className="overflow-hidden pt-0">
+                <div className="bg-brand relative aspect-[16/6]">
+                  {division.bannerUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo
+                    <img
+                      src={division.bannerUrl}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  ) : (
+                    <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-white/90">
+                      {t.fields.bannerRequired}
+                    </p>
+                  )}
+                </div>
                 <CardHeader className="flex flex-row items-center justify-between gap-2">
                   <CardTitle>{divisionLabel(division)}</CardTitle>
                   <div className="flex gap-1">
@@ -224,11 +242,13 @@ function DivisionDialog({
             // After the draw the rules are locked, but the courts can still change.
             ...(locked ? {} : { rules: toRules(v) }),
             courtIds: v.courtIds,
+            bannerUrl: v.bannerUrl,
           })
         : api.post(`/tournaments/${tournamentId}/divisions`, {
             modality: v.modality,
             category: v.category,
             rules: toRules(v),
+            bannerUrl: v.bannerUrl,
             courtIds: v.courtIds,
           }),
     { invalidate, success: t.saved, onSuccess: onClose },
@@ -396,6 +416,26 @@ function DivisionDialog({
               </Section>
             )}
           </fieldset>
+          {/* The banner can change at any time (even after the draw). */}
+          <Field
+            id="dv-banner"
+            label={t.fields.banner}
+            hint={t.fields.bannerHint}
+            error={form.formState.errors.bannerUrl?.message}
+          >
+            <Controller
+              control={form.control}
+              name="bannerUrl"
+              render={({ field }) => (
+                <ImageUpload
+                  kind="division-banner"
+                  label={t.fields.banner}
+                  value={field.value || null}
+                  onChange={(url) => field.onChange(url ?? '')}
+                />
+              )}
+            />
+          </Field>
           <Section title={t.sections.schedule}>
             <div className="flex flex-col gap-2 sm:col-span-2">
               <p className="text-sm font-medium">{t.fields.courts}</p>

@@ -133,7 +133,6 @@ model Tournament {
   /// Local time of the first match ("08:00"), base for the projected schedule.
   firstMatchTime           String           @default("08:00") @map("first_match_time")
   status                   TournamentStatus @default(DRAFT)
-  bannerUrl                String?          @map("banner_url")
   /// Shown on the public registration confirmation screen (payment instructions, Pix key…).
   registrationInstructions String?          @map("registration_instructions")
   /// Optimistic concurrency + realtime resync (incremented on every change).
@@ -156,6 +155,8 @@ model Division {
   category     Category
   /// DivisionRules from packages/shared (validated with Zod before saving).
   rules        Json
+  /// Banner photo of the division (home carousel). Required by the API; null only on old rows.
+  bannerUrl    String?  @map("banner_url")
   /// Persisted CBV draw result: ordered team ids used when every criterion ties.
   drawOrder    String[] @default([]) @map("draw_order")
   sortOrder    Int      @default(0) @map("sort_order")

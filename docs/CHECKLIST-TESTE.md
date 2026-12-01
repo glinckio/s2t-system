@@ -86,10 +86,9 @@ Aba **Dados**, complete e **Salvar**:
 | ------------------------------------ | ------------------------------------------------------------- |
 | Descrição                            | `Torneio de teste do sistema.`                                |
 | Instruções de pagamento da inscrição | `Pix: chave teste@pix.com — envie o comprovante no WhatsApp.` |
-| Banner                               | qualquer foto de praia (JPG/PNG)                              |
 | Horário do primeiro jogo             | `08:00`                                                       |
 
-- [ ] Mensagem "Salvo." e a foto do banner aparece.
+- [ ] Mensagem "Salvo.".
 - [ ] Tentar enviar um arquivo que não é imagem (ex.: PDF) → recusado.
 
 ### 2.4 Quadras
@@ -117,7 +116,10 @@ conforme o tipo. Crie as três:
 | Reservas por time                   | —                             | —                 | 2                    |
 | Duração média de um jogo (minutos)  | 30                            | 30                | 40                   |
 | Quadras desta divisão               | Quadra 1 e Quadra 2           | Quadra 1          | Quadra 2             |
+| Banner                              | foto de praia (JPG/PNG)       | outra foto        | outra foto           |
 
+- [ ] Sem banner → "Escolha o banner da divisão." e não salva. Com banner, o cartão da divisão
+      mostra a foto.
 - [ ] Ao trocar o tipo, só aparecem os campos daquele tipo.
 - [ ] O quadro **Como vai ficar** usa o máximo de times ("Divisão cheia: 12 times → …").
 - [ ] Máximo menor que "Quantos times passam" → não deixa salvar.
@@ -147,7 +149,7 @@ conforme o tipo. Crie as três:
 
 Abra o site no **celular** (página inicial `/`).
 
-- [ ] Mostra nome, data (ex.: "sábado, 13 de fevereiro de 2027"), local, descrição e banner.
+- [ ] Mostra nome, data (ex.: "sábado, 13 de fevereiro de 2027"), local e descrição; o banner gira entre as categorias (troca sozinho a cada ~6 s, pausa com o mouse em cima, clicar numa categoria mostra o banner dela).
 - [ ] Mostra as 3 divisões com o formato de cada uma.
 - [ ] Indicador "Conectado" no canto (tempo real ligado).
 - [ ] Botão **Inscrever meu time** abre `/register`.

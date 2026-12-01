@@ -5,6 +5,7 @@ import {
   loginAgent,
   resetDatabase,
   type TestContext,
+  BANNER_URL,
 } from './utils.js';
 
 describe('Tournaments (e2e)', () => {
@@ -92,36 +93,55 @@ describe('Tournaments (e2e)', () => {
     expect(stale.body).toMatchObject({ code: 'VERSION_CONFLICT', details: { currentVersion: 2 } });
   });
 
-  it('rejects banner URLs outside our bucket', async () => {
-    const res = await admin
-      .post('/api/tournaments')
+  it('requires a division banner inside our bucket', async () => {
+    const { body: t } = await createTournament();
+    const missing = await admin
+      .post(`/api/tournaments/${t.id}/divisions`)
+      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .expect(400);
+    expect(missing.body.code).toBe('VALIDATION_FAILED');
+
+    const foreign = await admin
+      .post(`/api/tournaments/${t.id}/divisions`)
       .send({
-        name: 'Verão',
-        slug: 'verao',
-        postalCode: '88302000',
+        modality: 'DUO',
+        category: 'MIXED',
+        rules: divisionRules,
         bannerUrl: 'https://evil.example/a.jpg',
       })
       .expect(422);
-    expect(res.body.code).toBe('IMAGE_URL_NOT_ALLOWED');
+    expect(foreign.body.code).toBe('IMAGE_URL_NOT_ALLOWED');
+
+    const division = await admin
+      .post(`/api/tournaments/${t.id}/divisions`)
+      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules, bannerUrl: BANNER_URL })
+      .expect(201);
+    expect(division.body.bannerUrl).toBe(BANNER_URL);
+    const swapped = await admin
+      .patch(`/api/divisions/${division.body.id}`)
+      .send({ version: 1, bannerUrl: 'https://evil.example/b.jpg' })
+      .expect(422);
+    expect(swapped.body.code).toBe('IMAGE_URL_NOT_ALLOWED');
   });
 
   it('manages divisions and enforces uniqueness', async () => {
     const { body: t } = await createTournament();
     const division = await admin
       .post(`/api/tournaments/${t.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(201);
     expect(division.body.rules.estimatedMatchMinutes).toBe(40);
 
     const dup = await admin
       .post(`/api/tournaments/${t.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(409);
     expect(dup.body.code).toBe('DIVISION_ALREADY_EXISTS');
 
     const invalidRules = await admin
       .post(`/api/tournaments/${t.id}/divisions`)
       .send({
+        bannerUrl: BANNER_URL,
         modality: 'DUO',
         category: 'MALE',
         // Groups + knockout without group settings and bracket rules is invalid.
@@ -169,7 +189,7 @@ describe('Tournaments (e2e)', () => {
 
     await admin
       .post(`/api/tournaments/${t.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules: divisionRules })
       .expect(201);
     const open = await admin
       .post(`/api/tournaments/${t.id}/status`)
@@ -192,7 +212,7 @@ describe('Tournaments (e2e)', () => {
     const { body: t } = await createTournament();
     await admin
       .post(`/api/tournaments/${t.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules: divisionRules })
       .expect(201);
     await admin
       .post(`/api/tournaments/${t.id}/status`)
@@ -217,7 +237,7 @@ describe('Tournaments (e2e)', () => {
 
     await admin
       .post(`/api/tournaments/${t.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules: divisionRules })
       .expect(201);
     await admin
       .post(`/api/tournaments/${t.id}/status`)

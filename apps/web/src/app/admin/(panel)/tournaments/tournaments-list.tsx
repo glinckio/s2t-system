@@ -86,13 +86,15 @@ function TournamentCard({
     tournament.location ??
     ([tournament.addressCity, tournament.addressState].filter(Boolean).join(' / ') || t.noLocation);
 
+  const cover = tournament.divisions[0]?.bannerUrl;
+
   return (
     <article className="surface group hover:border-brand-ink/40 relative flex h-full flex-col overflow-hidden rounded-3xl transition-[border-color,box-shadow,translate] hover:-translate-y-0.5 hover:shadow-lg">
       <div className="bg-brand relative aspect-[16/7] overflow-hidden">
-        {tournament.bannerUrl ? (
+        {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo
           <img
-            src={tournament.bannerUrl}
+            src={cover}
             alt=""
             loading="lazy"
             className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"

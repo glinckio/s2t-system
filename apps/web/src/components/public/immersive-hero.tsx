@@ -1,6 +1,9 @@
-import type { PublicTournament } from '@s2t/shared';
+'use client';
+
+import type { PublicDivision, PublicTournament } from '@s2t/shared';
 import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { BrandLockup, Logo, splitTournamentName } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { divisionLabel, TIME_ZONE } from '@/lib/format';
@@ -13,11 +16,14 @@ export const mapsUrl = (location: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
 
 /** Totals used by the hero and the divisions list. */
-export function spotsOf(tournament: PublicTournament) {
+export function spotsOf(tournament: { divisions: PublicDivision[] }) {
   const filled = tournament.divisions.reduce((sum, d) => sum + d.teams.length, 0);
   const max = tournament.divisions.reduce((sum, d) => sum + d.rules.maxTeams, 0);
   return { filled, max, left: Math.max(0, max - filled) };
 }
+
+/** How long each category banner stays on the home poster. */
+const SLIDE_MS = 6000;
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
 const todayInBrazil = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
@@ -37,8 +43,9 @@ export function daysUntil(iso: string) {
 
 /**
  * Pre-game home (registration open / closed / finished), drawn as a light event poster:
- * the name in black condensed italics on the left, the organizer's photo on the right
- * with spots, divisions and the map link on a frosted card, the sign-up call below.
+ * the name in black condensed italics on the left, a carousel of the categories' banners
+ * on the right with spots, divisions and the map link on a frosted card, the sign-up
+ * call below. Each category has its own banner; the poster rotates through them.
  */
 export function ImmersiveHero({
   tournament,
@@ -49,7 +56,13 @@ export function ImmersiveHero({
 }) {
   const open = tournament.status === 'REGISTRATION_OPEN';
   const venue = venueLabel(tournament);
-  const { filled, max } = spotsOf(tournament);
+  const slides = tournament.divisions.filter((d) => d.bannerUrl);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const active = slides.length > 0 ? slides[slide % slides.length] : undefined;
+  // Spots follow the category on screen (the whole tournament when there is no banner).
+  const { filled, max } = spotsOf(active ? { divisions: [active] } : tournament);
+  const next = () => setSlide((i) => (i + 1) % Math.max(1, slides.length));
   const pct = max > 0 ? Math.min(100, (filled / max) * 100) : 0;
   const days =
     tournament.date && tournament.status !== 'FINISHED' ? daysUntil(tournament.date) : null;
@@ -65,14 +78,69 @@ export function ImmersiveHero({
     <section className="poster-bg-crest p-2 sm:p-4">
       <div className="relative isolate flex flex-col gap-6 lg:block lg:min-h-[max(780px,calc(100svh-2rem))]">
         {/* Photo: under the content on phones, right column (44%) from lg up. */}
-        <div className="animate-poster-wipe bg-brand relative order-last h-[62svh] min-h-[440px] overflow-hidden rounded-[1.5rem] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[44.5%] lg:rounded-[2rem]">
-          {tournament.bannerUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo
-            <img
-              src={tournament.bannerUrl}
-              alt=""
-              className="animate-poster-photo absolute inset-0 size-full object-cover"
-            />
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={t.bannersLabel}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          className="animate-poster-wipe bg-brand relative order-last h-[62svh] min-h-[440px] overflow-hidden rounded-[1.5rem] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[44.5%] lg:rounded-[2rem]"
+        >
+          {active ? (
+            <>
+              {slides.map((d) => (
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded banner photo
+                <img
+                  key={d.id}
+                  src={d.bannerUrl!}
+                  alt={d === active ? t.bannerOf(divisionLabel(d)) : ''}
+                  aria-hidden={d !== active}
+                  className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ease-out ${
+                    d === active ? 'animate-poster-photo opacity-100' : 'opacity-0'
+                  }`}
+                />
+              ))}
+              <div
+                className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black/40 to-transparent"
+                aria-hidden
+              />
+              <div className="animate-poster-rise absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3 [animation-delay:600ms] sm:inset-x-5 sm:top-5">
+                <p
+                  key={active.id}
+                  className="animate-poster-slide poster-cond inline-flex h-9 -skew-x-[10deg] items-center bg-white/90 px-4 text-[15px] text-[#111827] backdrop-blur-[16px]"
+                >
+                  <span className="skew-x-[10deg]">{divisionLabel(active)}</span>
+                </p>
+                {slides.length > 1 && (
+                  <div className="flex gap-1.5 pt-3.5">
+                    {slides.map((d, i) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        aria-label={t.showBanner(divisionLabel(d))}
+                        aria-current={d === active}
+                        onClick={() => setSlide(i)}
+                        className="relative h-1.5 w-7 overflow-hidden rounded-full bg-white/40 outline-offset-4 sm:w-10"
+                      >
+                        {d === active && (
+                          <span
+                            key={`${d.id}-${slide}`}
+                            className="absolute inset-0 origin-left bg-white"
+                            style={{
+                              animation: `carousel-progress ${SLIDE_MS}ms linear both`,
+                              animationPlayState: paused && !tv ? 'paused' : 'running',
+                            }}
+                            onAnimationEnd={next}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <div
               role="img"
@@ -89,7 +157,10 @@ export function ImmersiveHero({
 
           <dl className="animate-poster-rise absolute inset-x-3 bottom-3 grid grid-cols-2 rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 sm:grid-cols-3">
             <div className="flex flex-col gap-1 px-[18px] py-4">
-              <dt className="poster-cond text-[11px] text-[#4b5563]">{t.spotsLabel}</dt>
+              <dt className="poster-cond text-[11px] text-[#4b5563]">
+                {t.spotsLabel}
+                {active && <span className="sr-only"> · {divisionLabel(active)}</span>}
+              </dt>
               <dd className="flex flex-col gap-1.5">
                 <span className="poster-big text-4xl tabular-nums">
                   {filled}
@@ -160,11 +231,23 @@ export function ImmersiveHero({
               {sideline}
             </p>
           )}
+          {/* Where the tournament stands: the first thing people need to know. */}
           <p
-            className={`poster-cond inline-flex items-center gap-2 text-sm ${open ? 'text-brand-ink' : 'text-muted-foreground'}`}
+            className={`animate-poster-rise poster-cond inline-flex h-11 -skew-x-[10deg] items-center self-start px-5 text-lg shadow-lg sm:h-12 sm:text-xl ${
+              open
+                ? 'bg-brand text-brand-foreground shadow-brand/30'
+                : 'bg-foreground text-background shadow-black/10'
+            }`}
           >
-            {open && <span className="bg-brand size-2 animate-pulse rounded-full" aria-hidden />}
-            {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+            <span className="inline-flex skew-x-[10deg] items-center gap-2.5">
+              {open && (
+                <span className="relative flex size-2.5" aria-hidden>
+                  <span className="bg-sun absolute inset-0 rounded-full opacity-75 motion-safe:animate-ping" />
+                  <span className="bg-sun relative size-2.5 rounded-full" />
+                </span>
+              )}
+              {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+            </span>
           </p>
 
           <h1 className="poster-big text-[clamp(3rem,18vw,6.5rem)] sm:text-[clamp(3rem,13vw,7.5rem)] lg:text-[min(10.4vw,150px,17svh)]">
@@ -213,14 +296,28 @@ export function ImmersiveHero({
 
           {tournament.divisions.length > 0 && (
             <ul className="animate-poster-rise flex max-w-[560px] flex-wrap gap-2 [animation-delay:700ms]">
-              {tournament.divisions.map((d) => (
-                <li
-                  key={d.id}
-                  className="poster-cond border-foreground inline-flex h-8 items-center border-2 px-3.5 text-sm"
-                >
-                  {divisionLabel(d)}
-                </li>
-              ))}
+              {tournament.divisions.map((d) => {
+                const index = slides.indexOf(d);
+                const chip = `poster-cond border-foreground inline-flex h-8 items-center border-2 px-3.5 text-sm transition-colors ${
+                  d === active ? 'bg-foreground text-background' : ''
+                }`;
+                return (
+                  <li key={d.id}>
+                    {index >= 0 && slides.length > 1 ? (
+                      <button
+                        type="button"
+                        aria-pressed={d === active}
+                        onClick={() => setSlide(index)}
+                        className={`${chip} ${d === active ? '' : 'hover:bg-foreground/10'}`}
+                      >
+                        {divisionLabel(d)}
+                      </button>
+                    ) : (
+                      <span className={chip}>{divisionLabel(d)}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
 

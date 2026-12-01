@@ -11,6 +11,7 @@ import { DomainEventsService } from '../events/domain-events.service.js';
 import { replanQueues } from '../competition/queue.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
 
 /** Divisions are editable until matches exist or the tournament starts. */
 const EDITABLE_STATUSES = ['DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED'] as const;
@@ -20,6 +21,7 @@ export class DivisionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: DomainEventsService,
+    private readonly storage: StorageService,
   ) {}
 
   list(tournamentId: string) {
@@ -47,6 +49,7 @@ export class DivisionsService {
     if (!tournament) throw notFound('tournament');
     if (!isEditable(tournament.status)) throw conflict('DIVISION_LOCKED');
     assertPlayable(input.rules);
+    this.storage.assertOwnedUrl(input.bannerUrl);
 
     const { courtIds, ...data } = input;
     try {
@@ -74,6 +77,7 @@ export class DivisionsService {
 
   async update(id: string, input: UpdateDivisionRequest) {
     const { version, courtIds, ...data } = input;
+    this.storage.assertOwnedUrl(data.bannerUrl);
     const division = await this.loadForChange(id);
     // Draw order is the only thing that may change after matches exist (tie resolution).
     const changesStructure = data.rules !== undefined;

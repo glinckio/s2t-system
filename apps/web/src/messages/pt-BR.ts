@@ -140,7 +140,10 @@ export const messages = {
     daysWord: (n: number) => (n === 1 ? 'dia' : 'dias'),
     today: 'É hoje!',
     openMapShort: 'Abrir no mapa',
-    noBanner: 'Foto do torneio',
+    noBanner: 'Foto da categoria',
+    bannerOf: (division: string) => `Banner da categoria ${division}`,
+    showBanner: (division: string) => `Mostrar ${division}`,
+    bannersLabel: 'Categorias em destaque',
     navHome: 'Início',
     navPrivacy: 'Privacidade',
     spotsLabel: 'Vagas',
@@ -182,8 +185,6 @@ export const messages = {
     spotsFilled: (filled: number, max: number) => `${filled} de ${max} preenchidas`,
     openTv: 'Abrir modo TV',
     matchOver: 'Fim de jogo',
-    previewMatchOver: 'Ver aviso de fim de jogo',
-    previewPodium: 'Ver aviso de pódio',
     podium: 'Pódio',
     winner: 'Vitória',
     beat: 'venceu',
@@ -422,7 +423,6 @@ export const messages = {
         date: 'Data do torneio',
         dateHint:
           'O dia em que os jogos acontecem. Os horários de cada jogo saem sozinhos, a partir do horário do primeiro jogo.',
-        banner: 'Banner',
         registrationInstructions: 'Instruções de pagamento da inscrição',
         registrationInstructionsHint:
           'Aparece para quem se inscreve pelo formulário (ex.: chave Pix).',
@@ -493,6 +493,10 @@ export const messages = {
           'Jogadores além dos 4 titulares que o time pode inscrever. 0 = sem reservas.',
         estimatedMatchMinutes: 'Duração média de um jogo (minutos)',
         estimatedMatchMinutesHint: 'Usada para prever os horários na fila de cada quadra.',
+        banner: 'Banner',
+        bannerHint:
+          'Obrigatório. Aparece no carrossel da página inicial e na inscrição. Use uma foto na horizontal.',
+        bannerRequired: 'Escolha o banner da divisão.',
         courts: 'Quadras desta divisão',
         courtsHint:
           'A divisão joga nessas quadras. Em cada quadra, a ordem das categorias é definida na aba Quadras.',
