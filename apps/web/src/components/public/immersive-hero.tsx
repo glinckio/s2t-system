@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BrandLockup, Logo, splitTournamentName } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { divisionLabel, TIME_ZONE } from '@/lib/format';
+import { venueAddress, venueLabel } from '@/lib/postal-code';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.public;
@@ -47,11 +48,12 @@ export function ImmersiveHero({
   tv?: boolean;
 }) {
   const open = tournament.status === 'REGISTRATION_OPEN';
+  const venue = venueLabel(tournament);
   const { filled, max } = spotsOf(tournament);
   const pct = max > 0 ? Math.min(100, (filled / max) * 100) : 0;
   const days =
     tournament.date && tournament.status !== 'FINISHED' ? daysUntil(tournament.date) : null;
-  const sideline = [tournament.date && posterDate(tournament.date), tournament.location]
+  const sideline = [tournament.date && posterDate(tournament.date), venue]
     .filter(Boolean)
     .join(' · ');
 
@@ -106,12 +108,12 @@ export function ImmersiveHero({
               <dt className="poster-cond text-[11px] text-[#4b5563]">{t.divisions}</dt>
               <dd className="poster-big text-4xl tabular-nums">{tournament.divisions.length}</dd>
             </div>
-            {tournament.location && (
+            {venue && (
               <div className="col-span-2 border-t border-[#e5e7eb] sm:col-span-1 sm:border-t-0 sm:border-l">
                 <dt className="sr-only">{t.location}</dt>
                 <dd>
                   <a
-                    href={mapsUrl(tournament.location)}
+                    href={mapsUrl(venueAddress(tournament) ?? '')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex h-full flex-col gap-1 px-[18px] py-4 text-[#111827] outline-offset-[-3px]"
@@ -124,7 +126,7 @@ export function ImmersiveHero({
                       />
                     </span>
                     <span className="poster-cond line-clamp-2 text-[22px] leading-[1.05] decoration-[#6d2ec0] decoration-2 underline-offset-4 transition-colors group-hover:text-[#6d2ec0] group-hover:underline">
-                      {tournament.location}
+                      {venue}
                     </span>
                   </a>
                 </dd>

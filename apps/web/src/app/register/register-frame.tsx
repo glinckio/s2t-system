@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { BrandLockup, splitTournamentName } from '@/components/brand';
 import { daysUntil, mapsUrl, posterDate, spotsOf } from '@/components/public/immersive-hero';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { venueAddress, venueLabel } from '@/lib/postal-code';
 import { uploadImage } from '@/lib/upload';
 import { messages } from '@/messages/pt-BR';
 
@@ -163,9 +164,8 @@ function SidePanel({
   const lines = [first, rest.join(' ')].filter(Boolean);
   const { filled, max } = spotsOf(tournament);
   const days = tournament.date ? daysUntil(tournament.date) : null;
-  const where = [tournament.date && posterDate(tournament.date), tournament.location]
-    .filter(Boolean)
-    .join(' · ');
+  const venue = venueLabel(tournament);
+  const where = [tournament.date && posterDate(tournament.date), venue].filter(Boolean).join(' · ');
 
   return (
     <aside className="bg-panel sticky top-0 isolate hidden h-svh [scrollbar-width:none] flex-col gap-7 overflow-x-hidden overflow-y-auto px-10 py-8 text-white lg:flex">
@@ -210,9 +210,9 @@ function SidePanel({
       </p>
 
       {where &&
-        (tournament.location ? (
+        (venue ? (
           <a
-            href={mapsUrl(tournament.location)}
+            href={mapsUrl(venueAddress(tournament) ?? '')}
             target="_blank"
             rel="noopener noreferrer"
             className="poster-cond inline-flex items-center gap-1.5 self-start text-sm underline underline-offset-4"

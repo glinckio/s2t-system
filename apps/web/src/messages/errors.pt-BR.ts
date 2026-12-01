@@ -53,6 +53,7 @@ export const errorMessages = {
   CAPTCHA_FAILED: 'Não foi possível validar o captcha.',
   UPLOAD_INVALID: 'Arquivo inválido.',
   IMAGE_URL_NOT_ALLOWED: 'Imagem inválida. Envie a imagem pelo formulário.',
+  POSTAL_CODE_LOOKUP_FAILED: 'Busca de CEP indisponível agora. Preencha o endereço.',
   TOURNAMENT_NOT_IN_PROGRESS: 'O torneio não está em andamento.',
   DRAW_NOT_ALLOWED: 'O sorteio só pode ser feito com as inscrições encerradas.',
   DRAW_ALREADY_GENERATED: 'O sorteio já foi feito.',

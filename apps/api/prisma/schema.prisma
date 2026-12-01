@@ -121,6 +121,13 @@ model Tournament {
   name                     String
   description              String?
   location                 String?
+  /// CEP (8 digits) + address of the venue. Required by the API; null only on old rows.
+  postalCode               String?          @map("postal_code") @db.VarChar(8)
+  addressStreet            String?          @map("address_street")
+  addressNumber            String?          @map("address_number")
+  addressDistrict          String?          @map("address_district")
+  addressCity              String?          @map("address_city")
+  addressState             String?          @map("address_state") @db.Char(2)
   /// Day the tournament happens (one day, no time).
   date                     DateTime?        @db.Date
   /// Local time of the first match ("08:00"), base for the projected schedule.

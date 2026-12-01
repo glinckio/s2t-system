@@ -45,6 +45,7 @@
     "@s2t/shared": "workspace:*",
     "@sentry/nestjs": "^11.20.0",
     "@socket.io/redis-adapter": "^8.3.0",
+    "cep-promise": "^4.4.1",
     "cookie-parser": "^1.4.7",
     "helmet": "^8.3.0",
     "redis": "^6.4.0",

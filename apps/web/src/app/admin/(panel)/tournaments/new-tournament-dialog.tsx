@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AddressFields } from '@/components/admin/address-fields';
 import { FormError } from '@/components/admin/form-error';
 import { Field } from '@/components/admin/field';
 import { Button } from '@/components/ui/button';
@@ -22,12 +23,13 @@ import type { Tournament } from '@/lib/admin-types';
 import { qk } from '@/lib/admin-queries';
 import { api } from '@/lib/api';
 import { fromDateInput, slugify } from '@/lib/format';
+import { AddressSchema, addressBody } from '@/lib/postal-code';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
 const t = messages.admin.tournaments;
 
-const Schema = z.object({
+const Schema = AddressSchema.extend({
   name: z.string().trim().min(3, 'Mínimo de 3 letras').max(120),
   slug: z
     .string()
@@ -44,7 +46,16 @@ export function NewTournamentDialog() {
   const router = useRouter();
   const form = useForm<Values>({
     resolver: zodResolver(Schema),
-    defaultValues: { name: '', slug: '' },
+    defaultValues: {
+      name: '',
+      slug: '',
+      postalCode: '',
+      addressStreet: '',
+      addressNumber: '',
+      addressDistrict: '',
+      addressCity: '',
+      addressState: '',
+    },
   });
   const [slugTouched, setSlugTouched] = useState(false);
 
@@ -54,6 +65,7 @@ export function NewTournamentDialog() {
         name: v.name,
         slug: v.slug,
         location: v.location || null,
+        ...addressBody(v),
         date: fromDateInput(v.date ?? ''),
       }),
     {
@@ -83,7 +95,7 @@ export function NewTournamentDialog() {
           </Button>
         }
       />
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t.new}</DialogTitle>
         </DialogHeader>
@@ -107,9 +119,14 @@ export function NewTournamentDialog() {
               {...form.register('slug', { onChange: () => setSlugTouched(true) })}
             />
           </Field>
-          <Field id="t-location" label={`${t.fields.location} (${messages.common.optional})`}>
+          <Field
+            id="t-location"
+            label={`${t.fields.location} (${messages.common.optional})`}
+            hint={t.fields.locationHint}
+          >
             <Input id="t-location" {...form.register('location')} />
           </Field>
+          <AddressFields form={form} idPrefix="t" />
           <Field id="t-date" label={t.fields.date} hint={t.fields.dateHint}>
             <Input id="t-date" type="date" {...form.register('date')} />
           </Field>
