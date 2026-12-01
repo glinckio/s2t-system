@@ -23,9 +23,10 @@ async function login(browser: Browser, user: { email: string; password: string }
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto('/login');
-  await page.getByLabel('E-mail').fill(user.email);
-  await page.getByLabel('Senha').fill(user.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel('E-mail', { exact: true }).fill(user.email);
+  // Exact: the show/hide toggle is labelled "Mostrar senha".
+  await page.getByLabel('Senha', { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   return page;
 }
 
