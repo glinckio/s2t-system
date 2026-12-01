@@ -9,7 +9,14 @@ import type {
 } from '@s2t/shared';
 import { io, type Socket } from 'socket.io-client';
 import type TestAgent from 'supertest/lib/agent.js';
-import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } from './utils.js';
+import {
+  contact,
+  createTestApp,
+  loginAgent,
+  resetDatabase,
+  type TestContext,
+  BANNER_URL,
+} from './utils.js';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -71,7 +78,7 @@ describe('Realtime (e2e)', () => {
       .expect(201);
     const d = await admin
       .post(`/api/tournaments/${t.body.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules })
       .expect(201);
     const teamIds: string[] = [];
     for (const name of ['A', 'B']) {

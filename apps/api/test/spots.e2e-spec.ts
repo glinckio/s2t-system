@@ -6,6 +6,7 @@ import {
   loginAgent,
   resetDatabase,
   type TestContext,
+  BANNER_URL,
 } from './utils.js';
 
 describe('Division spots (e2e)', () => {
@@ -41,7 +42,12 @@ describe('Division spots (e2e)', () => {
   it('limits confirmed teams to the division spots (maxTeams)', async () => {
     const d = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: { ...divisionRules, maxTeams: 2 } })
+      .send({
+        bannerUrl: BANNER_URL,
+        modality: 'DUO',
+        category: 'MALE',
+        rules: { ...divisionRules, maxTeams: 2 },
+      })
       .expect(201);
     // A duo is identified by its players: every team needs different ones.
     const male = (tag: string) => [

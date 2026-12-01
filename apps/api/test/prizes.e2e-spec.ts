@@ -6,6 +6,7 @@ import {
   loginAgent,
   resetDatabase,
   type TestContext,
+  BANNER_URL,
 } from './utils.js';
 
 const image = 'http://localhost:9020/s2t-test/prize-image/2027/0b1c2d3e-bbbb.webp';
@@ -30,12 +31,12 @@ describe('Prizes (e2e)', () => {
     tournamentId = t.body.id;
     const male = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules: divisionRules })
       .expect(201);
     maleDuoId = male.body.id;
     const mixed = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(201);
     mixedDuoId = mixed.body.id;
   });

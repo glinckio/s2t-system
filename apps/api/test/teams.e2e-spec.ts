@@ -6,6 +6,7 @@ import {
   loginAgent,
   resetDatabase,
   type TestContext,
+  BANNER_URL,
 } from './utils.js';
 
 const photo = 'http://localhost:9020/s2t-test/player-photo/2027/0b1c2d3e-aaaa.jpg';
@@ -34,7 +35,7 @@ describe('Teams & public registration (e2e)', () => {
     tournamentId = t.body.id;
     const d = await admin
       .post(`/api/tournaments/${tournamentId}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(201);
     mixedDuoId = d.body.id;
   });
@@ -204,7 +205,7 @@ describe('Teams & public registration (e2e)', () => {
       .send({ name: 'Outro', slug: 'outro', postalCode: '88302000' });
     const otherDivision = await admin
       .post(`/api/tournaments/${other.body.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MIXED', rules: divisionRules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MIXED', rules: divisionRules })
       .expect(201);
     await ctx
       .http()

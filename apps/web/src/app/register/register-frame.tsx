@@ -31,6 +31,7 @@ const t = messages.register;
  */
 export function RegisterFrame({
   tournament,
+  bannerUrl,
   steps,
   current,
   title,
@@ -40,6 +41,8 @@ export function RegisterFrame({
   children,
 }: {
   tournament: PublicTournament;
+  /** Photo behind the side panel (the chosen category's banner); defaults to the first one. */
+  bannerUrl?: string | null | undefined;
   steps: string[];
   /** 0-based; `steps.length` = everything done (success screen). */
   current: number;
@@ -54,7 +57,12 @@ export function RegisterFrame({
   const label = steps[Math.min(current, steps.length - 1)]!;
   return (
     <div className="bg-paper text-foreground flex min-h-svh flex-1 flex-col lg:grid lg:grid-cols-[minmax(360px,30%)_1fr]">
-      <SidePanel tournament={tournament} steps={steps} current={current} />
+      <SidePanel
+        tournament={tournament}
+        bannerUrl={bannerUrl ?? firstBanner(tournament)}
+        steps={steps}
+        current={current}
+      />
 
       <div className="flex min-w-0 flex-col">
         {/* Phone top bar */}
@@ -152,10 +160,12 @@ function Progress({ total, current }: { total: number; current: number }) {
 
 function SidePanel({
   tournament,
+  bannerUrl,
   steps,
   current,
 }: {
   tournament: PublicTournament;
+  bannerUrl: string | null;
   steps: string[];
   current: number;
 }) {
@@ -169,11 +179,12 @@ function SidePanel({
 
   return (
     <aside className="bg-panel sticky top-0 isolate hidden h-svh [scrollbar-width:none] flex-col gap-7 overflow-x-hidden overflow-y-auto px-10 py-8 text-white lg:flex">
-      {tournament.bannerUrl && (
+      {bannerUrl && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- organizer's banner photo */}
           <img
-            src={tournament.bannerUrl}
+            key={bannerUrl}
+            src={bannerUrl}
             alt=""
             className="animate-poster-photo absolute inset-0 -z-20 size-full object-cover"
           />
@@ -415,3 +426,6 @@ export function ImageDrop({
     </div>
   );
 }
+
+const firstBanner = (tournament: PublicTournament) =>
+  tournament.divisions.find((d) => d.bannerUrl)?.bannerUrl ?? null;

@@ -2,12 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AddressFields } from '@/components/admin/address-fields';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { Field } from '@/components/admin/field';
-import { ImageUpload } from '@/components/admin/image-upload';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,7 +31,6 @@ const Schema = AddressSchema.extend({
   location: z.string().max(200),
   date: z.string(),
   firstMatchTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  bannerUrl: z.string().nullable(),
   registrationInstructions: z.string().max(2000),
 });
 type Values = z.infer<typeof Schema>;
@@ -49,7 +47,6 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
       ...addressValues(tournament),
       date: toDateInput(tournament.date),
       firstMatchTime: tournament.firstMatchTime,
-      bannerUrl: tournament.bannerUrl,
       registrationInstructions: tournament.registrationInstructions ?? '',
     },
   });
@@ -65,7 +62,6 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         ...addressBody(v),
         date: fromDateInput(v.date),
         firstMatchTime: v.firstMatchTime,
-        bannerUrl: v.bannerUrl,
         registrationInstructions: v.registrationInstructions || null,
       }),
     { invalidate: [qk.tournament(tournament.id), qk.tournaments], success: messages.common.saved },
@@ -122,20 +118,6 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
           hint={t.fields.registrationInstructionsHint}
         >
           <Textarea id="d-instructions" rows={3} {...form.register('registrationInstructions')} />
-        </Field>
-        <Field id="d-banner" label={t.fields.banner}>
-          <Controller
-            control={form.control}
-            name="bannerUrl"
-            render={({ field }) => (
-              <ImageUpload
-                kind="tournament-banner"
-                label={t.fields.banner}
-                value={field.value}
-                onChange={(url) => field.onChange(url)}
-              />
-            )}
-          />
         </Field>
       </FormSection>
 

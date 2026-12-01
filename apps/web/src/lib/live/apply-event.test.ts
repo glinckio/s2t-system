@@ -37,7 +37,6 @@ const snapshot = (): PublicTournament => ({
   addressState: null,
   date: null,
   status: 'IN_PROGRESS',
-  bannerUrl: null,
   version: 1,
   courts: [],
   divisions: [
@@ -52,6 +51,7 @@ const snapshot = (): PublicTournament => ({
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },
+      bannerUrl: null,
       sortOrder: 0,
       teams: [],
       groups: [],
@@ -68,6 +68,7 @@ const snapshot = (): PublicTournament => ({
         groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
         estimatedMatchMinutes: 40,
       },
+      bannerUrl: null,
       sortOrder: 1,
       teams: [],
       groups: [],

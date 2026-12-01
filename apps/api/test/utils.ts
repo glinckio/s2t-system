@@ -61,6 +61,9 @@ export async function loginAgent(ctx: TestContext, role: UserRole = 'ADMIN') {
   return { agent, user };
 }
 
+/** A banner URL inside the test bucket (divisions require one). */
+export const BANNER_URL = 'http://localhost:9020/s2t-test/division-banner/2027/banner.webp';
+
 export const divisionRules = {
   maxReserves: 2,
   format: 'ROUND_ROBIN',

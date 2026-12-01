@@ -41,6 +41,7 @@ const division = (
     groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
     estimatedMatchMinutes: 40,
   },
+  bannerUrl: null,
   sortOrder,
   teams: [],
   groups: [],
@@ -62,7 +63,6 @@ const tournament = (divisions: PublicDivision[]): PublicTournament => ({
   addressState: null,
   date: null,
   status: 'IN_PROGRESS',
-  bannerUrl: null,
   version: 1,
   courts: [
     { id: 'c2', name: 'Quadra 2', sortOrder: 2 },

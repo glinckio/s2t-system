@@ -28,7 +28,6 @@ const publicTournamentSelect = {
   addressState: true,
   date: true,
   status: true,
-  bannerUrl: true,
   version: true,
   courts: { orderBy: { sortOrder: 'asc' }, select: { id: true, name: true, sortOrder: true } },
   divisions: {
@@ -38,6 +37,7 @@ const publicTournamentSelect = {
       modality: true,
       category: true,
       rules: true,
+      bannerUrl: true,
       sortOrder: true,
       teams: {
         where: { registrationStatus: 'CONFIRMED' },

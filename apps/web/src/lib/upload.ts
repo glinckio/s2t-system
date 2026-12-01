@@ -4,7 +4,7 @@ import { api } from './api';
 const MAX_SIDE: Record<UploadKind, number> = {
   'player-photo': 512,
   'team-crest': 512,
-  'tournament-banner': 1920,
+  'division-banner': 1920,
   'prize-image': 1280,
 };
 

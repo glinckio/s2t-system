@@ -11,7 +11,6 @@ import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-error
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { replanQueues } from '../competition/queue.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { StorageService } from '../storage/storage.service.js';
 
 const FEATURED_KEY = 'featuredTournamentId';
 const DISPLAY_KEY = 'display';
@@ -20,14 +19,22 @@ const DISPLAY_KEY = 'display';
 export class TournamentsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: StorageService,
     private readonly events: DomainEventsService,
   ) {}
 
   list() {
     return this.prisma.tournament.findMany({
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      include: { _count: { select: { divisions: true, courts: true } } },
+      include: {
+        _count: { select: { divisions: true, courts: true } },
+        // Card cover: the first division that has a banner.
+        divisions: {
+          where: { bannerUrl: { not: null } },
+          orderBy: { sortOrder: 'asc' },
+          select: { bannerUrl: true },
+          take: 1,
+        },
+      },
     });
   }
 
@@ -44,7 +51,6 @@ export class TournamentsService {
   }
 
   async create(input: CreateTournamentRequest) {
-    this.storage.assertOwnedUrl(input.bannerUrl);
     try {
       return await this.prisma.tournament.create({ data: input });
     } catch (error) {
@@ -55,7 +61,6 @@ export class TournamentsService {
 
   async update(id: string, input: UpdateTournamentRequest) {
     const { version, ...data } = input;
-    this.storage.assertOwnedUrl(data.bannerUrl);
     try {
       const { count } = await this.prisma.tournament.updateMany({
         where: { id, version },

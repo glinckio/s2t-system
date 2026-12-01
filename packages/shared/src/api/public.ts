@@ -28,6 +28,8 @@ export interface PublicDivision {
   modality: Modality;
   category: Category;
   rules: DivisionRules;
+  /** Null only on divisions created before banners were required. */
+  bannerUrl: string | null;
   sortOrder: number;
   teams: PublicTeam[];
   groups: LiveGroup[];
@@ -49,7 +51,6 @@ export interface PublicTournament {
   /** Calendar day as ISO at UTC midnight; format it in UTC (see formatEventDate). */
   date: string | null;
   status: TournamentStatus;
-  bannerUrl: string | null;
   version: number;
   courts: PublicCourt[];
   divisions: PublicDivision[];

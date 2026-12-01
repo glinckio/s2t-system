@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type TestAgent from 'supertest/lib/agent.js';
-import { contact, createTestApp, loginAgent, resetDatabase, type TestContext } from './utils.js';
+import {
+  contact,
+  createTestApp,
+  loginAgent,
+  resetDatabase,
+  type TestContext,
+  BANNER_URL,
+} from './utils.js';
 
 const rules = {
   format: 'ROUND_ROBIN',
@@ -37,7 +44,7 @@ describe('Scoring retries (e2e)', () => {
       .expect(201);
     const d = await admin
       .post(`/api/tournaments/${t.body.id}/divisions`)
-      .send({ modality: 'DUO', category: 'MALE', rules })
+      .send({ bannerUrl: BANNER_URL, modality: 'DUO', category: 'MALE', rules })
       .expect(201);
     for (const name of ['A', 'B']) {
       await admin

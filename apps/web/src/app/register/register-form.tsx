@@ -751,6 +751,7 @@ function Wizard({
     <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
       <RegisterFrame
         tournament={tournament}
+        bannerUrl={division?.bannerUrl}
         steps={labels}
         current={index}
         title={[title[0], title[1]]}
