@@ -89,8 +89,9 @@ test('full tournament flow', async ({ browser }) => {
   // Show it on the public home page.
   await admin.getByRole('link', { name: 'Torneios' }).first().click();
   await admin
-    .getByRole('row', { name: new RegExp(TOURNAMENT) })
-    .getByRole('button', { name: 'Mostrar na página inicial' })
+    .getByRole('listitem')
+    .filter({ hasText: TOURNAMENT })
+    .getByRole('button', { name: /^Mostrar na página inicial/ })
     .click();
   await expect(admin.getByText('Página inicial atualizada.')).toBeVisible();
 
