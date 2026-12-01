@@ -2,7 +2,17 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Dark mode follows next-themes' `.dark` on <html>, except on pages that render
+ * `.force-light` (the venue TV): those stay light whatever the stored/system theme.
+ * Matched at <html> level so portals (winner overlay) are covered too.
+ */
+@custom-variant dark (&:is(.dark:not(:has(.force-light)) *));
+
+html:has(.force-light) {
+  /* next-themes writes color-scheme inline; native controls/scrollbars follow it. */
+  color-scheme: light !important;
+}
 
 /*
  * S2T visual identity (Aluma base + S2T): dark ink, white and a single team purple
@@ -155,7 +165,7 @@
   --panel-veil: rgb(76 29 149 / 0.8);
 }
 
-.dark {
+.dark:not(:has(.force-light)) {
   --background: #0b1020;
   --foreground: #f9fafb;
   --card: #111827;
@@ -286,7 +296,7 @@
   background-color: #f3ede2;
   background-image: linear-gradient(rgb(243 237 226 / 0.93)), url('/logo.png');
   background-size: auto, 72px;
-  &:where(.dark, .dark *) {
+  &:where(.dark:not(:has(.force-light)), .dark:not(:has(.force-light)) *) {
     background-color: var(--background);
     background-image: linear-gradient(rgb(11 16 32 / 0.93)), url('/logo.png');
   }
