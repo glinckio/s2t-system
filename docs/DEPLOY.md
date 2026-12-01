@@ -111,12 +111,20 @@ Settings → Secrets and variables → Actions:
 
 Depois de copiar a chave privada para o GitHub, apague o arquivo `s2t-deploy` do seu computador.
 
-Crie também os ambientes `staging` e `production` em Settings → Environments (vazios já servem).
+Crie também os ambientes `staging` e `production` em Settings → Environments. Em cada um, cadastre
+o primeiro organizador (o deploy cria a conta se esse e-mail ainda não existir; uma conta que já
+existe, e a senha dela, nunca são alteradas):
+
+| Tipo     | Nome             | Valor                                         |
+| -------- | ---------------- | --------------------------------------------- |
+| Secret   | `ADMIN_EMAIL`    | e-mail de login do organizador                |
+| Secret   | `ADMIN_PASSWORD` | senha (mín. 8 caracteres)                     |
+| Variable | `ADMIN_NAME`     | opcional, nome exibido (padrão "Organizador") |
 
 ### Primeiro deploy
 
-Faça um merge na `main` (ou Actions → Deploy → _Run workflow_). Depois, crie o primeiro organizador
-de cada ambiente na VPS:
+Faça um merge na `main` (ou Actions → Deploy → _Run workflow_). Com os secrets acima, o organizador
+é criado no próprio deploy. Para criar outro organizador ou trocar a senha de um existente, na VPS:
 
 ```bash
 cd /srv/s2t/app
