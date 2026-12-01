@@ -208,4 +208,30 @@ describe('Realtime (e2e)', () => {
     // One for the tournament room + one for the home room (same socket in both).
     expect(invalidations).toBe(2);
   });
+
+  it('broadcasts a prize draw to the tournament room with every athlete', async () => {
+    const { tournamentId } = await liveTournament();
+    const client = await connect();
+    expect(await subscribe(client, { tournamentId })).toEqual({ ok: true });
+    const prize = await admin
+      .post(`/api/tournaments/${tournamentId}/prizes`)
+      .send({ description: 'Bola oficial' })
+      .expect(201);
+
+    const received = next(client, 'prize.drawn');
+    const drawn = await admin.post(`/api/prizes/${prize.body.id}/draw`).expect(200);
+    const payload = await received;
+    expect(payload).toMatchObject({
+      tournamentId,
+      prize: { id: prize.body.id, description: 'Bola oficial', imageUrl: null },
+      prizeNumber: 1,
+      prizeCount: 1,
+      winnerName: drawn.body.winnerName,
+    });
+    expect([...payload.athleteNames].sort()).toEqual(['A1', 'A2', 'B1', 'B2']);
+
+    const changed = next(client, 'prizes.changed');
+    await admin.delete(`/api/prizes/${prize.body.id}/draw`).expect(200);
+    expect(await changed).toEqual({ tournamentId });
+  });
 });

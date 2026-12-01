@@ -37,6 +37,8 @@ export const SocketEvent = {
   tournamentInvalidated: 'tournament.invalidated',
   matchUpdated: 'match.updated',
   standingsUpdated: 'standings.updated',
+  prizeDrawn: 'prize.drawn',
+  prizesChanged: 'prizes.changed',
 } as const;
 export type SocketEvent = (typeof SocketEvent)[keyof typeof SocketEvent];
 
@@ -108,11 +110,30 @@ export interface StandingsUpdatedPayload {
   groups: LiveGroup[];
 }
 
+/** A prize was just drawn in the admin: public screens play the draw show. */
+export interface PrizeDrawnPayload {
+  tournamentId: string;
+  prize: { id: string; description: string; imageUrl: string | null };
+  /** 1-based position of the prize in the tournament list, and how many prizes there are. */
+  prizeNumber: number;
+  prizeCount: number;
+  winnerName: string;
+  /** Every distinct athlete of the tournament (the balls in the jar). */
+  athleteNames: string[];
+}
+
+/** Prizes of a tournament changed (created, edited, deleted, draw undone): admin lists refetch. */
+export interface PrizesChangedPayload {
+  tournamentId: string;
+}
+
 export interface ServerToClientEvents {
   'featured.changed': (payload: FeaturedChangedPayload) => void;
   'tournament.invalidated': (payload: TournamentInvalidatedPayload) => void;
   'match.updated': (payload: MatchUpdatedPayload) => void;
   'standings.updated': (payload: StandingsUpdatedPayload) => void;
+  'prize.drawn': (payload: PrizeDrawnPayload) => void;
+  'prizes.changed': (payload: PrizesChangedPayload) => void;
 }
 
 export interface ClientToServerEvents {

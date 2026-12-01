@@ -5,7 +5,7 @@ import { ImageIcon, Loader2Icon, XIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { uploadImage } from '@/lib/upload';
+import { isSquareKind, uploadImage } from '@/lib/upload';
 import { messages } from '@/messages/pt-BR';
 
 interface ImageUploadProps {
@@ -22,7 +22,11 @@ export function ImageUpload({ kind, value, onChange, label }: ImageUploadProps) 
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const square = kind !== 'tournament-banner';
+  const frame = isSquareKind(kind)
+    ? 'size-14 rounded-full'
+    : kind === 'prize-image'
+      ? 'size-20 rounded-md'
+      : 'h-14 w-28 rounded-md';
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -44,13 +48,15 @@ export function ImageUpload({ kind, value, onChange, label }: ImageUploadProps) 
   return (
     <div className="flex items-center gap-3">
       <div
-        className={`bg-muted flex shrink-0 items-center justify-center overflow-hidden border ${
-          square ? 'size-14 rounded-full' : 'h-14 w-28 rounded-md'
-        }`}
+        className={`bg-muted flex shrink-0 items-center justify-center overflow-hidden border ${frame}`}
       >
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element -- user-uploaded, already resized
-          <img src={value} alt={label} className="size-full object-cover" />
+          <img
+            src={value}
+            alt={label}
+            className={`size-full ${kind === 'prize-image' ? 'object-contain' : 'object-cover'}`}
+          />
         ) : (
           <ImageIcon className="text-muted-foreground size-5" aria-hidden />
         )}

@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthUser, DisplaySettings, LiveMatch } from '@s2t/shared';
+import type { AuthUser, DisplaySettings, LiveMatch, Prize, PrizePoolSummary } from '@s2t/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type {
   Court,
@@ -21,6 +21,8 @@ export const qk = {
   tournament: (id: string) => ['admin', 'tournament', id] as const,
   divisions: (tournamentId: string) => ['admin', 'divisions', tournamentId] as const,
   courts: (tournamentId: string) => ['admin', 'courts', tournamentId] as const,
+  prizes: (tournamentId: string) => ['admin', 'prizes', tournamentId] as const,
+  prizePool: (tournamentId: string) => ['admin', 'prizes', tournamentId, 'pool'] as const,
   teams: (divisionId: string) => ['admin', 'teams', divisionId] as const,
   allTeams: ['admin', 'teams'] as const,
   competition: (divisionId: string) => ['admin', 'competition', divisionId] as const,
@@ -57,6 +59,18 @@ export const useCourts = (tournamentId: string) =>
   useQuery({
     queryKey: qk.courts(tournamentId),
     queryFn: () => api.get<Court[]>(`/tournaments/${tournamentId}/courts`),
+  });
+
+export const usePrizes = (tournamentId: string) =>
+  useQuery({
+    queryKey: qk.prizes(tournamentId),
+    queryFn: () => api.get<Prize[]>(`/tournaments/${tournamentId}/prizes`),
+  });
+
+export const usePrizePool = (tournamentId: string) =>
+  useQuery({
+    queryKey: qk.prizePool(tournamentId),
+    queryFn: () => api.get<PrizePoolSummary>(`/tournaments/${tournamentId}/prizes/pool`),
   });
 
 export const useTeams = (divisionId: string | undefined) =>

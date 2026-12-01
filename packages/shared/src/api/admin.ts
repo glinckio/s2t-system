@@ -33,6 +33,6 @@ export interface UserView {
 /** Public display options (home / TV). */
 export const DisplaySettings = z.object({
   /** Seconds each division stays on the live carousel. */
-  carouselSeconds: z.number().int().min(5).max(120).default(15),
+  carouselSeconds: z.number().int().min(5).max(120).default(8),
 });
 export type DisplaySettings = z.infer<typeof DisplaySettings>;

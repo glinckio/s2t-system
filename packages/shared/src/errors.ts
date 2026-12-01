@@ -72,6 +72,10 @@ export const ErrorCode = {
   // Address lookup (CEP)
   POSTAL_CODE_LOOKUP_FAILED: 'POSTAL_CODE_LOOKUP_FAILED',
 
+  // Prizes (raffle among registered athletes)
+  PRIZE_POOL_EMPTY: 'PRIZE_POOL_EMPTY',
+  PRIZE_ALREADY_DRAWN: 'PRIZE_ALREADY_DRAWN',
+
   // Competition
   TOURNAMENT_NOT_IN_PROGRESS: 'TOURNAMENT_NOT_IN_PROGRESS',
   DRAW_NOT_ALLOWED: 'DRAW_NOT_ALLOWED',

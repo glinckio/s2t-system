@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LiveHome } from '@/components/live-home';
+import { PrizeDrawOverlay } from '@/components/public/prize-draw-show';
 import { PublicShell } from '@/components/public/public-shell';
 import { TvMode } from './tv-mode';
 
@@ -17,6 +18,7 @@ export default function TvPage() {
     >
       <TvMode />
       <LiveHome tv />
+      <PrizeDrawOverlay />
     </PublicShell>
   );
 }

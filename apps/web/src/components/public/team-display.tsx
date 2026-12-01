@@ -42,12 +42,14 @@ export function Avatar({
   url,
   size = 'md',
   crest = false,
+  className,
 }: {
   name: string;
   url: string | null;
   size?: Size;
   /** Quartet crest: rounded square, purple tint. */
   crest?: boolean;
+  className?: string;
 }) {
   return (
     <span
@@ -57,6 +59,7 @@ export function Avatar({
           ? 'bg-brand-subtle text-brand-ink font-display rounded-[30%]'
           : 'text-foreground rounded-full bg-[#e5e7eb] dark:bg-[#374151]',
         AVATAR[size],
+        className,
       )}
       aria-hidden
     >

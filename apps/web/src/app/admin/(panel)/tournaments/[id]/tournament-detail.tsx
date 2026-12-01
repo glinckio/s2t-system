@@ -21,6 +21,7 @@ import { CourtsTab } from './tabs/courts-tab';
 import { DetailsTab } from './tabs/details-tab';
 import { DivisionsTab } from './tabs/divisions-tab';
 import { MatchesTab } from './tabs/matches-tab';
+import { PrizesTab } from './tabs/prizes-tab';
 import { ScheduleTab } from './tabs/schedule-tab';
 import { TeamsTab } from './tabs/teams-tab';
 
@@ -33,6 +34,7 @@ const TABS = [
   'competition',
   'schedule',
   'matches',
+  'prizes',
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -146,6 +148,9 @@ export function TournamentDetail() {
         </TabsContent>
         <TabsContent value="matches" className="pt-4">
           <MatchesTab tournament={data} />
+        </TabsContent>
+        <TabsContent value="prizes" className="pt-4">
+          <PrizesTab tournament={data} />
         </TabsContent>
       </Tabs>
     </div>

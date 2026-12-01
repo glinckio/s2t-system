@@ -1,0 +1,225 @@
+/* Prize draw show (global, every name prefixed pds-): a giant jar full of name balls that shakes and spits out the winner. */
+
+.pds-overlay {
+  animation: pds-fade-in 0.4s ease-out both;
+}
+
+/* ── Jar ── */
+.pds-jar {
+  transform-origin: 50% 90%;
+}
+.pds-shaking .pds-jar {
+  animation: pds-jar-shake 0.42s ease-in-out infinite;
+}
+.pds-away {
+  animation: pds-jar-away 0.7s 0.2s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+.pds-ball {
+  animation: pds-ball-bob var(--bob) var(--delay) ease-in-out infinite alternate both;
+}
+.pds-shaking .pds-ball {
+  animation: pds-ball-tumble 0.28s var(--delay) ease-in-out infinite alternate both;
+}
+
+.pds-lid-off {
+  animation: pds-lid-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* ── The ball that comes out ── */
+.pds-eject {
+  animation:
+    pds-ball-eject 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    pds-ball-glow 0.6s 0.8s ease-in-out infinite alternate;
+}
+
+/* ── Reveal ── */
+.pds-flash {
+  animation: pds-flash 0.8s ease-out both;
+}
+.pds-slam {
+  animation: pds-slam 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pds-rise {
+  animation: pds-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pds-shine {
+  background: linear-gradient(110deg, #f5b82e 35%, #fff6d5 50%, #f5b82e 65%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    pds-slam 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    pds-shine 2.6s 0.9s ease-in-out infinite;
+}
+.pds-rays {
+  animation: pds-spin 40s linear infinite;
+}
+.pds-pulse {
+  animation: pds-pulse 1.4s ease-in-out infinite;
+}
+.pds-timer {
+  animation: pds-timer linear both;
+}
+.pds-confetti {
+  animation: pds-confetti var(--fall) var(--delay) cubic-bezier(0.3, 0.2, 0.6, 1) infinite both;
+}
+
+@keyframes pds-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pds-jar-shake {
+  0% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: translateX(-1.8vh) rotate(-7deg);
+  }
+  45% {
+    transform: translateX(1.8vh) rotate(6deg);
+  }
+  70% {
+    transform: translate(-1vh, -1vh) rotate(-4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes pds-jar-away {
+  to {
+    transform: translateY(70vh) scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes pds-ball-bob {
+  to {
+    transform: translate(var(--bx), var(--by));
+  }
+}
+
+@keyframes pds-ball-tumble {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+  }
+}
+
+@keyframes pds-lid-pop {
+  to {
+    transform: translate(-16vh, -26vh) rotate(-80deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pds-ball-eject {
+  0% {
+    transform: translate(-50%, 40%) scale(0.45);
+  }
+  55% {
+    transform: translate(-50%, -55%) scale(1.15) rotate(540deg);
+  }
+  75% {
+    transform: translate(-50%, -25%) scale(1.05) rotate(600deg);
+  }
+  100% {
+    transform: translate(-50%, -35%) scale(1.1) rotate(720deg);
+  }
+}
+
+@keyframes pds-ball-glow {
+  to {
+    box-shadow:
+      0 0 6vh 2vh rgb(245 184 46 / 0.75),
+      inset -1.2vh -1.4vh 0 rgb(0 0 0 / 0.18);
+  }
+}
+
+@keyframes pds-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pds-slam {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+    filter: blur(1vh);
+  }
+  60% {
+    transform: scale(0.94);
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes pds-rise {
+  from {
+    transform: translateY(4vh);
+    opacity: 0;
+  }
+}
+
+@keyframes pds-shine {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0 0;
+  }
+}
+
+@keyframes pds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pds-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes pds-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pds-confetti {
+  from {
+    transform: translate(0, -10vh) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pds-overlay *,
+  .pds-overlay {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

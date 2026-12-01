@@ -57,6 +57,18 @@ export class LivePublisher implements OnModuleInit, OnModuleDestroy {
           tournamentId: event.tournamentId,
         });
         break;
+      case 'prize.drawn':
+        // Only the tournament room: the home page joins the featured tournament's room too.
+        this.room(SocketRoom.tournament(event.payload.tournamentId)).emit(
+          SocketEvent.prizeDrawn,
+          event.payload,
+        );
+        break;
+      case 'prizes.changed':
+        this.room(SocketRoom.tournament(event.tournamentId)).emit(SocketEvent.prizesChanged, {
+          tournamentId: event.tournamentId,
+        });
+        break;
       case 'tournament.updated':
       case 'schedule.updated':
       case 'draw.updated':
