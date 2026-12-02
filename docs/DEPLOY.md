@@ -49,6 +49,7 @@ curl -fsSL https://get.docker.com | sh          # se o Docker não estiver insta
 adduser --disabled-password --gecos "" deploy   # usuário só para o deploy do GitHub
 usermod -aG docker deploy
 mkdir -p /srv/s2t/app /srv/s2t/backups && chown -R deploy:deploy /srv/s2t
+mkdir -p /srv/edge-sites                         # sites de outros projetos (ver abaixo)
 ```
 
 **Chave SSH do GitHub** (no seu computador, uma chave só para isso):
@@ -132,6 +133,16 @@ docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.prod -p
 ```
 
 A senha é pedida sem aparecer na tela. Os mesários são criados depois pelo painel (Usuários).
+
+## 4. Outros projetos na mesma VPS
+
+O Caddy do S2T também publica sites de outros projetos: ele importa `/srv/edge-sites/*.caddy`
+(montado em `/etc/caddy/sites`). Essa pasta fica fora do repositório e o deploy do S2T não mexe nela.
+
+1. Crie `/srv/edge-sites/<nome>.caddy` com o bloco do site (ex.: `bot.exemplo.com { reverse_proxy bot:8080 }`).
+2. No compose do outro projeto, coloque o serviço na rede externa `s2t-edge`
+   (`networks: { edge: { external: true, name: s2t-edge } }`).
+3. Recarregue o Caddy: `docker exec s2t-edge-caddy-1 caddy reload --config /etc/caddy/Caddyfile`.
 
 ## 5. Monitoramento
 

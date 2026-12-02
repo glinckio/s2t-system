@@ -16,6 +16,7 @@ services:
       STAGING_HOST: ${STAGING_HOST:?set STAGING_HOST}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/edge-sites:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
     networks:

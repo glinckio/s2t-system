@@ -21,6 +21,8 @@ edge() { docker compose -f infra/edge/docker-compose.yml --env-file infra/edge/.
 echo "▶ deploying $STACK with images $IMAGE_REGISTRY/*:$IMAGE_TAG"
 
 # Shared HTTPS entry point: start it if needed and pick up Caddyfile changes.
+# /srv/edge-sites holds other projects' sites (imported by the Caddyfile); deploy never touches its files.
+mkdir -p /srv/edge-sites 2>/dev/null || echo "⚠ cannot create /srv/edge-sites (run as root: mkdir -p /srv/edge-sites)"
 edge up -d
 edge exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null
 
