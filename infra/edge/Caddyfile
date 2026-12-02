@@ -56,3 +56,6 @@
 {$STAGING_HOST} {
 	import s2t staging
 }
+
+# Sites of other projects on this VPS (/srv/edge-sites/*.caddy on the host, outside this repo).
+import /etc/caddy/sites/*.caddy
