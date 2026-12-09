@@ -149,20 +149,22 @@ model Tournament {
 
 /// Modality + category inside a tournament (e.g. "Dupla Mista"). Unit that plays and has standings.
 model Division {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  tournamentId String   @map("tournament_id") @db.Uuid
-  modality     Modality
-  category     Category
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tournamentId  String   @map("tournament_id") @db.Uuid
+  modality      Modality
+  category      Category
   /// DivisionRules from packages/shared (validated with Zod before saving).
-  rules        Json
+  rules         Json
   /// Banner photo of the division (home carousel). Required by the API; null only on old rows.
-  bannerUrl    String?  @map("banner_url")
+  bannerUrl     String?  @map("banner_url")
+  /// Registration fee per team (per pair in DUO), in cents. Null = not announced.
+  entryFeeCents Int?     @map("entry_fee_cents")
   /// Persisted CBV draw result: ordered team ids used when every criterion ties.
-  drawOrder    String[] @default([]) @map("draw_order")
-  sortOrder    Int      @default(0) @map("sort_order")
-  version      Int      @default(1)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  drawOrder     String[] @default([]) @map("draw_order")
+  sortOrder     Int      @default(0) @map("sort_order")
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   tournament Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   teams      Team[]

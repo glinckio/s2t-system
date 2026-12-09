@@ -122,6 +122,23 @@ describe('Tournaments (e2e)', () => {
       .send({ version: 1, bannerUrl: 'https://evil.example/b.jpg' })
       .expect(422);
     expect(swapped.body.code).toBe('IMAGE_URL_NOT_ALLOWED');
+
+    // Optional entry fee (cents): set, rejected when negative, cleared with null.
+    expect(division.body.entryFeeCents).toBeNull();
+    await admin
+      .patch(`/api/divisions/${division.body.id}`)
+      .send({ version: 1, entryFeeCents: -1 })
+      .expect(400);
+    const priced = await admin
+      .patch(`/api/divisions/${division.body.id}`)
+      .send({ version: 1, entryFeeCents: 15000 })
+      .expect(200);
+    expect(priced.body.entryFeeCents).toBe(15000);
+    const cleared = await admin
+      .patch(`/api/divisions/${division.body.id}`)
+      .send({ version: 2, entryFeeCents: null })
+      .expect(200);
+    expect(cleared.body.entryFeeCents).toBeNull();
   });
 
   it('manages divisions and enforces uniqueness', async () => {

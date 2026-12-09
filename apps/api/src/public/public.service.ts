@@ -38,6 +38,7 @@ const publicTournamentSelect = {
       category: true,
       rules: true,
       bannerUrl: true,
+      entryFeeCents: true,
       sortOrder: true,
       teams: {
         where: { registrationStatus: 'CONFIRMED' },

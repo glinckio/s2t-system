@@ -30,6 +30,8 @@ export interface PublicDivision {
   rules: DivisionRules;
   /** Null only on divisions created before banners were required. */
   bannerUrl: string | null;
+  /** Registration fee per team (per pair in DUO), in cents. Null = not announced. */
+  entryFeeCents: number | null;
   sortOrder: number;
   teams: PublicTeam[];
   groups: LiveGroup[];

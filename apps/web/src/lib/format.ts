@@ -47,6 +47,26 @@ export const fromDateInput = (value: string) => value || null;
 export const divisionLabel = (d: { modality: Modality; category: Category }) =>
   `${messages.modality[d.modality]} ${messages.category[d.category]}`;
 
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const wholeMoney = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+});
+
+/** 15000 → "R$ 150"; 15050 → "R$ 150,50". */
+export const formatMoney = (cents: number) =>
+  (cents % 100 === 0 ? wholeMoney : money).format(cents / 100);
+
+/** Cents ⇄ money input value ("150" / "150,50"); empty input = not set. */
+export const toMoneyInput = (cents: number | null | undefined) =>
+  cents == null ? '' : (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2).replace('.', ',');
+export const fromMoneyInput = (value: string): number | null => {
+  const v = value.trim();
+  return v === '' ? null : Math.round(Number(v.replace(/\./g, '').replace(',', '.')) * 100);
+};
+export const MONEY_INPUT = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+
 /** Group index → "A", "B"... */
 export const groupLetter = (index: number) => String.fromCharCode(65 + index);
 

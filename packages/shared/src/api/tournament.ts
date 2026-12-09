@@ -55,12 +55,16 @@ export type ChangeTournamentStatusRequest = z.infer<typeof ChangeTournamentStatu
 /** Courts the division plays on (each court keeps its own order of divisions). */
 const CourtIds = z.array(z.uuid()).max(64);
 
+/** Registration fee per team (per pair in DUO), in cents. Null = not announced. */
+const EntryFeeCents = z.number().int().min(0).max(10_000_000);
+
 export const CreateDivisionRequest = z.object({
   modality: Modality,
   category: Category,
   rules: DivisionRules,
   /** Banner photo shown in the home carousel (required). */
   bannerUrl: z.url(),
+  entryFeeCents: EntryFeeCents.nullish(),
   sortOrder: z.number().int().min(0).default(0),
   courtIds: CourtIds.default([]),
 });
@@ -69,6 +73,7 @@ export type CreateDivisionRequest = z.infer<typeof CreateDivisionRequest>;
 export const UpdateDivisionRequest = VersionField.extend({
   rules: DivisionRules.optional(),
   bannerUrl: z.url().optional(),
+  entryFeeCents: EntryFeeCents.nullable().optional(),
   sortOrder: z.number().int().min(0).optional(),
   drawOrder: z.array(z.uuid()).optional(),
   courtIds: CourtIds.optional(),

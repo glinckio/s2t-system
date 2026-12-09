@@ -48,6 +48,8 @@ export interface Division {
   rules: DivisionRules;
   /** Null only on divisions created before banners were required. */
   bannerUrl: string | null;
+  /** Registration fee per team (per pair in DUO), in cents. Null = not announced. */
+  entryFeeCents: number | null;
   drawOrder: string[];
   sortOrder: number;
   version: number;
