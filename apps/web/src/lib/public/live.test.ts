@@ -42,6 +42,7 @@ const division = (
     estimatedMatchMinutes: 40,
   },
   bannerUrl: null,
+  entryFeeCents: null,
   sortOrder,
   teams: [],
   groups: [],

@@ -134,7 +134,6 @@ export const messages = {
     noCourt: 'Quadra a definir',
     standings: 'Classificação',
     bracket: 'Eliminatória',
-    divisions: 'Categorias',
     tagline: 'só dois toques!',
     countdownLead: 'Faltam',
     daysWord: (n: number) => (n === 1 ? 'dia' : 'dias'),
@@ -147,6 +146,8 @@ export const messages = {
     navHome: 'Início',
     navPrivacy: 'Privacidade',
     spotsLabel: 'Vagas',
+    entryFeeLabel: 'Inscrição',
+    entryFeePer: (modality: Modality) => (modality === 'DUO' ? 'por dupla' : 'por time'),
     teamsRegistered: 'Times inscritos',
     teamsCount: (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`,
     spots: (confirmed: number, max: number) => `${confirmed} de ${max} vagas preenchidas`,
@@ -497,6 +498,11 @@ export const messages = {
         bannerHint:
           'Obrigatório. Aparece no carrossel da página inicial e na inscrição. Use uma foto na horizontal.',
         bannerRequired: 'Escolha o banner da divisão.',
+        entryFee: (modality: Modality) =>
+          modality === 'DUO' ? 'Valor da inscrição por dupla' : 'Valor da inscrição por time',
+        entryFeeHint:
+          'Aparece no banner da página inicial. Deixe em branco se ainda não estiver definido.',
+        entryFeeInvalid: 'Use só números, ex.: 150 ou 150,50.',
         courts: 'Quadras desta divisão',
         courtsHint:
           'A divisão joga nessas quadras. Em cada quadra, a ordem das categorias é definida na aba Quadras.',

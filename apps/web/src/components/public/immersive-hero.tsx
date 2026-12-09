@@ -1,12 +1,12 @@
 'use client';
 
 import type { PublicDivision, PublicTournament } from '@s2t/shared';
-import { ArrowUpRightIcon } from 'lucide-react';
+import { ArrowUpRightIcon, MapPinIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { BrandLockup, Logo, splitTournamentName } from '@/components/brand';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { divisionLabel, TIME_ZONE } from '@/lib/format';
+import { divisionLabel, formatMoney, TIME_ZONE } from '@/lib/format';
 import { venueAddress, venueLabel } from '@/lib/postal-code';
 import { messages } from '@/messages/pt-BR';
 
@@ -43,9 +43,9 @@ export function daysUntil(iso: string) {
 
 /**
  * Pre-game home (registration open / closed / finished), drawn as a light event poster:
- * the name in black condensed italics on the left, a carousel of the categories' banners
- * on the right with spots, divisions and the map link on a frosted card, the sign-up
- * call below. Each category has its own banner; the poster rotates through them.
+ * the name in black condensed italics on the left with the sign-up call and the map link,
+ * a carousel of the categories' banners on the right with the category's spots and entry
+ * fee on a frosted card. Each category has its own banner; the poster rotates through them.
  */
 export function ImmersiveHero({
   tournament,
@@ -63,6 +63,7 @@ export function ImmersiveHero({
   // Spots follow the category on screen (the whole tournament when there is no banner).
   const { filled, max } = spotsOf(active ? { divisions: [active] } : tournament);
   const next = () => setSlide((i) => (i + 1) % Math.max(1, slides.length));
+  const fee = active?.entryFeeCents ?? null;
   const pct = max > 0 ? Math.min(100, (filled / max) * 100) : 0;
   const days =
     tournament.date && tournament.status !== 'FINISHED' ? daysUntil(tournament.date) : null;
@@ -155,7 +156,11 @@ export function ImmersiveHero({
             aria-hidden
           />
 
-          <dl className="animate-poster-rise absolute inset-x-3 bottom-3 grid grid-cols-2 rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 sm:grid-cols-3">
+          <dl
+            className={`animate-poster-rise absolute inset-x-3 bottom-3 grid rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 ${
+              fee !== null ? 'grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
             <div className="flex flex-col gap-1 px-[18px] py-4">
               <dt className="poster-cond text-[11px] text-[#4b5563]">
                 {t.spotsLabel}
@@ -175,31 +180,16 @@ export function ImmersiveHero({
                 </span>
               </dd>
             </div>
-            <div className="flex flex-col gap-1 border-l border-[#e5e7eb] px-[18px] py-4">
-              <dt className="poster-cond text-[11px] text-[#4b5563]">{t.divisions}</dt>
-              <dd className="poster-big text-4xl tabular-nums">{tournament.divisions.length}</dd>
-            </div>
-            {venue && (
-              <div className="col-span-2 border-t border-[#e5e7eb] sm:col-span-1 sm:border-t-0 sm:border-l">
-                <dt className="sr-only">{t.location}</dt>
-                <dd>
-                  <a
-                    href={mapsUrl(venueAddress(tournament) ?? '')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex h-full flex-col gap-1 px-[18px] py-4 text-[#111827] outline-offset-[-3px]"
-                  >
-                    <span className="poster-cond inline-flex items-center gap-1 text-[11px] text-[#6d2ec0]">
-                      {t.openMapShort}
-                      <ArrowUpRightIcon
-                        className="size-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden
-                      />
-                    </span>
-                    <span className="poster-cond line-clamp-2 text-[22px] leading-[1.05] decoration-[#6d2ec0] decoration-2 underline-offset-4 transition-colors group-hover:text-[#6d2ec0] group-hover:underline">
-                      {venue}
-                    </span>
-                  </a>
+            {active && fee !== null && (
+              <div className="flex flex-col gap-1 border-l border-[#e5e7eb] px-[18px] py-4">
+                <dt className="poster-cond text-[11px] text-[#4b5563]">{t.entryFeeLabel}</dt>
+                <dd className="flex flex-col">
+                  <span key={active.id} className="poster-big text-4xl tabular-nums">
+                    {formatMoney(fee)}
+                  </span>
+                  <span className="poster-cond text-[13px] text-[#6d2ec0]">
+                    {t.entryFeePer(active.modality)}
+                  </span>
                 </dd>
               </div>
             )}
@@ -216,13 +206,12 @@ export function ImmersiveHero({
           </p>
         )}
 
-        <header className="animate-poster-rise relative z-20 flex items-center justify-between gap-4 px-3 pt-3 lg:px-6 lg:pt-[18px] lg:pl-12">
+        {/* Header stays in the left column so the theme toggle never sits on the photo. */}
+        <header className="animate-poster-rise relative z-20 flex items-center justify-between gap-4 px-3 pt-3 lg:mr-[44.5%] lg:pt-[18px] lg:pr-8 lg:pl-12">
           <Link href="/" aria-label={messages.app.fullName} className="rounded-full">
             <BrandLockup size="lg" />
           </Link>
-          {!tv && (
-            <ThemeToggle className="lg:size-10 lg:bg-white/85 lg:text-[#111827] lg:ring-1 lg:ring-black/10 lg:backdrop-blur-md lg:hover:bg-white lg:hover:text-[#111827]" />
-          )}
+          {!tv && <ThemeToggle className="lg:size-10" />}
         </header>
 
         <div className="relative z-10 flex flex-col gap-[18px] px-3 lg:max-w-[57%] lg:pt-14 lg:pb-16 lg:pl-12">
@@ -321,16 +310,44 @@ export function ImmersiveHero({
             </ul>
           )}
 
-          {open && (
-            <Link
-              href="/register"
-              className="animate-poster-rise poster-cond bg-brand text-brand-foreground hover:bg-brand/90 mt-1 inline-flex h-[60px] -skew-x-[10deg] items-center self-start px-[30px] text-[19px] transition-colors [animation-delay:900ms]"
-            >
-              <span className="inline-flex skew-x-[10deg] items-center gap-3">
-                {t.register}
-                <ArrowUpRightIcon className="size-5" strokeWidth={2.5} aria-hidden />
-              </span>
-            </Link>
+          {(open || venue) && (
+            <div className="animate-poster-rise mt-1 flex flex-wrap items-center gap-x-6 gap-y-4 [animation-delay:900ms]">
+              {open && (
+                <Link
+                  href="/register"
+                  className="poster-cond bg-brand text-brand-foreground hover:bg-brand/90 inline-flex h-[60px] -skew-x-[10deg] items-center px-[30px] text-[19px] transition-colors"
+                >
+                  <span className="inline-flex skew-x-[10deg] items-center gap-3">
+                    {t.register}
+                    <ArrowUpRightIcon className="size-5" strokeWidth={2.5} aria-hidden />
+                  </span>
+                </Link>
+              )}
+              {venue && (
+                <a
+                  href={mapsUrl(venueAddress(tournament) ?? '')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-3 rounded-lg outline-offset-4"
+                >
+                  <span className="bg-foreground text-background group-hover:bg-brand group-hover:text-brand-foreground flex size-11 shrink-0 -skew-x-[10deg] items-center justify-center transition-colors">
+                    <MapPinIcon className="size-5 skew-x-[10deg]" aria-hidden />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="poster-cond text-brand-ink inline-flex items-center gap-1 text-xs">
+                      {t.openMapShort}
+                      <ArrowUpRightIcon
+                        className="size-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden
+                      />
+                    </span>
+                    <span className="poster-cond line-clamp-1 max-w-[280px] text-lg leading-tight decoration-2 underline-offset-4 group-hover:underline">
+                      {venue}
+                    </span>
+                  </span>
+                </a>
+              )}
+            </div>
           )}
         </div>
       </div>

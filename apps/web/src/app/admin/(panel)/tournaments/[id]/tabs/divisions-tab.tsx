@@ -36,7 +36,13 @@ import { qk, useCourts, useDivisions } from '@/lib/admin-queries';
 import type { Division, TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
 import { describeFormat, rulesSummary } from '@/lib/division-summary';
-import { divisionLabel } from '@/lib/format';
+import {
+  divisionLabel,
+  formatMoney,
+  fromMoneyInput,
+  MONEY_INPUT,
+  toMoneyInput,
+} from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -65,6 +71,13 @@ const Form = z
     estimatedMatchMinutes: z.coerce.number().int().min(5).max(240),
     courtIds: z.array(z.string()),
     bannerUrl: z.string().min(1, messages.admin.divisions.fields.bannerRequired),
+    entryFee: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === '' || MONEY_INPUT.test(v),
+        messages.admin.divisions.fields.entryFeeInvalid,
+      ),
   })
   .refine((v) => v.format !== 'GROUPS_KNOCKOUT' || v.qualifiers <= v.maxTeams, {
     message: messages.admin.divisions.qualifiersOverMax,
@@ -111,6 +124,7 @@ function toForm(d?: Division): FormInput {
     estimatedMatchMinutes: d?.rules.estimatedMatchMinutes ?? 40,
     courtIds: d?.courts?.map((c) => c.courtId) ?? [],
     bannerUrl: d?.bannerUrl ?? '',
+    entryFee: toMoneyInput(d?.entryFeeCents),
   };
 }
 
@@ -190,6 +204,11 @@ export function DivisionsTab({ tournament }: { tournament: TournamentDetail }) {
                   {rulesSummary(r).map((line) => (
                     <p key={line}>{line}</p>
                   ))}
+                  {division.entryFeeCents != null && (
+                    <p>
+                      {t.fields.entryFee(division.modality)}: {formatMoney(division.entryFeeCents)}
+                    </p>
+                  )}
                   <p>
                     <Badge variant="secondary">
                       {division._count?.teams ?? 0} {t.teams}
@@ -243,12 +262,14 @@ function DivisionDialog({
             ...(locked ? {} : { rules: toRules(v) }),
             courtIds: v.courtIds,
             bannerUrl: v.bannerUrl,
+            entryFeeCents: fromMoneyInput(v.entryFee),
           })
         : api.post(`/tournaments/${tournamentId}/divisions`, {
             modality: v.modality,
             category: v.category,
             rules: toRules(v),
             bannerUrl: v.bannerUrl,
+            entryFeeCents: fromMoneyInput(v.entryFee),
             courtIds: v.courtIds,
           }),
     { invalidate, success: t.saved, onSuccess: onClose },
@@ -416,7 +437,26 @@ function DivisionDialog({
               </Section>
             )}
           </fieldset>
-          {/* The banner can change at any time (even after the draw). */}
+          {/* Fee and banner can change at any time (even after the draw). */}
+          <Field
+            id="dv-fee"
+            label={t.fields.entryFee(modality)}
+            hint={t.fields.entryFeeHint}
+            error={form.formState.errors.entryFee?.message}
+          >
+            <div className="relative">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm">
+                R$
+              </span>
+              <Input
+                id="dv-fee"
+                inputMode="decimal"
+                placeholder="150,00"
+                className="pl-10"
+                {...form.register('entryFee')}
+              />
+            </div>
+          </Field>
           <Field
             id="dv-banner"
             label={t.fields.banner}
