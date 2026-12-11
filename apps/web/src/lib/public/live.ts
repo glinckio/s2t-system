@@ -12,24 +12,33 @@ export interface CourtLane {
 
 export interface CarouselSlide {
   division: PublicDivision;
+  /** Empty when the division has nothing left to play right now. */
   lanes: CourtLane[];
   liveCount: number;
+  /** Final placings once the division is decided (shown instead of the courts). */
+  podium: Podium | null;
 }
 
 const isOpen = (m: LiveMatch) => m.status === 'IN_PROGRESS' || m.status === 'SCHEDULED';
 
 /**
- * Live carousel: one slide per division that still has matches to play today
- * (in progress or scheduled). Divisions with live matches come first. Inside a slide,
- * one lane per court (court order), with the match in progress and the next ones.
+ * Live carousel: one slide per division that already has matches. Divisions with live
+ * matches come first, then those with matches still to play; inside a slide, one lane per
+ * court (court order), with the match in progress and the next ones. Divisions with nothing
+ * left to play right now (decided, or waiting for the next stage) come last, without lanes:
+ * the screen shows their podium or final standings instead of disappearing.
  */
 export function buildSlides(tournament: PublicTournament, maxNext = 2): CarouselSlide[] {
   const courtOrder = new Map(tournament.courts.map((c) => [c.id, c]));
   const slides: CarouselSlide[] = [];
 
   for (const division of tournament.divisions) {
+    if (division.matches.length === 0) continue;
     const open = division.matches.filter(isOpen).sort(compareMatches);
-    if (open.length === 0) continue;
+    if (open.length === 0) {
+      slides.push({ division, lanes: [], liveCount: 0, podium: podiumFor(division) });
+      continue;
+    }
 
     const byCourt = new Map<string | null, LiveMatch[]>();
     for (const match of open) {
@@ -57,12 +66,14 @@ export function buildSlides(tournament: PublicTournament, maxNext = 2): Carousel
       division,
       lanes,
       liveCount: open.filter((m) => m.status === 'IN_PROGRESS').length,
+      podium: null,
     });
   }
 
   return slides.sort(
     (a, b) =>
       Number(b.liveCount > 0) - Number(a.liveCount > 0) ||
+      Number(b.lanes.length > 0) - Number(a.lanes.length > 0) ||
       a.division.sortOrder - b.division.sortOrder,
   );
 }

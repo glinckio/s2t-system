@@ -100,15 +100,65 @@ describe('buildSlides', () => {
     expect(slides[0]!.liveCount).toBe(1);
   });
 
-  it('skips divisions with nothing left and puts live divisions first', () => {
+  it('puts live divisions first and divisions with nothing left last, without lanes', () => {
     const slides = buildSlides(
       tournament([
         division('done', 0, [match({ status: 'FINISHED' })]),
         division('waiting', 1, [match({})]),
         division('live', 2, [match({ status: 'IN_PROGRESS' })]),
+        division('not-drawn', 3, []),
       ]),
     );
-    expect(slides.map((s) => s.division.id)).toEqual(['live', 'waiting']);
+    expect(slides.map((s) => s.division.id)).toEqual(['live', 'waiting', 'done']);
+    expect(slides[2]!.lanes).toEqual([]);
+    expect(slides[0]!.podium).toBeNull();
+  });
+
+  it('carries the podium of a decided division', () => {
+    const decided = division(
+      'd',
+      0,
+      [
+        match({
+          stage: 'KNOCKOUT',
+          round: 4,
+          teamAId: 'a',
+          teamBId: 'c',
+          status: 'FINISHED',
+          winnerId: 'a',
+        }),
+        match({
+          stage: 'KNOCKOUT',
+          round: 4,
+          teamAId: 'b',
+          teamBId: 'd',
+          status: 'FINISHED',
+          winnerId: 'b',
+        }),
+        match({
+          stage: 'KNOCKOUT',
+          round: 2,
+          teamAId: 'a',
+          teamBId: 'b',
+          status: 'FINISHED',
+          winnerId: 'b',
+        }),
+      ],
+      {
+        rules: {
+          maxReserves: 0,
+          format: 'GROUPS_KNOCKOUT',
+          maxTeams: 16,
+          groupStage: { groupCount: 1, qualifiers: 4 },
+          groupMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
+          knockoutMatchRules: { bestOf: 1, setPoints: 21, tieBreakPoints: 21 },
+          estimatedMatchMinutes: 40,
+        },
+      },
+    );
+    const [slide] = buildSlides(tournament([decided]));
+    expect(slide!.lanes).toEqual([]);
+    expect(slide!.podium).toEqual({ champion: 'b', runnerUp: 'a', third: ['c', 'd'] });
   });
 
   it('ignores courts that do not belong to the tournament', () => {

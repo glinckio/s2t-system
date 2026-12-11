@@ -2,12 +2,13 @@
 
 import type { PublicDivision, PublicTournament } from '@s2t/shared';
 import { cn } from 'cn';
-import { PauseIcon, PlayIcon } from 'lucide-react';
+import { PauseIcon, PlayIcon, TrophyIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { buildSlides, type CarouselSlide } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
 import { CourtCard } from './live-match-card';
 import { DivisionStandings } from './standings';
+import { DivisionPodium } from './status-views';
 
 const t = messages.public;
 
@@ -143,6 +144,9 @@ export function LiveCarousel({
             )}
           >
             {shortDivision(slide.division)}
+            {slide.podium && (
+              <TrophyIcon aria-hidden className={cn('shrink-0', tv ? 'size-5' : 'size-3.5')} />
+            )}
             {!tv && slide.liveCount > 0 && (
               <span className="font-score text-xs opacity-80">{liveGames(slide.liveCount)}</span>
             )}
@@ -252,6 +256,7 @@ function Slide({
         {slide.lanes.map((lane) => (
           <CourtCard key={lane.courtId ?? 'none'} lane={lane} division={division} tv={tv} />
         ))}
+        {slide.lanes.length === 0 && <DivisionDone slide={slide} />}
       </section>
       <aside aria-label={t.standings} className="flex min-h-0 flex-col gap-4 overflow-hidden">
         {!tv && (
@@ -268,6 +273,24 @@ function Slide({
           progress={progress}
         />
       </aside>
+    </div>
+  );
+}
+
+/** Left side of a division with nothing to play right now: its podium, or a short wait note. */
+function DivisionDone({ slide }: { slide: CarouselSlide }) {
+  const { division, podium } = slide;
+  if (!podium) {
+    return (
+      <p className="border-line bg-card text-muted-foreground col-span-full border-2 p-8 text-center text-lg">
+        {t.waitingNextStage}
+      </p>
+    );
+  }
+  return (
+    <div className="animate-poster-rise col-span-full flex flex-col gap-4">
+      <h2 className="poster-cond text-brand-ink text-sm">{t.finalResult}</h2>
+      <DivisionPodium division={division} podium={podium} />
     </div>
   );
 }

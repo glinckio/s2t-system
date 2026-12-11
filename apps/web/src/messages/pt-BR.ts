@@ -165,6 +165,8 @@ export const messages = {
     finished: 'Torneio finalizado',
     results: 'Resultados',
     waitingDivisions: 'Nenhum jogo programado no momento.',
+    finalResult: 'Resultado final',
+    waitingNextStage: 'Sem jogos agora nesta categoria. Aguardando a próxima fase.',
     set: 'Set',
     sets: 'Sets',
     vs: 'x',

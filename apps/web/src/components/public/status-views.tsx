@@ -1,9 +1,9 @@
-import type { PublicTournament } from '@s2t/shared';
+import type { PublicDivision, PublicTournament } from '@s2t/shared';
 import { TrophyIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { rulesSummary } from '@/lib/division-summary';
 import { divisionLabel } from '@/lib/format';
-import { podiumFor } from '@/lib/public/live';
+import { type Podium, podiumFor } from '@/lib/public/live';
 import { Reveal } from '@/components/reveal';
 import { messages } from '@/messages/pt-BR';
 import { DivisionStandings } from './standings';
@@ -124,8 +124,6 @@ export function FinishedView({ tournament }: { tournament: PublicTournament }) {
       <SectionTitle title={t.results} />
       {tournament.divisions.map((division) => {
         const podium = podiumFor(division);
-        const team = (id: string | null) => division.teams.find((x) => x.id === id);
-        const isDuo = division.modality === 'DUO';
         return (
           <section
             key={division.id}
@@ -136,29 +134,44 @@ export function FinishedView({ tournament }: { tournament: PublicTournament }) {
               {messages.modality[division.modality]}{' '}
               <span className="text-brand-ink italic">{messages.category[division.category]}</span>
             </h3>
-            {podium && (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <PodiumCard label={t.champion} highlight>
-                  <TeamDisplay team={team(podium.champion)} isDuo={isDuo} size="lg" stacked />
-                </PodiumCard>
-                {podium.runnerUp && (
-                  <PodiumCard label={t.runnerUp}>
-                    <TeamDisplay team={team(podium.runnerUp)} isDuo={isDuo} size="md" stacked />
-                  </PodiumCard>
-                )}
-                {podium.third.length > 0 && (
-                  <PodiumCard label={t.third}>
-                    {podium.third.map((id) => (
-                      <TeamDisplay key={id} team={team(id)} isDuo={isDuo} size="sm" stacked />
-                    ))}
-                  </PodiumCard>
-                )}
-              </div>
-            )}
+            {podium && <DivisionPodium division={division} podium={podium} />}
             <DivisionStandings division={division} />
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** Champion, runner-up and 3rd place cards of one division (results page and live screens). */
+export function DivisionPodium({
+  division,
+  podium,
+  className,
+}: {
+  division: PublicDivision;
+  podium: Podium;
+  className?: string;
+}) {
+  const team = (id: string | null) => division.teams.find((x) => x.id === id);
+  const isDuo = division.modality === 'DUO';
+  return (
+    <div className={cn('grid gap-3 sm:grid-cols-3', className)}>
+      <PodiumCard label={t.champion} highlight>
+        <TeamDisplay team={team(podium.champion)} isDuo={isDuo} size="lg" stacked />
+      </PodiumCard>
+      {podium.runnerUp && (
+        <PodiumCard label={t.runnerUp}>
+          <TeamDisplay team={team(podium.runnerUp)} isDuo={isDuo} size="md" stacked />
+        </PodiumCard>
+      )}
+      {podium.third.length > 0 && (
+        <PodiumCard label={t.third}>
+          {podium.third.map((id) => (
+            <TeamDisplay key={id} team={team(id)} isDuo={isDuo} size="sm" stacked />
+          ))}
+        </PodiumCard>
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { LiveCarousel } from './public/live-carousel';
 import { LiveBadge } from './public/live-match-card';
 import { PublicTopBar } from './public/public-shell';
 import { FinishedView, RegistrationClosedView } from './public/status-views';
+import { TvRegistrationClosed } from './public/tv-registration-closed';
 import { WinnerOverlay } from './public/winner-overlay';
 
 const t = messages.public;
@@ -54,12 +55,17 @@ function LiveHomeContent({
   }
 
   const live = tournament.status === 'IN_PROGRESS';
+  const finished = tournament.status === 'FINISHED';
+  // The venue screens cannot scroll: content that sits below the poster on the website
+  // gets its own screens there (confirmed teams; results in the carousel).
+  if (tv && tournament.status === 'REGISTRATION_CLOSED') {
+    return <TvRegistrationClosed tournament={tournament} seconds={display.carouselSeconds} />;
+  }
 
-  if (!live) {
+  if (!live && !(tv && finished)) {
     // Before and after the games: the tournament poster; once registration closes, the
     // confirmed teams (then the results) follow below it.
     const closed = tournament.status === 'REGISTRATION_CLOSED';
-    const finished = tournament.status === 'FINISHED';
     return (
       <main className="flex flex-1 flex-col">
         <ImmersiveHero tournament={tournament} tv={tv} />
@@ -83,7 +89,13 @@ function LiveHomeContent({
       <h1 className="poster-big text-[clamp(1.9rem,4.4vh,3rem)] lg:whitespace-nowrap">
         <TournamentTitle name={tournament.name} />
       </h1>
-      <LiveBadge />
+      {live ? (
+        <LiveBadge />
+      ) : (
+        <span className="bg-foreground text-background poster-cond inline-flex h-7 shrink-0 -skew-x-[10deg] items-center px-3 text-xs">
+          {messages.tournamentStatus.FINISHED}
+        </span>
+      )}
       {tournament.date && (
         <span className="poster-cond text-muted-foreground text-xs whitespace-nowrap">
           {formatEventDate(tournament.date, 'short')}

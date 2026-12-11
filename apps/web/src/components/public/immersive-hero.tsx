@@ -156,44 +156,47 @@ export function ImmersiveHero({
             aria-hidden
           />
 
-          <dl
-            className={`animate-poster-rise absolute inset-x-3 bottom-3 grid rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 ${
-              fee !== null ? 'grid-cols-2' : 'grid-cols-1'
-            }`}
-          >
-            <div className="flex flex-col gap-1 px-[18px] py-4">
-              <dt className="poster-cond text-[11px] text-[#4b5563]">
-                {t.spotsLabel}
-                {active && <span className="sr-only"> · {divisionLabel(active)}</span>}
-              </dt>
-              <dd className="flex flex-col gap-1.5">
-                <span className="poster-big text-4xl tabular-nums">
-                  {filled}
-                  <span className="text-lg text-[#4b5563]">/{max}</span>
-                  <span className="sr-only">{t.spots(filled, max)}</span>
-                </span>
-                <span className="block h-[5px] bg-[#e5e7eb]" aria-hidden>
-                  <span
-                    className="animate-poster-fill block h-full origin-left bg-[#6d2ec0]"
-                    style={{ width: `${pct}%` }}
-                  />
-                </span>
-              </dd>
-            </div>
-            {active && fee !== null && (
-              <div className="flex flex-col gap-1 border-l border-[#e5e7eb] px-[18px] py-4">
-                <dt className="poster-cond text-[11px] text-[#4b5563]">{t.entryFeeLabel}</dt>
-                <dd className="flex flex-col">
-                  <span key={active.id} className="poster-big text-4xl tabular-nums">
-                    {formatMoney(fee)}
+          {/* Spots and fee only matter before the games. */}
+          {tournament.status !== 'FINISHED' && (
+            <dl
+              className={`animate-poster-rise absolute inset-x-3 bottom-3 grid rounded-[1.25rem] bg-white/90 text-[#111827] backdrop-blur-[16px] [animation-delay:700ms] sm:inset-x-5 sm:bottom-5 ${
+                fee !== null ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              <div className="flex flex-col gap-1 px-[18px] py-4">
+                <dt className="poster-cond text-[11px] text-[#4b5563]">
+                  {t.spotsLabel}
+                  {active && <span className="sr-only"> · {divisionLabel(active)}</span>}
+                </dt>
+                <dd className="flex flex-col gap-1.5">
+                  <span className="poster-big text-4xl tabular-nums">
+                    {filled}
+                    <span className="text-lg text-[#4b5563]">/{max}</span>
+                    <span className="sr-only">{t.spots(filled, max)}</span>
                   </span>
-                  <span className="poster-cond text-[13px] text-[#6d2ec0]">
-                    {t.entryFeePer(active.modality)}
+                  <span className="block h-[5px] bg-[#e5e7eb]" aria-hidden>
+                    <span
+                      className="animate-poster-fill block h-full origin-left bg-[#6d2ec0]"
+                      style={{ width: `${pct}%` }}
+                    />
                   </span>
                 </dd>
               </div>
-            )}
-          </dl>
+              {active && fee !== null && (
+                <div className="flex flex-col gap-1 border-l border-[#e5e7eb] px-[18px] py-4">
+                  <dt className="poster-cond text-[11px] text-[#4b5563]">{t.entryFeeLabel}</dt>
+                  <dd className="flex flex-col">
+                    <span key={active.id} className="poster-big text-4xl tabular-nums">
+                      {formatMoney(fee)}
+                    </span>
+                    <span className="poster-cond text-[13px] text-[#6d2ec0]">
+                      {t.entryFeePer(active.modality)}
+                    </span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
         </div>
 
         {/* Date and place along the left edge (horizontal above the name on phones). */}
