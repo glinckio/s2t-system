@@ -48,10 +48,8 @@ describe('venue', () => {
     addressState: 'SC',
   };
 
-  it('builds the full address for the map', () => {
-    expect(venueAddress(full)).toBe(
-      'Praia Brava, Posto 4, Rua Brusque 10, Centro, Itajaí - SC, 88302-000',
-    );
+  it('builds the address for the map without the venue name', () => {
+    expect(venueAddress(full)).toBe('Rua Brusque 10, Centro, Itajaí - SC, 88302-000');
   });
 
   it('falls back to the free-text location of older tournaments', () => {
