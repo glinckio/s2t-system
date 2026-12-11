@@ -70,20 +70,21 @@ interface Venue {
 }
 
 /**
- * Full venue address for the map search: "Praia Brava, Rua X 10, Centro, Itajaí - SC,
- * 88302-000". Falls back to the free-text location of older tournaments.
+ * Venue address for the map search: "Rua X 10, Centro, Itajaí - SC, 88302-000". The
+ * venue name stays out (Google Maps misreads it), except for older tournaments that only
+ * have the free-text location.
  */
 export function venueAddress(v: Venue): string | null {
   const street = [v.addressStreet, v.addressNumber].filter(Boolean).join(' ');
   const city = [v.addressCity, v.addressState].filter(Boolean).join(' - ');
   const parts = [
-    v.location,
     street,
     v.addressDistrict,
     city,
     v.postalCode && formatPostalCode(v.postalCode),
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : null;
+  if (parts.length > 0) return parts.join(', ');
+  return v.location || null;
 }
 
 /** Short place line for the public pages: venue name, else "Itajaí - SC". */
