@@ -27,6 +27,9 @@ const publicTournamentSelect = {
   addressCity: true,
   addressState: true,
   date: true,
+  registrationDeadline: true,
+  paymentDeadline: true,
+  rulebookUrl: true,
   status: true,
   version: true,
   courts: { orderBy: { sortOrder: 'asc' }, select: { id: true, name: true, sortOrder: true } },
@@ -113,14 +116,23 @@ export class PublicService {
 
     const tournament = await this.prisma.tournament.findUnique({
       where: { slug },
-      select: { id: true, status: true, registrationInstructions: true },
+      select: {
+        id: true,
+        status: true,
+        registrationDeadline: true,
+        paymentDeadline: true,
+        registrationInstructions: true,
+      },
     });
     if (!tournament) throw notFound('tournament');
-    if (!acceptsRegistrations(tournament.status)) throw conflict('REGISTRATION_CLOSED');
+    if (!acceptsRegistrations(tournament.status, tournament.registrationDeadline)) {
+      throw conflict('REGISTRATION_CLOSED');
+    }
 
     const division = await this.teams.loadDivision(input.divisionId);
     if (division.tournamentId !== tournament.id) throw notFound('division');
 
+    const acceptedAt = new Date();
     const team = await this.teams.create(input.divisionId, {
       name: input.teamName,
       crestUrl: input.crestUrl,
@@ -128,13 +140,15 @@ export class PublicService {
       players: input.players,
       status: 'PENDING_PAYMENT',
       source: 'PUBLIC_FORM',
-      consentAt: new Date(),
+      consentAt: acceptedAt,
+      termsAcceptedAt: acceptedAt,
     });
 
     return {
       teamId: team.id,
       status: team.registrationStatus,
       registrationInstructions: tournament.registrationInstructions,
+      paymentDeadline: tournament.paymentDeadline,
     };
   }
 }

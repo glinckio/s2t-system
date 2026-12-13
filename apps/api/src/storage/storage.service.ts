@@ -8,7 +8,9 @@ import {
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import {
+  MAX_DOCUMENT_BYTES,
   MAX_UPLOAD_BYTES,
+  type PresignDocumentRequest,
   type PresignUploadRequest,
   type PresignUploadResponse,
 } from '@s2t/shared';
@@ -49,25 +51,38 @@ export class StorageService implements OnModuleInit {
    * Browser uploads directly to the bucket. The policy enforces content type and
    * size (1 byte .. 5 MB), so the API never streams files.
    */
-  async presign(input: PresignUploadRequest): Promise<PresignUploadResponse> {
-    const now = new Date();
-    const key = `${input.kind}/${now.getUTCFullYear()}/${randomUUID()}.${EXTENSIONS[input.contentType]}`;
+  presign(input: PresignUploadRequest): Promise<PresignUploadResponse> {
+    return this.presignKey(
+      input.kind,
+      EXTENSIONS[input.contentType],
+      input.contentType,
+      MAX_UPLOAD_BYTES,
+    );
+  }
+
+  /** Admin-only PDFs (tournament rulebook): up to 10 MB. */
+  presignDocument(input: PresignDocumentRequest): Promise<PresignUploadResponse> {
+    return this.presignKey(input.kind, 'pdf', input.contentType, MAX_DOCUMENT_BYTES);
+  }
+
+  private async presignKey(
+    kind: string,
+    extension: string,
+    contentType: string,
+    maxBytes: number,
+  ): Promise<PresignUploadResponse> {
+    const key = `${kind}/${new Date().getUTCFullYear()}/${randomUUID()}.${extension}`;
     const { url, fields } = await createPresignedPost(this.client, {
       Bucket: this.env.S3_BUCKET,
       Key: key,
       Conditions: [
-        ['content-length-range', 1, MAX_UPLOAD_BYTES],
-        ['eq', '$Content-Type', input.contentType],
+        ['content-length-range', 1, maxBytes],
+        ['eq', '$Content-Type', contentType],
       ],
-      Fields: { 'Content-Type': input.contentType },
+      Fields: { 'Content-Type': contentType },
       Expires: PRESIGN_EXPIRES_SECONDS,
     });
-    return {
-      url,
-      fields,
-      publicUrl: `${this.env.S3_PUBLIC_URL}/${key}`,
-      maxBytes: MAX_UPLOAD_BYTES,
-    };
+    return { url, fields, publicUrl: `${this.env.S3_PUBLIC_URL}/${key}`, maxBytes };
   }
 
   /** Only images stored in our bucket may be referenced (prevents hotlinking arbitrary URLs). */
@@ -77,6 +92,16 @@ export class StorageService implements OnModuleInit {
     const path = url.startsWith(prefix) ? url.slice(prefix.length) : null;
     if (!path || path.includes('..') || !/^[a-z-]+\/\d{4}\/[\w-]+\.(jpg|png|webp)$/.test(path)) {
       throw unprocessable('IMAGE_URL_NOT_ALLOWED', { url });
+    }
+  }
+
+  /** Only PDFs uploaded through presignDocument may be referenced. */
+  assertOwnedDocumentUrl(url: string | null | undefined): void {
+    if (url == null) return;
+    const prefix = `${this.env.S3_PUBLIC_URL}/`;
+    const path = url.startsWith(prefix) ? url.slice(prefix.length) : null;
+    if (!path || path.includes('..') || !/^tournament-rulebook\/\d{4}\/[\w-]+\.pdf$/.test(path)) {
+      throw unprocessable('DOCUMENT_URL_NOT_ALLOWED', { url });
     }
   }
 

@@ -57,6 +57,8 @@ export const PublicRegistrationRequest = z.object({
   contact: ContactInput,
   /** LGPD consent checkbox — must be true. */
   consent: z.literal(true),
+  /** Registration terms (incl. parental consent for athletes under 18) — must be true. */
+  termsAccepted: z.literal(true),
   /** Cloudflare Turnstile token (required when the server has a secret configured). */
   captchaToken: z.string().max(4096).optional(),
   /** Honeypot: hidden field that must stay empty. */

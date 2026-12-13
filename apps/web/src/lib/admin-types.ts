@@ -28,6 +28,10 @@ export interface Tournament {
   date: string | null;
   status: TournamentStatus;
   registrationInstructions: string | null;
+  /** ISO instants; null = not set. */
+  registrationDeadline: string | null;
+  paymentDeadline: string | null;
+  rulebookUrl: string | null;
   /** Local time of the first match (e.g. 08:00). */
   firstMatchTime: string;
   version: number;
@@ -92,6 +96,8 @@ export interface Team {
   contactPhone: string;
   contactEmail: string | null;
   consentAt: string | null;
+  /** Registration terms incl. parental consent for minors (public form). */
+  termsAcceptedAt: string | null;
   paymentConfirmedAt: string | null;
   version: number;
   createdAt: string;

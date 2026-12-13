@@ -2,10 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AddressFields } from '@/components/admin/address-fields';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
+import { DocumentUpload } from '@/components/admin/document-upload';
 import { Field } from '@/components/admin/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { qk } from '@/lib/admin-queries';
 import type { TournamentDetail } from '@/lib/admin-types';
 import { api } from '@/lib/api';
-import { fromDateInput, toDateInput } from '@/lib/format';
+import { fromDateInput, fromDateTimeLocal, toDateInput, toDateTimeLocal } from '@/lib/format';
 import { AddressSchema, addressBody, addressValues } from '@/lib/postal-code';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
@@ -32,6 +33,9 @@ const Schema = AddressSchema.extend({
   date: z.string(),
   firstMatchTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   registrationInstructions: z.string().max(2000),
+  registrationDeadline: z.string(),
+  paymentDeadline: z.string(),
+  rulebookUrl: z.string().nullable(),
 });
 type Values = z.infer<typeof Schema>;
 
@@ -48,6 +52,9 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
       date: toDateInput(tournament.date),
       firstMatchTime: tournament.firstMatchTime,
       registrationInstructions: tournament.registrationInstructions ?? '',
+      registrationDeadline: toDateTimeLocal(tournament.registrationDeadline),
+      paymentDeadline: toDateTimeLocal(tournament.paymentDeadline),
+      rulebookUrl: tournament.rulebookUrl,
     },
   });
 
@@ -63,6 +70,9 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         date: fromDateInput(v.date),
         firstMatchTime: v.firstMatchTime,
         registrationInstructions: v.registrationInstructions || null,
+        registrationDeadline: fromDateTimeLocal(v.registrationDeadline),
+        paymentDeadline: fromDateTimeLocal(v.paymentDeadline),
+        rulebookUrl: v.rulebookUrl,
       }),
     { invalidate: [qk.tournament(tournament.id), qk.tournaments], success: messages.common.saved },
   );
@@ -112,6 +122,45 @@ export function DetailsTab({ tournament }: { tournament: TournamentDetail }) {
         <Field id="d-desc" label={t.fields.description}>
           <Textarea id="d-desc" rows={4} {...form.register('description')} />
         </Field>
+        <Field id="d-rulebook" label={t.fields.rulebook} hint={t.fields.rulebookHint}>
+          <Controller
+            control={form.control}
+            name="rulebookUrl"
+            render={({ field }) => (
+              <DocumentUpload
+                id="d-rulebook"
+                kind="tournament-rulebook"
+                value={field.value}
+                onChange={field.onChange}
+                label={t.fields.rulebook}
+              />
+            )}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            id="d-reg-deadline"
+            label={t.fields.registrationDeadline}
+            hint={t.fields.registrationDeadlineHint}
+          >
+            <Input
+              id="d-reg-deadline"
+              type="datetime-local"
+              {...form.register('registrationDeadline')}
+            />
+          </Field>
+          <Field
+            id="d-pay-deadline"
+            label={t.fields.paymentDeadline}
+            hint={t.fields.paymentDeadlineHint}
+          >
+            <Input
+              id="d-pay-deadline"
+              type="datetime-local"
+              {...form.register('paymentDeadline')}
+            />
+          </Field>
+        </div>
         <Field
           id="d-instructions"
           label={t.fields.registrationInstructions}

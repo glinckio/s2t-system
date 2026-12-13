@@ -63,6 +63,9 @@ const tournament = (divisions: PublicDivision[]): PublicTournament => ({
   addressCity: null,
   addressState: null,
   date: null,
+  registrationDeadline: null,
+  paymentDeadline: null,
+  rulebookUrl: null,
   status: 'IN_PROGRESS',
   version: 1,
   courts: [

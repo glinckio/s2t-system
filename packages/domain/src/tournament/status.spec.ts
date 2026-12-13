@@ -93,6 +93,17 @@ describe('status helpers', () => {
     expect(acceptsRegistrations('REGISTRATION_CLOSED')).toBe(false);
   });
 
+  it('stops accepting registrations after the deadline', () => {
+    const deadline = new Date('2027-01-10T23:59:00.000Z');
+    const before = new Date('2027-01-10T23:58:59.000Z');
+    const after = new Date('2027-01-11T00:00:00.000Z');
+    expect(acceptsRegistrations('REGISTRATION_OPEN', deadline, before)).toBe(true);
+    expect(acceptsRegistrations('REGISTRATION_OPEN', deadline, deadline)).toBe(true);
+    expect(acceptsRegistrations('REGISTRATION_OPEN', deadline, after)).toBe(false);
+    expect(acceptsRegistrations('REGISTRATION_OPEN', null, after)).toBe(true);
+    expect(acceptsRegistrations('REGISTRATION_CLOSED', deadline, before)).toBe(false);
+  });
+
   it('only generates matches after registration closes', () => {
     expect(canGenerateMatches('REGISTRATION_CLOSED')).toBe(true);
     expect(canGenerateMatches('IN_PROGRESS')).toBe(false);

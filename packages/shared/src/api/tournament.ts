@@ -12,6 +12,9 @@ export const Slug = z
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use lowercase letters, numbers and dashes');
 
+/** A moment in time, "2027-01-10T23:59:00.000Z" (offsets accepted). */
+const IsoInstant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+
 const TournamentFields = z.object({
   name: z.string().trim().min(3).max(120),
   slug: Slug,
@@ -36,6 +39,12 @@ const TournamentFields = z.object({
     .transform((day) => new Date(`${day}T00:00:00.000Z`))
     .nullish(),
   registrationInstructions: z.string().trim().max(2000).nullish(),
+  /** Last moment to register through the public form (ISO instant). Null = no deadline. */
+  registrationDeadline: IsoInstant.nullish(),
+  /** Last moment to pay the entry fee (ISO instant). Informational. */
+  paymentDeadline: IsoInstant.nullish(),
+  /** Rulebook PDF uploaded through /uploads/presign-document. */
+  rulebookUrl: z.url().nullish(),
   /** Local time of the first match ("08:00"): base for the projected schedule. */
   firstMatchTime: z
     .string()

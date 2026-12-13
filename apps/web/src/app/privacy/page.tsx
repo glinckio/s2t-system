@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LegalSections } from '@/components/public/legal-document';
 import { PublicShell } from '@/components/public/public-shell';
 import { messages } from '@/messages/pt-BR';
 
@@ -16,12 +17,7 @@ export default function PrivacyPage() {
         </Link>
         <h1 className="font-display text-4xl">{t.title}</h1>
         <p className="text-muted-foreground text-sm">{t.updated}</p>
-        {t.sections.map((section) => (
-          <section key={section.heading} className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">{section.heading}</h2>
-            <p className="text-muted-foreground">{section.body}</p>
-          </section>
-        ))}
+        <LegalSections document={t} />
       </main>
     </PublicShell>
   );

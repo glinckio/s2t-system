@@ -1,7 +1,8 @@
 'use client';
 
+import { acceptsRegistrations } from '@s2t/domain';
 import type { PublicDivision, PublicTournament } from '@s2t/shared';
-import { ArrowUpRightIcon, MapPinIcon } from 'lucide-react';
+import { ArrowUpRightIcon, FileDownIcon, MapPinIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { BrandLockup, Logo, splitTournamentName } from '@/components/brand';
@@ -9,6 +10,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { divisionLabel, formatMoney, TIME_ZONE } from '@/lib/format';
 import { venueAddress, venueLabel } from '@/lib/postal-code';
 import { messages } from '@/messages/pt-BR';
+import { TournamentDeadlines } from './tournament-deadlines';
 
 const t = messages.public;
 
@@ -54,8 +56,19 @@ export function ImmersiveHero({
   tournament: PublicTournament;
   tv?: boolean;
 }) {
-  const open = tournament.status === 'REGISTRATION_OPEN';
+  const deadline = tournament.registrationDeadline
+    ? new Date(tournament.registrationDeadline)
+    : null;
+  // Past the deadline the form refuses entries, even before the admin closes them by hand.
+  const open = acceptsRegistrations(tournament.status, deadline);
+  const statusLabel = open
+    ? t.registrationOpen
+    : tournament.status === 'REGISTRATION_OPEN'
+      ? t.registrationClosed
+      : messages.tournamentStatus[tournament.status];
   const venue = venueLabel(tournament);
+  // Venue screens cannot open files: the rulebook button is for the website only.
+  const rulebook = tv ? null : tournament.rulebookUrl;
   const slides = tournament.divisions.filter((d) => d.bannerUrl);
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -238,7 +251,7 @@ export function ImmersiveHero({
                   <span className="bg-sun relative size-2.5 rounded-full" />
                 </span>
               )}
-              {open ? t.registrationOpen : messages.tournamentStatus[tournament.status]}
+              {statusLabel}
             </span>
           </p>
 
@@ -313,7 +326,7 @@ export function ImmersiveHero({
             </ul>
           )}
 
-          {(open || venue) && (
+          {(open || venue || rulebook) && (
             <div className="animate-poster-rise mt-1 flex flex-wrap items-center gap-x-6 gap-y-4 [animation-delay:900ms]">
               {open && (
                 <Link
@@ -350,8 +363,31 @@ export function ImmersiveHero({
                   </span>
                 </a>
               )}
+              {rulebook && (
+                <a
+                  href={rulebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-3 rounded-lg outline-offset-4"
+                >
+                  <span className="border-foreground group-hover:bg-foreground group-hover:text-background flex size-11 shrink-0 -skew-x-[10deg] items-center justify-center border-2 transition-colors">
+                    <FileDownIcon className="size-5 skew-x-[10deg]" aria-hidden />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="poster-cond text-brand-ink text-xs">{t.rulebookPdf}</span>
+                    <span className="poster-cond text-lg leading-tight decoration-2 underline-offset-4 group-hover:underline">
+                      {t.downloadRulebook}
+                    </span>
+                  </span>
+                </a>
+              )}
             </div>
           )}
+
+          <TournamentDeadlines
+            tournament={tournament}
+            className="animate-poster-rise mt-2 [animation-delay:1000ms]"
+          />
         </div>
       </div>
     </section>

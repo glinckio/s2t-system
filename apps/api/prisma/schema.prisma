@@ -135,6 +135,12 @@ model Tournament {
   status                   TournamentStatus @default(DRAFT)
   /// Shown on the public registration confirmation screen (payment instructions, Pix key…).
   registrationInstructions String?          @map("registration_instructions")
+  /// Last moment to register through the public form. Null = no deadline (status rules).
+  registrationDeadline     DateTime?        @map("registration_deadline")
+  /// Last moment to pay the entry fee (informational, shown to teams).
+  paymentDeadline          DateTime?        @map("payment_deadline")
+  /// Rulebook PDF in our bucket (tournament-rulebook/...). Null = not published.
+  rulebookUrl              String?          @map("rulebook_url")
   /// Optimistic concurrency + realtime resync (incremented on every change).
   version                  Int              @default(1)
   createdAt                DateTime         @default(now()) @map("created_at")
@@ -225,6 +231,8 @@ model Team {
   contactEmail         String?                @map("contact_email")
   /// LGPD: when the person accepted the privacy terms (public form).
   consentAt            DateTime?              @map("consent_at")
+  /// When the person accepted the registration terms (incl. parental consent for minors).
+  termsAcceptedAt      DateTime?              @map("terms_accepted_at")
   paymentConfirmedAt   DateTime?              @map("payment_confirmed_at")
   paymentConfirmedById String?                @map("payment_confirmed_by_id") @db.Uuid
   version              Int                    @default(1)

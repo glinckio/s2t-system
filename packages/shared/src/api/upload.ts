@@ -12,6 +12,18 @@ export const PresignUploadRequest = z.object({
 });
 export type PresignUploadRequest = z.infer<typeof PresignUploadRequest>;
 
+/** Documents (PDF) uploaded by admins, e.g. the tournament rulebook. */
+export const DocumentKind = z.enum(['tournament-rulebook']);
+export type DocumentKind = z.infer<typeof DocumentKind>;
+
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+export const PresignDocumentRequest = z.object({
+  kind: DocumentKind,
+  contentType: z.literal('application/pdf'),
+});
+export type PresignDocumentRequest = z.infer<typeof PresignDocumentRequest>;
+
 /** Browser sends a multipart POST to `url` with `fields` + the file as `file` (last field). */
 export interface PresignUploadResponse {
   url: string;

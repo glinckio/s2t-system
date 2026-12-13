@@ -1,4 +1,4 @@
-import type { PresignUploadResponse, UploadKind } from '@s2t/shared';
+import type { DocumentKind, PresignUploadResponse, UploadKind } from '@s2t/shared';
 import { api } from './api';
 
 const MAX_SIDE: Record<UploadKind, number> = {
@@ -57,6 +57,20 @@ export async function uploadImage(file: File, kind: UploadKind): Promise<string>
   const form = new FormData();
   for (const [key, value] of Object.entries(presign.fields)) form.append(key, value);
   form.append('file', blob, `image.${EXTENSION[contentType]}`);
+  const res = await fetch(presign.url, { method: 'POST', body: form });
+  if (!res.ok) throw new Error(`upload failed: ${res.status}`);
+  return presign.publicUrl;
+}
+
+/** Presign (admin only) → direct POST of the PDF to storage → public URL. */
+export async function uploadDocument(file: File, kind: DocumentKind): Promise<string> {
+  const presign = await api.post<PresignUploadResponse>('/uploads/presign-document', {
+    kind,
+    contentType: 'application/pdf',
+  });
+  const form = new FormData();
+  for (const [key, value] of Object.entries(presign.fields)) form.append(key, value);
+  form.append('file', file, 'document.pdf');
   const res = await fetch(presign.url, { method: 'POST', body: form });
   if (!res.ok) throw new Error(`upload failed: ${res.status}`);
   return presign.publicUrl;

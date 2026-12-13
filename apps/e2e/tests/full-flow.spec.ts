@@ -143,6 +143,7 @@ test('full tournament flow', async ({ browser }) => {
     await publicPage.getByRole('button', { name: 'Continuar para revisão' }).click();
     await publicPage.getByLabel('Nome', { exact: true }).fill(team.players[0]!);
     await publicPage.getByLabel('WhatsApp').fill('(48) 99999-0000');
+    await publicPage.getByRole('checkbox', { name: /Concordo com os termos/ }).click();
     await publicPage.getByRole('checkbox', { name: /Li e aceito/ }).click();
     await publicPage.getByRole('button', { name: 'Enviar inscrição' }).click();
     await expect(publicPage.getByText('Inscrição recebida!')).toBeVisible();

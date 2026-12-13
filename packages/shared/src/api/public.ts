@@ -52,6 +52,12 @@ export interface PublicTournament {
   addressState: string | null;
   /** Calendar day as ISO at UTC midnight; format it in UTC (see formatEventDate). */
   date: string | null;
+  /** ISO instant; past it the public form refuses registrations. Null = no deadline. */
+  registrationDeadline: string | null;
+  /** ISO instant; informational. */
+  paymentDeadline: string | null;
+  /** Rulebook PDF; null = not published. */
+  rulebookUrl: string | null;
   status: TournamentStatus;
   version: number;
   courts: PublicCourt[];
