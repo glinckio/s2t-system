@@ -13,3 +13,4 @@ export * from './api/competition.js';
 export * from './api/public.js';
 export * from './api/admin.js';
 export * from './api/prize.js';
+export * from './api/training.js';

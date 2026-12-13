@@ -3,13 +3,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRightIcon,
+  CalendarDaysIcon,
   GlobeIcon,
+  GraduationCapIcon,
   LogOutIcon,
   MenuIcon,
   MonitorIcon,
   TrophyIcon,
   TvIcon,
   UsersIcon,
+  WalletIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -30,6 +33,12 @@ const NAV = [
   { href: '/admin/tournaments', label: t.tournaments, icon: TrophyIcon },
   { href: '/admin/users', label: t.users, icon: UsersIcon },
   { href: '/admin/settings', label: t.settings, icon: MonitorIcon },
+] as const;
+
+const TRAINING_NAV = [
+  { href: '/admin/students', label: t.students, icon: GraduationCapIcon },
+  { href: '/admin/classes', label: t.classes, icon: CalendarDaysIcon },
+  { href: '/admin/finance', label: t.finance, icon: WalletIcon },
 ] as const;
 
 const initials = (name: string) =>
@@ -67,27 +76,31 @@ export function AdminShell({ children }: { children: ReactNode }) {
     'relative flex h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors [&_svg]:size-[18px]';
   const section = 'text-muted-foreground eyebrow px-3 pb-1 text-[11px]';
 
+  const navLink = ({ href, label, icon: Icon }: (typeof NAV | typeof TRAINING_NAV)[number]) => {
+    const active = pathname.startsWith(href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={() => setMenuOpen(false)}
+        aria-current={active ? 'page' : undefined}
+        className={`${item} ${
+          active
+            ? 'bg-sidebar-primary text-sidebar-primary-foreground before:bg-brand-ink font-semibold before:absolute before:inset-y-2.5 before:-left-3 before:w-1 before:rounded-r-full'
+            : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+        }`}
+      >
+        <Icon aria-hidden /> {label}
+      </Link>
+    );
+  };
+
   const nav = (
     <nav className="flex flex-col gap-0.5" aria-label={messages.admin.title}>
       <span className={section}>{t.manage}</span>
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = pathname.startsWith(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={() => setMenuOpen(false)}
-            aria-current={active ? 'page' : undefined}
-            className={`${item} ${
-              active
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground before:bg-brand-ink font-semibold before:absolute before:inset-y-2.5 before:-left-3 before:w-1 before:rounded-r-full'
-                : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground'
-            }`}
-          >
-            <Icon aria-hidden /> {label}
-          </Link>
-        );
-      })}
+      {NAV.map(navLink)}
+      <span className={`${section} mt-5`}>{t.training}</span>
+      {TRAINING_NAV.map(navLink)}
       <span className={`${section} mt-5`}>{t.shortcuts}</span>
       <Link
         href="/"

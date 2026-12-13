@@ -71,6 +71,9 @@ export const formatEventDate = (
 export const toDateInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : '');
 export const fromDateInput = (value: string) => value || null;
 
+/** Instant → <input type="date"> value of that day in Brazil ("2026-12-13"). */
+export const toBrazilDateInput = (iso: string) => calendarDay.format(new Date(iso));
+
 export const divisionLabel = (d: { modality: Modality; category: Category }) =>
   `${messages.modality[d.modality]} ${messages.category[d.category]}`;
 
@@ -93,6 +96,18 @@ export const fromMoneyInput = (value: string): number | null => {
   return v === '' ? null : Math.round(Number(v.replace(/\./g, '').replace(',', '.')) * 100);
 };
 export const MONEY_INPUT = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+
+const monthName = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "2026-12" → "Dezembro de 2026". */
+export const formatMonth = (month: string) => {
+  const label = monthName.format(new Date(`${month}-01T00:00:00Z`));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
 
 /** Group index → "A", "B"... */
 export const groupLetter = (index: number) => String.fromCharCode(65 + index);

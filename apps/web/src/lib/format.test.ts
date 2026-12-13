@@ -3,6 +3,7 @@ import {
   deadlineParts,
   formatDeadline,
   formatEventDate,
+  formatMonth,
   fromDateInput,
   fromDateTimeLocal,
   matchPhaseLabel,
@@ -116,5 +117,12 @@ describe('double elimination labels', () => {
     expect(matchPhaseLabel({ stage: 'GRAND_FINAL', round: 1 })).toBe('Grande final');
     expect(matchPhaseLabel({ stage: 'KNOCKOUT', round: 4 })).toBe('Semifinal');
     expect(matchPhaseLabel({ stage: 'GROUP', round: 3 })).toBe('Rodada 3');
+  });
+});
+
+describe('formatMonth', () => {
+  it('names the month in pt-BR, capitalized', () => {
+    expect(formatMonth('2026-12')).toBe('Dezembro de 2026');
+    expect(formatMonth('2027-01')).toBe('Janeiro de 2027');
   });
 });

@@ -1,6 +1,17 @@
 'use client';
 
-import type { AuthUser, DisplaySettings, LiveMatch, Prize, PrizePoolSummary } from '@s2t/shared';
+import type {
+  AuthUser,
+  DisplaySettings,
+  Expense,
+  FinanceSummary,
+  LiveMatch,
+  Prize,
+  PrizePoolSummary,
+  Student,
+  StudentPayment,
+  TrainingClass,
+} from '@s2t/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type {
   Court,
@@ -32,6 +43,13 @@ export const qk = {
   users: ['admin', 'users'] as const,
   featured: ['admin', 'settings', 'featured'] as const,
   display: ['admin', 'settings', 'display'] as const,
+  // Training classes & bookkeeping: any change refetches everything under 'training'.
+  training: ['admin', 'training'] as const,
+  trainingClasses: ['admin', 'training', 'classes'] as const,
+  students: ['admin', 'training', 'students'] as const,
+  payments: (month: string) => ['admin', 'training', 'payments', month] as const,
+  expenses: ['admin', 'training', 'expenses'] as const,
+  financeSummary: (month: string) => ['admin', 'training', 'summary', month] as const,
 };
 
 export const useMe = () =>
@@ -125,3 +143,27 @@ export function useTeamNames(divisionIds: string[]): Map<string, string> {
       new Map(results.flatMap((r) => (r.data ?? []).map((team) => [team.id, team.name] as const))),
   });
 }
+
+export const useTrainingClasses = () =>
+  useQuery({
+    queryKey: qk.trainingClasses,
+    queryFn: () => api.get<TrainingClass[]>('/training-classes'),
+  });
+
+export const useStudents = () =>
+  useQuery({ queryKey: qk.students, queryFn: () => api.get<Student[]>('/students') });
+
+export const useStudentPayments = (month: string) =>
+  useQuery({
+    queryKey: qk.payments(month),
+    queryFn: () => api.get<StudentPayment[]>(`/student-payments?month=${month}`),
+  });
+
+export const useExpenses = () =>
+  useQuery({ queryKey: qk.expenses, queryFn: () => api.get<Expense[]>('/expenses') });
+
+export const useFinanceSummary = (month: string) =>
+  useQuery({
+    queryKey: qk.financeSummary(month),
+    queryFn: () => api.get<FinanceSummary>(`/finance/summary?month=${month}`),
+  });
