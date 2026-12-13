@@ -13,18 +13,40 @@ export function LiveBadge({ className, tv = false }: { className?: string; tv?: 
     <span
       className={cn(
         'bg-live poster-cond inline-flex shrink-0 -skew-x-[10deg] items-center gap-1.5 text-white',
-        tv ? 'h-10 gap-2.5 px-[18px] text-lg' : 'h-7 px-3 text-xs',
+        tv ? 'h-[4.4vh] gap-[0.6vw] px-[1vw] text-[2.2vh]' : 'h-7 px-3 text-xs',
         className,
       )}
     >
       <span
-        className={cn('animate-pulse rounded-full bg-white', tv ? 'size-2.5' : 'size-1.5')}
+        className={cn('animate-pulse rounded-full bg-white', tv ? 'size-[1vh]' : 'size-1.5')}
         aria-hidden
       />
       {t.live}
     </span>
   );
 }
+
+/** TV scoreboard sizes per card density (vh: same picture on 1080p and 720p screens). */
+const TV_SIZES = {
+  regular: {
+    picture: 'size-[7vh] text-[2vh]',
+    overlap: '-space-x-[2vh]',
+    name: 'text-[4.2vh]',
+    score: 'text-[15vh]',
+  },
+  narrow: {
+    picture: 'size-[5vh] text-[1.6vh]',
+    overlap: '-space-x-[1.4vh]',
+    name: 'text-[3.4vh]',
+    score: 'text-[12vh]',
+  },
+  compact: {
+    picture: 'size-[5vh] text-[1.6vh]',
+    overlap: '-space-x-[1.4vh]',
+    name: 'text-[3vh]',
+    score: 'text-[9vh]',
+  },
+} as const;
 
 function teamOf(division: PublicDivision, id: string | null) {
   return id ? division.teams.find((team) => team.id === id) : undefined;
@@ -79,16 +101,24 @@ function rowsOf(match: LiveMatch, division: PublicDivision): [Row, Row] {
 
 /**
  * One court on the live page: who is playing, set dots and the big score, the previous
- * sets, then the next matches on that court. `tv` = 1920×1080 arena sizes.
+ * sets, then the next matches on that court. `tv` = venue screens: one row per team
+ * (photos, name, previous sets, score), sized in vh/vw so any 16:9 screen gets the same
+ * picture (TVs report 1920×1080 or 1280×720 CSS pixels for the same panel).
  */
 export function CourtCard({
   lane,
   division,
   tv = false,
+  density = 'regular',
 }: {
   lane: CourtLane;
   division: PublicDivision;
   tv?: boolean;
+  /**
+   * TV only. `narrow`: two cards beside the bracket; `compact`: 3+ courts, two rows of
+   * cards. Both shrink the pictures and numbers so names keep room.
+   */
+  density?: 'regular' | 'narrow' | 'compact';
 }) {
   const isDuo = division.modality === 'DUO';
   const match = lane.current;
@@ -106,17 +136,19 @@ export function CourtCard({
       aria-label={match ? `${courtName}: ${t.live}` : courtName}
       className={cn(
         'bg-card border-line flex min-h-0 flex-col overflow-hidden border-2',
-        tv ? 'gap-3.5 px-[30px] py-[26px]' : 'gap-3 p-4 lg:p-5',
+        tv ? 'gap-[1.4vh] px-[1.2vw] py-[1.6vh]' : 'gap-3 p-4 lg:p-5',
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-baseline gap-2.5 whitespace-nowrap">
-          <strong className={cn(tv ? 'text-3xl font-semibold' : 'poster-big text-[1.6rem]')}>
+        <span
+          className={cn('flex items-baseline whitespace-nowrap', tv ? 'gap-[0.8vw]' : 'gap-2.5')}
+        >
+          <strong className={cn('poster-big', tv ? 'text-[3.6vh]' : 'text-[1.6rem]')}>
             {courtName}
           </strong>
           {phase && (
             <span
-              className={cn('text-muted-foreground', tv ? 'text-[22px]' : 'poster-cond text-xs')}
+              className={cn('poster-cond text-muted-foreground', tv ? 'text-[2vh]' : 'text-xs')}
             >
               {phase}
             </span>
@@ -125,11 +157,15 @@ export function CourtCard({
         {match && (
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 font-semibold tracking-[0.08em] whitespace-nowrap uppercase',
-              tv ? 'text-xl text-[#fca5a5]' : 'poster-cond text-live text-xs tracking-normal',
+              'poster-cond text-live inline-flex items-center whitespace-nowrap',
+              tv ? 'gap-[0.5vw] text-[2vh]' : 'gap-1.5 text-xs',
             )}
           >
-            {!tv && <span className="bg-live size-1.5 animate-pulse rounded-full" aria-hidden />}
+            <span
+              className={cn('bg-live animate-pulse rounded-full', tv ? 'size-[1vh]' : 'size-1.5')}
+              aria-hidden
+            />
+            {/* TV: the header already says "Ao vivo"; the set is what changes. */}
             {!tv && `${t.live} · `}
             {t.setOrdinal(match.sets.length || 1)}
           </span>
@@ -138,29 +174,41 @@ export function CourtCard({
 
       {rows ? (
         tv ? (
-          <div className="flex flex-1 flex-col justify-center">
+          <div
+            role="group"
+            aria-label={`${rows[0].score} a ${rows[1].score}`}
+            className="bg-ink flex min-h-0 flex-1 flex-col justify-center gap-[1.4vh] px-[1.2vw] py-[1.6vh] text-white"
+          >
             {rows.map((row, i) => (
               <div
                 key={i}
-                className="grid h-28 grid-cols-[minmax(0,1fr)_auto_190px] items-center gap-5"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-[1vw]"
               >
+                <TeamPictures
+                  team={row.team}
+                  isDuo={isDuo}
+                  className={TV_SIZES[density].picture}
+                  overlap={TV_SIZES[density].overlap}
+                />
                 <span
                   className={cn(
-                    'truncate text-4xl',
-                    row.lead ? 'font-bold text-[#f9fafb]' : 'font-medium text-[#d1d5db]',
+                    // Wraps between words only ("Ribeiro /" + "Carvalho"), never inside one.
+                    'poster-cond line-clamp-2 leading-[1.05] text-balance',
+                    TV_SIZES[density].name,
+                    row.team ? (row.lead ? 'text-white' : 'text-white/60') : 'text-white/45',
                   )}
                 >
                   {shortName(row.team, isDuo, row.source)}
                 </span>
-                <span className="font-score flex gap-2">
+                <span className="font-score flex gap-[0.4vw]">
                   {row.previous.map((v, k) => {
                     const won = v > (rows[1 - i]!.previous[k] ?? 0);
                     return (
                       <span
                         key={k}
                         className={cn(
-                          'inline-flex h-12 min-w-12 items-center justify-center rounded-xl border-2 border-[#374151] text-[26px]',
-                          won ? 'font-bold text-[#f9fafb]' : 'font-medium text-[#9ca3af]',
+                          'inline-flex h-[5vh] min-w-[5vh] items-center justify-center border-2 border-white/20 px-[0.3vw] text-[2.6vh]',
+                          won ? 'font-bold text-white' : 'text-white/50',
                         )}
                       >
                         {v}
@@ -170,8 +218,9 @@ export function CourtCard({
                 </span>
                 <span
                   className={cn(
-                    'font-score text-right text-[124px] leading-none font-semibold tracking-[-0.05em]',
-                    row.lead ? 'text-white' : 'text-[#9ca3af]',
+                    'poster-big min-w-[1.3ch] text-right leading-none tabular-nums',
+                    TV_SIZES[density].score,
+                    row.lead ? 'text-white' : 'text-white/45',
                   )}
                 >
                   {row.score}
@@ -249,25 +298,25 @@ export function CourtCard({
 
       {lane.next.length > 0 &&
         (tv ? (
-          <div className="flex items-baseline gap-4 border-t pt-3.5 text-[22px]">
-            <span className="font-score shrink-0 text-[#9ca3af]">
-              {t.nextShort}
-              {lane.next[0]!.scheduledAt &&
-                ` · ${t.projected(formatTime(lane.next[0]!.scheduledAt))}`}
-            </span>
-            <span className="min-w-0 truncate">
-              {shortName(
-                teamOf(division, lane.next[0]!.teamAId),
-                isDuo,
-                lane.next[0]!.teamASourceLabel,
-              )}{' '}
-              ×{' '}
-              {shortName(
-                teamOf(division, lane.next[0]!.teamBId),
-                isDuo,
-                lane.next[0]!.teamBSourceLabel,
-              )}
-            </span>
+          <div className="flex flex-col gap-[0.6vh]">
+            <span className="poster-cond text-brand-ink text-[1.7vh]">{t.nextOnCourt}</span>
+            {lane.next.map((m) => (
+              <div
+                key={m.id}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-[0.8vw] text-[2.4vh]"
+              >
+                <span className="font-score text-muted-foreground whitespace-nowrap">
+                  {m.scheduledAt ? t.projected(formatTime(m.scheduledAt)) : '—'}
+                </span>
+                <span className="poster-cond truncate">
+                  {shortName(teamOf(division, m.teamAId), isDuo, m.teamASourceLabel)}
+                </span>
+                <span className="text-muted-foreground">×</span>
+                <span className="poster-cond truncate text-right">
+                  {shortName(teamOf(division, m.teamBId), isDuo, m.teamBSourceLabel)}
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -292,16 +341,7 @@ function TeamStack({
   const { team } = row;
   return (
     <span className="flex min-w-0 flex-col items-center gap-2 text-center">
-      {team &&
-        (isDuo ? (
-          <span className="flex shrink-0 -space-x-3">
-            {team.players.slice(0, 2).map((p) => (
-              <Avatar key={p.player.id} name={p.player.name} url={p.player.photoUrl} size="lg" />
-            ))}
-          </span>
-        ) : (
-          <Avatar name={team.name} url={team.crestUrl} size="lg" crest />
-        ))}
+      <TeamPictures team={team} isDuo={isDuo} />
       <span
         className={cn(
           'poster-cond line-clamp-2 w-full text-sm leading-tight text-balance break-words sm:text-base',
@@ -310,6 +350,37 @@ function TeamStack({
       >
         {shortName(team, isDuo, row.source)}
       </span>
+    </span>
+  );
+}
+
+/** Duo: both player photos, overlapping; quartet: the crest. `className` sizes each picture. */
+function TeamPictures({
+  team,
+  isDuo,
+  className,
+  overlap = '-space-x-3',
+}: {
+  team: PublicTeam | undefined;
+  isDuo: boolean;
+  className?: string;
+  /** Negative space between the two duo photos (matches the picture size). */
+  overlap?: string;
+}) {
+  if (!team) return null;
+  if (!isDuo)
+    return <Avatar name={team.name} url={team.crestUrl} size="lg" crest className={className} />;
+  return (
+    <span className={cn('flex shrink-0', overlap)}>
+      {team.players.slice(0, 2).map((p) => (
+        <Avatar
+          key={p.player.id}
+          name={p.player.name}
+          url={p.player.photoUrl}
+          size="lg"
+          className={className}
+        />
+      ))}
     </span>
   );
 }

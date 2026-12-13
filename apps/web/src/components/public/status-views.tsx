@@ -147,28 +147,53 @@ export function FinishedView({ tournament }: { tournament: PublicTournament }) {
 export function DivisionPodium({
   division,
   podium,
+  tv = false,
   className,
 }: {
   division: PublicDivision;
   podium: Podium;
+  /** Venue screens: bigger pictures and names, sized to the screen height. */
+  tv?: boolean;
   className?: string;
 }) {
   const team = (id: string | null) => division.teams.find((x) => x.id === id);
   const isDuo = division.modality === 'DUO';
   return (
-    <div className={cn('grid gap-3 sm:grid-cols-3', className)}>
-      <PodiumCard label={t.champion} highlight>
-        <TeamDisplay team={team(podium.champion)} isDuo={isDuo} size="lg" stacked />
+    <div className={cn('grid gap-3 sm:grid-cols-3', tv && 'grid-cols-3 gap-[1vw]', className)}>
+      <PodiumCard label={t.champion} highlight tv={tv}>
+        <TeamDisplay
+          team={team(podium.champion)}
+          isDuo={isDuo}
+          size={tv ? 'xl' : 'lg'}
+          stacked
+          nameClassName={tv ? 'poster-cond text-[3.6vh] leading-tight' : undefined}
+          pictureClassName={tv ? 'size-[16vh] text-[4vh]' : undefined}
+        />
       </PodiumCard>
       {podium.runnerUp && (
-        <PodiumCard label={t.runnerUp}>
-          <TeamDisplay team={team(podium.runnerUp)} isDuo={isDuo} size="md" stacked />
+        <PodiumCard label={t.runnerUp} tv={tv}>
+          <TeamDisplay
+            team={team(podium.runnerUp)}
+            isDuo={isDuo}
+            size={tv ? 'lg' : 'md'}
+            stacked
+            nameClassName={tv ? 'poster-cond text-[3vh] leading-tight' : undefined}
+            pictureClassName={tv ? 'size-[12vh] text-[3vh]' : undefined}
+          />
         </PodiumCard>
       )}
       {podium.third.length > 0 && (
-        <PodiumCard label={t.third}>
+        <PodiumCard label={t.third} tv={tv}>
           {podium.third.map((id) => (
-            <TeamDisplay key={id} team={team(id)} isDuo={isDuo} size="sm" stacked />
+            <TeamDisplay
+              key={id}
+              team={team(id)}
+              isDuo={isDuo}
+              size={tv ? 'md' : 'sm'}
+              stacked
+              nameClassName={tv ? 'poster-cond text-[2.4vh] leading-tight' : undefined}
+              pictureClassName={tv ? 'size-[8vh] text-[2.2vh]' : undefined}
+            />
           ))}
         </PodiumCard>
       )}
@@ -179,26 +204,30 @@ export function DivisionPodium({
 function PodiumCard({
   label,
   highlight = false,
+  tv = false,
   children,
 }: {
   label: string;
   highlight?: boolean;
+  tv?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-3xl p-6 text-center',
+        'flex flex-col items-center rounded-3xl text-center',
+        tv ? 'justify-center gap-[2vh] p-[3vh]' : 'gap-3 p-6',
         highlight ? 'bg-brand text-white' : 'surface',
       )}
     >
       <span
         className={cn(
           'eyebrow flex items-center gap-1.5',
+          tv && 'text-[2vh]',
           highlight ? 'text-white/85' : 'text-muted-foreground',
         )}
       >
-        {highlight && <TrophyIcon className="size-4" aria-hidden />}
+        {highlight && <TrophyIcon className={tv ? 'size-[2.4vh]' : 'size-4'} aria-hidden />}
         {label}
       </span>
       {children}
