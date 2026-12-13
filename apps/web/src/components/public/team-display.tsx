@@ -85,6 +85,8 @@ interface TeamDisplayProps {
   className?: string;
   /** Replaces the default semibold name style (e.g. poster lists). */
   nameClassName?: string;
+  /** Overrides each picture's size (venue screens size them to the screen height). */
+  pictureClassName?: string;
 }
 
 /**
@@ -100,6 +102,7 @@ export function TeamDisplay({
   stacked = false,
   className,
   nameClassName,
+  pictureClassName,
 }: TeamDisplayProps) {
   if (!team) {
     return (
@@ -115,11 +118,17 @@ export function TeamDisplay({
   const pictures = isDuo ? (
     <span className={cn('flex shrink-0', OVERLAP[size])}>
       {players.slice(0, 2).map((p) => (
-        <Avatar key={p.id} name={p.name} url={p.photoUrl} size={size} />
+        <Avatar
+          key={p.id}
+          name={p.name}
+          url={p.photoUrl}
+          size={size}
+          className={pictureClassName}
+        />
       ))}
     </span>
   ) : (
-    <Avatar name={team.name} url={team.crestUrl} size={size} crest />
+    <Avatar name={team.name} url={team.crestUrl} size={size} crest className={pictureClassName} />
   );
 
   return (

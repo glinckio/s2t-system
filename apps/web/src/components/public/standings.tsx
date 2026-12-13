@@ -1,6 +1,6 @@
 import type { LiveGroup, LiveMatch, PublicDivision } from '@s2t/shared';
 import { cn } from 'cn';
-import { matchPhaseLabel } from '@/lib/format';
+import { matchPhaseLabel, sourceLabel } from '@/lib/format';
 import { qualifiedTeams } from '@/lib/public/live';
 import { messages } from '@/messages/pt-BR';
 import { TeamDisplay } from './team-display';
@@ -29,21 +29,21 @@ export function GroupTable({
     <section
       className={cn(
         'bg-card border-line flex min-h-0 flex-col overflow-hidden border-2',
-        tv ? 'gap-1.5 px-[30px] py-[26px]' : 'px-5 py-4',
+        tv ? 'px-[1.4vw] py-[2vh]' : 'px-5 py-4',
       )}
     >
-      <h3 className={cn(tv ? 'font-display mb-1.5 text-[27px]' : 'poster-big mb-3 text-[2rem]')}>
+      <h3 className={cn('poster-big', tv ? 'mb-[1vh] text-[4.4vh]' : 'mb-3 text-[2rem]')}>
         {t.group} <span className="text-brand-ink">{group.name}</span>
       </h3>
-      <table className={cn('w-full border-collapse', tv ? 'text-[28px]' : 'text-[15px]')}>
+      <table className={cn('w-full border-collapse', tv ? 'text-[2.8vh]' : 'text-[15px]')}>
         <thead
-          className={cn(
-            'text-muted-foreground',
-            tv ? 'text-lg tracking-[0.08em] uppercase' : 'poster-cond text-[11px]',
-          )}
+          className={cn('poster-cond text-muted-foreground', tv ? 'text-[1.6vh]' : 'text-[11px]')}
         >
           <tr>
-            <th scope="col" className={cn('py-1.5 text-left font-medium', tv ? 'w-10' : 'w-8')}>
+            <th
+              scope="col"
+              className={cn('py-1.5 text-left font-medium', tv ? 'w-[5.5vh]' : 'w-8')}
+            >
               #
             </th>
             <th scope="col" className="py-1.5 text-left font-medium">
@@ -54,12 +54,12 @@ export function GroupTable({
                 {t.playedCol}
               </th>
             )}
-            <th scope="col" className={cn('py-1.5 text-right font-medium', tv ? 'w-11' : 'w-8')}>
+            <th scope="col" className={cn('py-1.5 text-right font-medium', tv ? 'w-[5vh]' : 'w-8')}>
               {t.winsCol}
             </th>
             <th
               scope="col"
-              className={cn('py-1.5 text-right font-medium', tv ? 'w-[120px]' : 'w-16')}
+              className={cn('py-1.5 text-right font-medium', tv ? 'w-[11vh]' : 'w-16')}
             >
               {t.pointsCol}
             </th>
@@ -69,26 +69,23 @@ export function GroupTable({
           {group.rows.map((row) => {
             const top = qualified.has(row.teamId);
             return (
-              <tr key={row.teamId} className={cn('border-t', tv && 'h-16')}>
+              <tr key={row.teamId} className={cn('border-t', tv && 'h-[6.6vh]')}>
                 <td className="py-2">
-                  {tv ? (
-                    <span className={cn('font-bold', top ? 'text-[#b794f0]' : 'text-[#6b7280]')}>
-                      {row.rank}
-                    </span>
-                  ) : (
-                    <span
-                      className={cn(
-                        'poster-cond inline-flex size-6 items-center justify-center text-xs',
-                        top ? 'bg-brand text-white' : 'text-muted-foreground',
-                      )}
-                    >
-                      {row.rank}
-                    </span>
-                  )}
+                  <span
+                    className={cn(
+                      'poster-cond inline-flex items-center justify-center',
+                      tv ? 'size-[3.6vh] text-[2vh]' : 'size-6 text-xs',
+                      top ? 'bg-brand text-white' : 'text-muted-foreground',
+                    )}
+                  >
+                    {row.rank}
+                  </span>
                 </td>
-                <td className={cn('max-w-0 py-2', tv ? 'font-semibold' : 'font-medium')}>
+                <td className="max-w-0 py-2 font-medium">
                   {tv ? (
-                    <span className="block truncate">{teamName(division, row.teamId, isDuo)}</span>
+                    <span className="poster-cond block truncate">
+                      {teamName(division, row.teamId, isDuo)}
+                    </span>
                   ) : (
                     <TeamDisplay
                       team={teamOf(division, row.teamId)}
@@ -138,14 +135,19 @@ export function Bracket({ division, tv = false }: { division: PublicDivision; tv
     );
     return (
       <div className="flex flex-col gap-2">
-        {title && <p className={cn('eyebrow text-brand-ink', tv && 'text-base')}>{title}</p>}
-        <div className="grid gap-3 md:auto-cols-fr md:grid-flow-col">
+        {title && <p className={cn('eyebrow text-brand-ink', tv && 'text-[1.8vh]')}>{title}</p>}
+        <div
+          className={cn(
+            'grid md:auto-cols-fr md:grid-flow-col',
+            tv ? 'auto-cols-fr grid-flow-col gap-[0.8vw]' : 'gap-3',
+          )}
+        >
           {rounds.map((round) => (
-            <div key={round} className="flex flex-col gap-2">
+            <div key={round} className={cn('flex flex-col', tv ? 'gap-[1vh]' : 'gap-2')}>
               <p
                 className={cn(
                   'text-muted-foreground font-semibold uppercase',
-                  tv ? 'text-base' : 'text-xs',
+                  tv ? 'poster-cond text-[1.7vh]' : 'text-xs',
                 )}
               >
                 {/* Inside the "Repescagem" block, "2ª rodada" is enough. */}
@@ -157,7 +159,7 @@ export function Bracket({ division, tv = false }: { division: PublicDivision; tv
                 .filter((m) => m.round === round)
                 .sort((a, b) => a.position - b.position)
                 .map((m) => (
-                  <BracketMatch key={m.id} match={m} division={division} isDuo={isDuo} />
+                  <BracketMatch key={m.id} match={m} division={division} isDuo={isDuo} tv={tv} />
                 ))}
             </div>
           ))}
@@ -180,20 +182,31 @@ function BracketMatch({
   match,
   division,
   isDuo,
+  tv = false,
 }: {
   match: LiveMatch;
   division: PublicDivision;
   isDuo: boolean;
+  tv?: boolean;
 }) {
   const row = (id: string | null, source: string | null, side: 'a' | 'b') => (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 px-3 py-1.5',
+        'flex items-center justify-between',
+        tv ? 'gap-[0.5vw] px-[0.7vw] py-[0.7vh]' : 'gap-2 px-3 py-1.5',
         match.winnerId && match.winnerId !== id && 'opacity-50',
       )}
     >
-      <TeamDisplay team={teamOf(division, id)} source={source} isDuo={isDuo} size="sm" />
-      <span className="font-score text-base font-semibold">
+      {tv ? (
+        // Names only: the bracket columns are narrow even on a big screen.
+        // Up to two lines: "Vencedor Quartas de final 1" must stay readable.
+        <span className="poster-cond line-clamp-2 min-w-0 text-[2vh] leading-tight">
+          {id ? teamName(division, id, isDuo) : sourceLabel(source)}
+        </span>
+      ) : (
+        <TeamDisplay team={teamOf(division, id)} source={source} isDuo={isDuo} size="sm" />
+      )}
+      <span className={cn('font-score shrink-0 font-semibold', tv ? 'text-[2vh]' : 'text-base')}>
         {match.sets.map((s) => s[side]).join(' ')}
       </span>
     </div>
@@ -201,7 +214,8 @@ function BracketMatch({
   return (
     <div
       className={cn(
-        'bg-card divide-y overflow-hidden rounded-2xl border',
+        'bg-card divide-y overflow-hidden border',
+        tv ? 'border-line border-2' : 'rounded-2xl',
         match.status === 'IN_PROGRESS' && 'border-live',
       )}
     >

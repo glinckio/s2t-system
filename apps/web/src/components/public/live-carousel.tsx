@@ -135,7 +135,7 @@ export function LiveCarousel({
             }}
             className={cn(
               'poster-cond relative inline-flex shrink-0 -skew-x-[10deg] items-center gap-2 overflow-hidden border-2 whitespace-nowrap transition-colors',
-              tv ? 'h-12 px-[22px] text-[22px]' : 'h-10 px-5 text-sm',
+              tv ? 'h-[5vh] px-[1.2vw] text-[2.2vh]' : 'h-10 px-5 text-sm',
               on
                 ? 'bg-brand border-brand text-white'
                 : tv
@@ -145,7 +145,10 @@ export function LiveCarousel({
           >
             {shortDivision(slide.division)}
             {slide.podium && (
-              <TrophyIcon aria-hidden className={cn('shrink-0', tv ? 'size-5' : 'size-3.5')} />
+              <TrophyIcon
+                aria-hidden
+                className={cn('shrink-0', tv ? 'size-[2.2vh]' : 'size-3.5')}
+              />
             )}
             {!tv && slide.liveCount > 0 && (
               <span className="font-score text-xs opacity-80">{liveGames(slide.liveCount)}</span>
@@ -193,9 +196,9 @@ export function LiveCarousel({
   if (tv) {
     return (
       <>
-        <header className="flex h-[84px] shrink-0 items-center justify-between gap-8">
+        <header className="flex h-[8vh] shrink-0 items-center justify-between gap-[2vw]">
           {title}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-[2vw]">
             {slides.length > 0 && tabs}
             {actions}
           </div>
@@ -234,36 +237,50 @@ function Slide({
 }) {
   const { division } = slide;
   const many = slide.lanes.length > 2;
+  const knockout = division.matches.some((m) => m.stage !== 'GROUP');
   return (
     <div
       role="tabpanel"
       className={cn(
         'grid min-h-0 flex-1 gap-4 lg:gap-[1.5vw]',
         tv
-          ? 'grid-cols-[minmax(0,1fr)_560px] gap-7'
+          ? // The bracket needs width for its columns; a group table does not.
+            knockout
+            ? 'grid-cols-[minmax(0,1fr)_40vw] gap-[1.5vw]'
+            : 'grid-cols-[minmax(0,1fr)_29vw] gap-[1.5vw]'
           : 'lg:grid-cols-[minmax(0,1fr)_clamp(280px,26vw,420px)]',
       )}
     >
       <section
         aria-label={t.liveNow}
         className={cn(
-          'grid min-h-0 content-start items-start gap-4',
-          tv ? 'grid-cols-2 gap-6' : 'md:grid-cols-2 lg:gap-[1.6vh_1.2vw]',
+          'grid min-h-0 gap-4',
+          // TV: the cards fill the screen height; elsewhere they keep their own height.
+          tv
+            ? cn('gap-[1.6vh_1.2vw]', slide.lanes.length === 1 ? 'grid-cols-1' : 'grid-cols-2')
+            : 'content-start items-start md:grid-cols-2 lg:gap-[1.6vh_1.2vw]',
           many ? 'lg:grid-rows-2' : 'lg:grid-rows-1',
           tv && (many ? 'grid-rows-2' : 'grid-rows-1'),
         )}
       >
         {slide.lanes.map((lane) => (
-          <CourtCard key={lane.courtId ?? 'none'} lane={lane} division={division} tv={tv} />
+          <CourtCard
+            key={lane.courtId ?? 'none'}
+            lane={lane}
+            division={division}
+            tv={tv}
+            density={many ? 'compact' : knockout && slide.lanes.length > 1 ? 'narrow' : 'regular'}
+          />
         ))}
-        {slide.lanes.length === 0 && <DivisionDone slide={slide} />}
+        {slide.lanes.length === 0 && <DivisionDone slide={slide} tv={tv} />}
       </section>
-      <aside aria-label={t.standings} className="flex min-h-0 flex-col gap-4 overflow-hidden">
-        {!tv && (
-          <h2 className="poster-cond text-brand-ink px-1 text-xs">
-            {division.matches.some((m) => m.stage !== 'GROUP') ? t.bracket : t.standings}
-          </h2>
-        )}
+      <aside
+        aria-label={t.standings}
+        className={cn('flex min-h-0 flex-col overflow-hidden', tv ? 'gap-[1.4vh]' : 'gap-4')}
+      >
+        <h2 className={cn('poster-cond text-brand-ink px-1', tv ? 'text-[1.8vh]' : 'text-xs')}>
+          {knockout ? t.bracket : t.standings}
+        </h2>
         <StandingsSlider
           division={division}
           tv={tv}
@@ -278,19 +295,36 @@ function Slide({
 }
 
 /** Left side of a division with nothing to play right now: its podium, or a short wait note. */
-function DivisionDone({ slide }: { slide: CarouselSlide }) {
+function DivisionDone({ slide, tv }: { slide: CarouselSlide; tv: boolean }) {
   const { division, podium } = slide;
   if (!podium) {
     return (
-      <p className="border-line bg-card text-muted-foreground col-span-full border-2 p-8 text-center text-lg">
+      <p
+        className={cn(
+          'border-line bg-card text-muted-foreground col-span-full self-start border-2 text-center',
+          tv ? 'p-[4vh] text-[2.8vh]' : 'p-8 text-lg',
+        )}
+      >
         {t.waitingNextStage}
       </p>
     );
   }
   return (
-    <div className="animate-poster-rise col-span-full flex flex-col gap-4">
-      <h2 className="poster-cond text-brand-ink text-sm">{t.finalResult}</h2>
-      <DivisionPodium division={division} podium={podium} />
+    <div
+      className={cn(
+        'animate-poster-rise col-span-full flex min-h-0 flex-col',
+        tv ? 'gap-[1.6vh]' : 'gap-4 self-start',
+      )}
+    >
+      <h2 className={cn('poster-cond text-brand-ink', tv ? 'text-[1.8vh]' : 'text-sm')}>
+        {t.finalResult}
+      </h2>
+      <DivisionPodium
+        division={division}
+        podium={podium}
+        tv={tv}
+        className={tv ? 'flex-1' : undefined}
+      />
     </div>
   );
 }
@@ -336,7 +370,8 @@ function StandingsSlider({
               tabIndex={interactive ? 0 : -1}
               onClick={() => onSelect(i)}
               className={cn(
-                'poster-cond relative inline-flex h-9 min-w-10 shrink-0 -skew-x-[10deg] items-center justify-center overflow-hidden border-2 px-3 text-sm transition-colors',
+                'poster-cond relative inline-flex shrink-0 -skew-x-[10deg] items-center justify-center overflow-hidden border-2 transition-colors',
+                tv ? 'h-[4.4vh] min-w-[5vh] px-[0.8vw] text-[2vh]' : 'h-9 min-w-10 px-3 text-sm',
                 on ? 'bg-brand border-brand text-white' : 'border-line bg-card hover:bg-muted',
               )}
             >

@@ -84,20 +84,35 @@ function LiveHomeContent({
   const title = (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
       <Link href="/" aria-label={messages.app.fullName} className="rounded-full">
-        <Logo className="size-11" />
+        <Logo className={tv ? 'size-[6vh]' : 'size-11'} />
       </Link>
-      <h1 className="poster-big text-[clamp(1.9rem,4.4vh,3rem)] lg:whitespace-nowrap">
+      <h1
+        className={cn(
+          'poster-big lg:whitespace-nowrap',
+          tv ? 'text-[5vh] whitespace-nowrap' : 'text-[clamp(1.9rem,4.4vh,3rem)]',
+        )}
+      >
         <TournamentTitle name={tournament.name} />
       </h1>
       {live ? (
-        <LiveBadge />
+        <LiveBadge tv={tv} />
       ) : (
-        <span className="bg-foreground text-background poster-cond inline-flex h-7 shrink-0 -skew-x-[10deg] items-center px-3 text-xs">
+        <span
+          className={cn(
+            'bg-foreground text-background poster-cond inline-flex shrink-0 -skew-x-[10deg] items-center',
+            tv ? 'h-[4.4vh] px-[1vw] text-[2.2vh]' : 'h-7 px-3 text-xs',
+          )}
+        >
           {messages.tournamentStatus.FINISHED}
         </span>
       )}
       {tournament.date && (
-        <span className="poster-cond text-muted-foreground text-xs whitespace-nowrap">
+        <span
+          className={cn(
+            'poster-cond text-muted-foreground whitespace-nowrap',
+            tv ? 'text-[1.8vh]' : 'text-xs',
+          )}
+        >
           {formatEventDate(tournament.date, 'short')}
         </span>
       )}
@@ -125,6 +140,7 @@ function LiveHomeContent({
       <LiveCarousel
         tournament={tournament}
         seconds={display.carouselSeconds}
+        tv={tv}
         interactive={!tv}
         title={title}
         actions={actions}
