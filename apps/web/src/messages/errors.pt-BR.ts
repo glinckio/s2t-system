@@ -53,6 +53,7 @@ export const errorMessages = {
   CAPTCHA_FAILED: 'Não foi possível validar o captcha.',
   UPLOAD_INVALID: 'Arquivo inválido.',
   IMAGE_URL_NOT_ALLOWED: 'Imagem inválida. Envie a imagem pelo formulário.',
+  DOCUMENT_URL_NOT_ALLOWED: 'Arquivo inválido. Envie o PDF pelo painel.',
   PRIZE_POOL_EMPTY: 'Ninguém para sortear: não há atletas confirmados que ainda não ganharam.',
   PRIZE_ALREADY_DRAWN: 'Este brinde já foi sorteado.',
   POSTAL_CODE_LOOKUP_FAILED: 'Busca de CEP indisponível agora. Preencha o endereço.',

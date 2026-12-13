@@ -164,6 +164,7 @@ describe('Teams & public registration (e2e)', () => {
       players,
       contact,
       consent: true,
+      termsAccepted: true,
     };
     const closed = await ctx
       .http()
@@ -194,7 +195,7 @@ describe('Teams & public registration (e2e)', () => {
     await ctx
       .http()
       .post('/api/public/tournaments/verao/registrations')
-      .send({ ...base, consent: true, website: 'http://spam' })
+      .send({ ...base, consent: true, termsAccepted: true, website: 'http://spam' })
       .expect(400);
   });
 
@@ -210,7 +211,14 @@ describe('Teams & public registration (e2e)', () => {
     await ctx
       .http()
       .post('/api/public/tournaments/verao/registrations')
-      .send({ divisionId: otherDivision.body.id, teamName: 'X', players, contact, consent: true })
+      .send({
+        divisionId: otherDivision.body.id,
+        teamName: 'X',
+        players,
+        contact,
+        consent: true,
+        termsAccepted: true,
+      })
       .expect(404);
   });
 
@@ -248,6 +256,7 @@ describe('Teams & public registration (e2e)', () => {
             players: duo(`Jogador ${i}`, `Jogadora ${i}`),
             contact,
             consent: true,
+            termsAccepted: true,
           });
       for (let i = 0; i < 5; i++) await send(i).expect(201);
       const limited = await send(99).expect(429);

@@ -11,6 +11,7 @@ import { assertVersionedUpdate, isUniqueViolation } from '../common/prisma-error
 import { DomainEventsService } from '../events/domain-events.service.js';
 import { replanQueues } from '../competition/queue.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
 
 const FEATURED_KEY = 'featuredTournamentId';
 const DISPLAY_KEY = 'display';
@@ -20,6 +21,7 @@ export class TournamentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: DomainEventsService,
+    private readonly storage: StorageService,
   ) {}
 
   list() {
@@ -51,6 +53,7 @@ export class TournamentsService {
   }
 
   async create(input: CreateTournamentRequest) {
+    this.storage.assertOwnedDocumentUrl(input.rulebookUrl);
     try {
       return await this.prisma.tournament.create({ data: input });
     } catch (error) {
@@ -61,6 +64,7 @@ export class TournamentsService {
 
   async update(id: string, input: UpdateTournamentRequest) {
     const { version, ...data } = input;
+    this.storage.assertOwnedDocumentUrl(data.rulebookUrl);
     try {
       const { count } = await this.prisma.tournament.updateMany({
         where: { id, version },

@@ -85,7 +85,13 @@ describe('Division spots (e2e)', () => {
     const publicFull = await ctx
       .http()
       .post('/api/public/tournaments/verao/registrations')
-      .send({ divisionId: d.body.id, players: male('D'), contact, consent: true })
+      .send({
+        divisionId: d.body.id,
+        players: male('D'),
+        contact,
+        consent: true,
+        termsAccepted: true,
+      })
       .expect(409);
     expect(publicFull.body.code).toBe('DIVISION_FULL');
     await admin

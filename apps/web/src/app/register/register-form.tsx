@@ -1,7 +1,12 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { resolveTeamName, rosterSizeLimits, validateRoster } from '@s2t/domain';
+import {
+  acceptsRegistrations,
+  resolveTeamName,
+  rosterSizeLimits,
+  validateRoster,
+} from '@s2t/domain';
 import {
   ContactInput,
   type FeaturedResponse,
@@ -22,7 +27,9 @@ import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/public/turnstile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { divisionLabel } from '@/lib/format';
+import { LegalDialog } from '@/components/public/legal-document';
+import { TournamentDeadlines } from '@/components/public/tournament-deadlines';
+import { divisionLabel, formatDeadline } from '@/lib/format';
 import { withPhoneMask } from '@/lib/phone';
 import { messages } from '@/messages/pt-BR';
 import {
@@ -52,6 +59,8 @@ const Schema = z.object({
     email: z.string().trim().max(200),
   }),
   consent: z.boolean().refine((v) => v, t.required),
+  /** Registration terms, incl. parental consent for athletes under 18. */
+  termsAccepted: z.boolean().refine((v) => v, t.required),
   /** Honeypot: humans never see or fill it. */
   website: z.string().max(0),
 });
@@ -61,6 +70,7 @@ interface RegistrationResult {
   teamId: string;
   status: string;
   registrationInstructions: string | null;
+  paymentDeadline: string | null;
 }
 
 type Step = 'division' | 'team' | 'players' | 'review';
@@ -118,7 +128,11 @@ export function RegisterForm() {
       </div>
     );
   }
-  if (!tournament || tournament.status !== 'REGISTRATION_OPEN') {
+  const deadline = tournament?.registrationDeadline
+    ? new Date(tournament.registrationDeadline)
+    : null;
+  // A registration just sent stays on its success screen even if the deadline passes.
+  if (!result && (!tournament || !acceptsRegistrations(tournament.status, deadline))) {
     return (
       <main className="bg-paper flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="poster-big text-4xl">{t.closed}</p>
@@ -129,7 +143,7 @@ export function RegisterForm() {
     );
   }
 
-  if (result) {
+  if (result && tournament) {
     return (
       <Success
         tournament={tournament}
@@ -142,6 +156,7 @@ export function RegisterForm() {
     );
   }
 
+  if (!tournament) return null;
   return <Wizard key={round} tournament={tournament} onDone={setResult} />;
 }
 
@@ -183,10 +198,17 @@ function Success({
         {t.cheer}
       </p>
       <p className="text-muted-foreground max-w-xl text-base">{t.successBody}</p>
-      {result.registrationInstructions && (
+      {(result.registrationInstructions || result.paymentDeadline) && (
         <div className="bg-ink flex flex-col gap-2 p-6 text-white">
           <p className="poster-cond text-sun text-xs">{t.paymentInstructions}</p>
-          <p className="whitespace-pre-line">{result.registrationInstructions}</p>
+          {result.paymentDeadline && (
+            <p className="poster-cond text-lg">
+              {messages.public.paymentUntil(formatDeadline(result.paymentDeadline))}
+            </p>
+          )}
+          {result.registrationInstructions && (
+            <p className="whitespace-pre-line">{result.registrationInstructions}</p>
+          )}
         </div>
       )}
     </RegisterFrame>
@@ -207,6 +229,8 @@ function Wizard({
   const [rosterError, setRosterError] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | undefined>();
   const [submitError, setSubmitError] = useState<unknown>(null);
+  /** Which legal document is open in a modal (terms / privacy policy). */
+  const [legalOpen, setLegalOpen] = useState<'terms' | 'privacy' | null>(null);
   const onToken = useCallback((token: string | undefined) => setCaptchaToken(token), []);
 
   const first = open.length === 1 ? open[0] : undefined;
@@ -219,6 +243,7 @@ function Wizard({
       players: emptyPlayers(first),
       contact: { name: '', phone: '', email: '' },
       consent: false,
+      termsAccepted: false,
       website: '',
     },
   });
@@ -297,6 +322,7 @@ function Wizard({
           players: values.players,
           contact: { ...values.contact, email: values.contact.email || null },
           consent: true,
+          termsAccepted: true,
           captchaToken,
           website: values.website || undefined,
         },
@@ -333,6 +359,7 @@ function Wizard({
     content = (
       <>
         <p className="text-muted-foreground -mt-2 text-sm">{t.divisionIntro}</p>
+        <TournamentDeadlines tournament={tournament} />
         <div
           role="radiogroup"
           aria-label={t.division}
@@ -698,6 +725,41 @@ function Wizard({
 
         <Controller
           control={form.control}
+          name="termsAccepted"
+          render={({ field }) => (
+            <div className="bg-card flex items-start gap-3 p-4">
+              <Checkbox
+                id="r-terms"
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+                aria-invalid={Boolean(errors.termsAccepted)}
+                className="mt-0.5"
+              />
+              <div className="flex flex-col gap-1 text-sm">
+                <label htmlFor="r-terms" className="leading-snug">
+                  {t.termsConsent}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setLegalOpen('terms')}
+                  className="text-brand-ink self-start font-medium underline underline-offset-2"
+                >
+                  {t.termsLink}
+                </button>
+                {errors.termsAccepted && <p className="text-destructive text-xs">{t.required}</p>}
+              </div>
+              <LegalDialog
+                document={messages.terms}
+                open={legalOpen === 'terms'}
+                onOpenChange={(open) => setLegalOpen(open ? 'terms' : null)}
+                onAccept={() => field.onChange(true)}
+              />
+            </div>
+          )}
+        />
+
+        <Controller
+          control={form.control}
           name="consent"
           render={({ field }) => (
             <div className="bg-card flex items-start gap-3 p-4">
@@ -712,15 +774,21 @@ function Wizard({
                 <label htmlFor="r-consent" className="leading-snug">
                   {t.consent}
                 </label>
-                <Link
-                  href="/privacy"
-                  target="_blank"
+                <button
+                  type="button"
+                  onClick={() => setLegalOpen('privacy')}
                   className="text-brand-ink self-start font-medium underline underline-offset-2"
                 >
                   {t.privacyLink}
-                </Link>
+                </button>
                 {errors.consent && <p className="text-destructive text-xs">{t.required}</p>}
               </div>
+              <LegalDialog
+                document={messages.privacy}
+                open={legalOpen === 'privacy'}
+                onOpenChange={(open) => setLegalOpen(open ? 'privacy' : null)}
+                onAccept={() => field.onChange(true)}
+              />
             </div>
           )}
         />

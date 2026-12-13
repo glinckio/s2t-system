@@ -156,6 +156,13 @@ export const messages = {
     register: 'Inscrever meu time',
     registrationOpen: 'Inscrições abertas!',
     registrationClosed: 'Inscrições encerradas',
+    paymentUntil: (when: string) => `Pagamento até ${when}`,
+    paymentDeadlineLabel: 'Pagamento até',
+    downloadRulebook: 'Baixar regulamento',
+    rulebookPdf: 'Regulamento · PDF',
+    deadlineCountdown: (days: number) =>
+      days === 0 ? 'Encerra hoje' : days === 1 ? 'Encerra amanhã' : `Faltam ${days} dias`,
+    deadlineAt: (weekday: string, time: string) => `${weekday} · ${time}`,
     when: 'Quando',
     where: 'Onde',
     format: 'Formato',
@@ -165,6 +172,8 @@ export const messages = {
     finished: 'Torneio finalizado',
     results: 'Resultados',
     waitingDivisions: 'Nenhum jogo programado no momento.',
+    finalResult: 'Resultado final',
+    waitingNextStage: 'Sem jogos agora nesta categoria. Aguardando a próxima fase.',
     set: 'Set',
     sets: 'Sets',
     vs: 'x',
@@ -224,6 +233,11 @@ export const messages = {
     contactEmail: 'E-mail (opcional)',
     consent: 'Li e aceito a política de privacidade (uso de nome, contato e fotos para o torneio).',
     privacyLink: 'Ver política de privacidade',
+    termsConsent:
+      'Concordo com os termos da inscrição e declaro que atletas menores de 18 anos têm autorização dos pais ou responsáveis para participar.',
+    termsLink: 'Ler os termos da inscrição',
+    legalClose: 'Fechar',
+    legalAccept: 'Li e concordo',
     submit: 'Enviar inscrição',
     submitting: 'Enviando…',
     successTitle: 'Inscrição recebida!',
@@ -277,33 +291,96 @@ export const messages = {
     mixedError:
       'No misto, metade homens e metade mulheres em quadra. Confira o naipe de cada atleta.',
   },
-  privacy: {
-    title: 'Política de privacidade',
-    updated: 'Modelo inicial — revisar com a organização antes de publicar.',
+  /** Registration terms (shown in a modal on the public form). */
+  terms: {
+    title: 'Termos da inscrição',
+    updated: 'Atualizado em 13 de dezembro de 2026.',
     sections: [
       {
-        heading: 'Quem trata os dados',
-        body: 'A organização do torneio, responsável pela inscrição dos times e pela divulgação dos jogos e resultados.',
+        heading: '1. Sobre estes termos',
+        body: 'Ao enviar a inscrição, o responsável declara que leu e concorda com estas regras em nome de todos os atletas do time. O torneio é organizado pela Só Dois Toques.',
       },
       {
-        heading: 'Quais dados coletamos',
-        body: 'Nome e gênero dos jogadores, foto (opcional), brasão do time (opcional) e nome, telefone e e-mail do responsável pela inscrição.',
+        heading: '2. Inscrição e vagas',
+        body: 'Cada inscrição vale para um time em uma categoria. As informações enviadas (nomes, gênero e contato) precisam ser verdadeiras. O envio do formulário não garante a vaga: o time só entra no torneio depois que a organização confirma o pagamento. As vagas de cada categoria são limitadas e preenchidas pela ordem de confirmação.',
       },
       {
-        heading: 'Para que usamos',
-        body: 'Organizar o torneio (inscrição, confirmação de pagamento, montagem dos grupos e da agenda) e divulgar jogos e resultados. Nomes dos jogadores, fotos e brasões aparecem publicamente no site e nas telas do evento. Telefone e e-mail não são divulgados e servem apenas para contato da organização.',
+        heading: '3. Pagamento',
+        body: 'O valor da inscrição é o divulgado na página do torneio, por dupla ou por time, conforme a categoria. O pagamento deve ser feito até o prazo informado, seguindo as instruções da organização. Inscrições sem pagamento até o prazo podem ser canceladas e a vaga liberada para outro time.',
       },
       {
-        heading: 'Base legal',
-        body: 'Consentimento de quem faz a inscrição (LGPD, art. 7º, I), registrado com data e hora no momento do envio.',
+        heading: '4. Desistência e reembolso',
+        body: 'Desistências devem ser avisadas à organização o quanto antes. Depois do encerramento das inscrições, o valor pago não é devolvido, a não ser que o torneio seja cancelado pela organização. A troca de atletas é permitida até o encerramento das inscrições, avisando a organização.',
       },
       {
-        heading: 'Por quanto tempo',
-        body: 'Os dados ficam guardados enquanto forem necessários para o torneio e seus resultados. Você pode pedir a exclusão a qualquer momento.',
+        heading: '5. Atletas menores de 18 anos',
+        body: 'Atletas menores de 18 anos só podem jogar com autorização dos pais ou responsáveis legais. Ao marcar o aceite, o responsável pela inscrição declara que essa autorização existe. A organização pode pedir, no dia do torneio, a autorização assinada e um documento do atleta; sem eles, o atleta pode ser impedido de jogar.',
       },
       {
-        heading: 'Seus direitos',
-        body: 'Você pode pedir acesso, correção ou exclusão dos seus dados, ou retirar o consentimento, falando com a organização do torneio.',
+        heading: '6. Saúde e segurança',
+        body: 'Cada atleta declara estar em boas condições de saúde para praticar vôlei de areia e conhece os riscos naturais do esporte. Recomendamos hidratação, protetor solar e aquecimento antes dos jogos. A organização não se responsabiliza por objetos pessoais deixados no local.',
+      },
+      {
+        heading: '7. Regras, horários e WO',
+        body: 'Os jogos seguem as regras da categoria (formato, sets e pontos) divulgadas pela organização. Grupos, chaves e horários são publicados no site e nas telas do evento e podem mudar no dia. O time que não estiver em quadra no horário chamado pode perder o jogo por WO. As decisões da arbitragem e da organização durante o evento são finais.',
+      },
+      {
+        heading: '8. Conduta',
+        body: 'Esperamos respeito com adversários, arbitragem, organização e público. Comportamento antidesportivo, agressões ou ofensas podem levar à desclassificação do time, sem devolução do valor.',
+      },
+      {
+        heading: '9. Imagem e divulgação',
+        body: 'Os nomes dos atletas, fotos enviadas, brasões, jogos e resultados aparecem publicamente no site, nas telas do evento e nas redes sociais da organização. Durante o torneio podem ser feitas fotos e vídeos para divulgação do evento.',
+      },
+      {
+        heading: '10. Clima e alterações',
+        body: 'Chuva forte, ventos ou outros motivos de força maior podem atrasar, mudar o formato ou adiar jogos. Nesses casos, a organização avisa pelo site e pelos seus canais oficiais.',
+      },
+      {
+        heading: '11. Dados pessoais',
+        body: 'Os dados da inscrição são tratados conforme a política de privacidade, que também precisa ser aceita no formulário.',
+      },
+    ],
+  },
+  privacy: {
+    title: 'Política de privacidade',
+    updated: 'Atualizado em 13 de dezembro de 2026.',
+    sections: [
+      {
+        heading: '1. Quem cuida dos seus dados',
+        body: 'A Só Dois Toques, organizadora do torneio, é a responsável (controladora) pelos dados coletados neste site, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).',
+      },
+      {
+        heading: '2. Quais dados coletamos',
+        body: 'Dos atletas: nome, gênero e, se enviada, foto. Do time: nome e, se enviado, brasão. Do responsável pela inscrição: nome, WhatsApp e, se informado, e-mail. Também registramos a data e a hora dos aceites e dados técnicos de segurança (como endereço IP) para evitar abusos e robôs.',
+      },
+      {
+        heading: '3. Para que usamos',
+        body: 'Para organizar o torneio (inscrição, confirmação de pagamento, montagem de grupos, chaves e horários), falar com o responsável sobre a inscrição e divulgar jogos e resultados.',
+      },
+      {
+        heading: '4. O que fica público',
+        body: 'Nomes dos atletas, fotos, nome e brasão do time, jogos e resultados aparecem no site, nas telas do evento e podem ser divulgados nas redes sociais da organização. Telefone e e-mail nunca são divulgados.',
+      },
+      {
+        heading: '5. Base legal',
+        body: 'Tratamos os dados para executar a inscrição que você pediu (LGPD, art. 7º, V) e com o seu consentimento para a divulgação pública de nomes e imagens (art. 7º, I). Os aceites ficam registrados com data e hora.',
+      },
+      {
+        heading: '6. Atletas menores de idade',
+        body: 'Dados de menores de 18 anos são tratados no melhor interesse do atleta (LGPD, art. 14) e só com a autorização dos pais ou responsáveis, declarada no momento da inscrição. Os pais ou responsáveis podem pedir a qualquer momento a retirada da foto ou a exclusão dos dados.',
+      },
+      {
+        heading: '7. Com quem compartilhamos',
+        body: 'Não vendemos dados. Usamos apenas fornecedores necessários para o site funcionar, como hospedagem, armazenamento de imagens e verificação contra robôs, que tratam os dados em nosso nome e com segurança.',
+      },
+      {
+        heading: '8. Por quanto tempo guardamos',
+        body: 'Os dados de contato ficam guardados enquanto forem necessários para o torneio e para resolver dúvidas sobre ele. Nomes e resultados podem continuar no histórico do torneio, a não ser que você peça a exclusão.',
+      },
+      {
+        heading: '9. Seus direitos',
+        body: 'Você pode pedir a confirmação e o acesso aos seus dados, correção, exclusão, retirada do consentimento ou informações sobre o compartilhamento (LGPD, art. 18). É só falar com a organização pelos seus canais oficiais.',
       },
     ],
   },
@@ -427,6 +504,13 @@ export const messages = {
         registrationInstructions: 'Instruções de pagamento da inscrição',
         registrationInstructionsHint:
           'Aparece para quem se inscreve pelo formulário (ex.: chave Pix).',
+        registrationDeadline: 'Prazo das inscrições',
+        registrationDeadlineHint:
+          'Depois desse horário o formulário não aceita mais inscrições. Vazio = sem prazo.',
+        rulebook: 'Regulamento (PDF)',
+        rulebookHint: 'Aparece como botão "Baixar regulamento" na página inicial. Até 10 MB.',
+        paymentDeadline: 'Prazo do pagamento',
+        paymentDeadlineHint: 'Data limite para pagar a inscrição. Vazio = não mostrar.',
         firstMatchTime: 'Horário do primeiro jogo',
         firstMatchTimeHint: 'Base para prever o horário de cada jogo na fila das quadras.',
       },
@@ -653,6 +737,11 @@ export const messages = {
       uploading: 'Enviando…',
       failed: 'Falha no envio da imagem.',
       invalid: 'Use uma imagem JPG, PNG ou WebP.',
+      documentChoose: 'Enviar PDF',
+      documentFailed: 'Falha no envio do arquivo.',
+      documentInvalid: 'Use um arquivo PDF de até 10 MB.',
+      documentView: 'Abrir PDF',
+      documentEmpty: 'Nenhum arquivo enviado.',
     },
     competition: {
       draw: 'Sortear grupos',

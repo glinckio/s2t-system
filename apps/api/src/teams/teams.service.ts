@@ -26,6 +26,7 @@ export interface NewTeam {
   status: TeamRegistrationStatus;
   source: RegistrationSource;
   consentAt?: Date | null;
+  termsAcceptedAt?: Date | null;
   confirmedById?: string | null;
 }
 
@@ -89,6 +90,7 @@ export class TeamsService {
             contactPhone: input.contact.phone,
             contactEmail: input.contact.email ?? null,
             consentAt: input.consentAt ?? null,
+            termsAcceptedAt: input.termsAcceptedAt ?? null,
             paymentConfirmedAt: confirmed ? new Date() : null,
             paymentConfirmedById: confirmed ? (input.confirmedById ?? null) : null,
             players: { create: toPlayerCreates(input.players) },

@@ -38,4 +38,28 @@ describe('StorageService', () => {
       expect(() => storage.assertOwnedUrl(bad)).toThrow();
     }
   });
+
+  it('presigns rulebook PDFs up to 10 MB', async () => {
+    const result = await storage.presignDocument({
+      kind: 'tournament-rulebook',
+      contentType: 'application/pdf',
+    });
+    expect(result.fields['Content-Type']).toBe('application/pdf');
+    expect(result.fields['key']).toMatch(/^tournament-rulebook\/\d{4}\/[\w-]+\.pdf$/);
+    const policy = JSON.parse(Buffer.from(result.fields['Policy']!, 'base64').toString());
+    expect(policy.conditions).toContainEqual(['content-length-range', 1, 10 * 1024 * 1024]);
+    expect(() => storage.assertOwnedDocumentUrl(result.publicUrl)).not.toThrow();
+  });
+
+  it('accepts only rulebook PDFs from our bucket as documents', () => {
+    expect(() => storage.assertOwnedDocumentUrl(null)).not.toThrow();
+    for (const bad of [
+      'https://evil.example/rules.pdf',
+      'http://localhost:9020/s2t-media/player-photo/2027/0b1c2d3e.jpg',
+      'http://localhost:9020/s2t-media/tournament-rulebook/2027/x.exe',
+      'http://localhost:9020/s2t-media/tournament-rulebook/../x.pdf',
+    ]) {
+      expect(() => storage.assertOwnedDocumentUrl(bad)).toThrow();
+    }
+  });
 });

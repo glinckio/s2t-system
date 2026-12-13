@@ -62,9 +62,17 @@ export function assertTournamentTransition(
   }
 }
 
-/** Public registration form accepts entries only while registration is open. */
-export function acceptsRegistrations(status: TournamentStatus): boolean {
-  return status === 'REGISTRATION_OPEN';
+/**
+ * Public registration form accepts entries only while registration is open and, when the
+ * admin set a deadline, until that moment (inclusive) — even if nobody closed it by hand.
+ */
+export function acceptsRegistrations(
+  status: TournamentStatus,
+  deadline: Date | null = null,
+  now: Date = new Date(),
+): boolean {
+  if (status !== 'REGISTRATION_OPEN') return false;
+  return deadline === null || now.getTime() <= deadline.getTime();
 }
 
 /** Groups and matches can be (re)generated only after registration closes and before start. */

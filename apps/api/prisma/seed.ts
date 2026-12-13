@@ -212,6 +212,8 @@ async function main() {
       date: new Date('2027-02-13T00:00:00.000Z'),
       status: 'REGISTRATION_OPEN',
       registrationInstructions: 'Envie o comprovante do Pix para a organização.',
+      registrationDeadline: new Date('2027-02-06T23:59:00-03:00'),
+      paymentDeadline: new Date('2027-02-10T18:00:00-03:00'),
       courts: {
         create: [1, 2, 3].map((n) => ({
           name: `Quadra ${n}`,

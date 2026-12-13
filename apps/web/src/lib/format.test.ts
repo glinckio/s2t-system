@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deadlineParts,
+  formatDeadline,
   formatEventDate,
   fromDateInput,
   fromDateTimeLocal,
@@ -10,6 +12,27 @@ import {
   toDateInput,
   toDateTimeLocal,
 } from './format';
+
+describe('deadlines (Brazil time)', () => {
+  // 2027-02-07T02:59Z = Saturday 06/02 23:59 in São Paulo.
+  const iso = '2027-02-07T02:59:00.000Z';
+
+  it('formats in São Paulo, not UTC', () => {
+    expect(formatDeadline(iso)).toBe('06/02 às 23:59');
+    expect(deadlineParts(iso, new Date('2027-02-01T12:00:00.000Z'))).toEqual({
+      day: '06.02',
+      weekday: 'sáb',
+      time: '23:59',
+      daysLeft: 5,
+    });
+  });
+
+  it('counts calendar days in Brazil', () => {
+    // 06/02 22:00 in São Paulo (already 07/02 in UTC) is still the same day.
+    expect(deadlineParts(iso, new Date('2027-02-07T01:00:00.000Z')).daysLeft).toBe(0);
+    expect(deadlineParts(iso, new Date('2027-02-07T12:00:00.000Z')).daysLeft).toBe(-1);
+  });
+});
 
 describe('format', () => {
   it('slugifies Portuguese names', () => {

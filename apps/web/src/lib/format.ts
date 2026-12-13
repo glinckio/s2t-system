@@ -19,6 +19,33 @@ export const formatDate = (iso: string | null | undefined) =>
 export const formatTime = (iso: string | null | undefined) =>
   iso ? time.format(new Date(iso)) : '—';
 
+const deadlineDay = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: TIME_ZONE,
+});
+
+/** Deadline instant in Brazil time: "10/01 às 23:59". */
+export const formatDeadline = (iso: string) =>
+  `${deadlineDay.format(new Date(iso))} às ${time.format(new Date(iso))}`;
+
+const shortWeekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: TIME_ZONE });
+const calendarDay = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
+
+/**
+ * Deadline split for the poster, in Brazil time: day "06.02", weekday "sáb", time "23:59"
+ * and whole days left from today (0 = today; negative once it is over).
+ */
+export function deadlineParts(iso: string, now: Date = new Date()) {
+  const at = new Date(iso);
+  const day = deadlineDay.format(at).replace('/', '.');
+  const weekday = shortWeekday.format(at).replace('.', '');
+  const daysLeft = Math.round(
+    (Date.parse(calendarDay.format(at)) - Date.parse(calendarDay.format(now))) / 86_400_000,
+  );
+  return { day, weekday, time: time.format(at), daysLeft };
+}
+
 /**
  * Tournament day (a calendar date stored at UTC midnight). Formatted in UTC so it never
  * shows the day before in Brazil.
