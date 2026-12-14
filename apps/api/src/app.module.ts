@@ -15,6 +15,7 @@ import { PublicController } from './public/public.controller.js';
 import { PublicService } from './public/public.service.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { StorageModule } from './storage/storage.module.js';
+import { TrainingModule } from './training/training.module.js';
 import { CaptchaService } from './teams/captcha.service.js';
 import { TeamsController } from './teams/teams.controller.js';
 import { TeamsService } from './teams/teams.service.js';
@@ -37,6 +38,7 @@ import { TournamentsService } from './tournaments/tournaments.service.js';
     CompetitionModule,
     PostalCodesModule,
     RealtimeModule,
+    TrainingModule,
   ],
   controllers: [
     HealthController,

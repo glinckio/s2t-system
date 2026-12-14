@@ -429,3 +429,120 @@ model SystemSetting {
 
   @@map("system_settings")
 }
+
+// ─── Training classes & bookkeeping ──────────────────────────────────────────
+
+enum ExpenseCategory {
+  COURT
+  CREDIT_CARD
+  SERVICE
+  SUBSCRIPTION
+  OTHER
+}
+
+/// A weekly volleyball training class ("turma") at the partner venue.
+model TrainingClass {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  name           String
+  /// 0 = Sunday … 6 = Saturday.
+  weekdays       Int[]
+  /// "HH:MM"
+  startTime      String   @map("start_time")
+  endTime        String?  @map("end_time")
+  active         Boolean  @default(true)
+  notes          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  students      StudentClass[]
+  courtPayments BillPayment[]
+
+  @@map("training_classes")
+}
+
+model Student {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  name            String
+  phone           String?
+  /// Fee charged every month, in cents (one fee, no matter how many classes).
+  monthlyFeeCents Int      @map("monthly_fee_cents")
+  active          Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  classes  StudentClass[]
+  payments StudentPayment[]
+
+  @@map("students")
+}
+
+model StudentClass {
+  studentId String   @map("student_id") @db.Uuid
+  classId   String   @map("class_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  class   TrainingClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, classId])
+  @@index([classId])
+  @@map("student_classes")
+}
+
+/// Monthly fee paid by a student. One per student per month.
+model StudentPayment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  /// "YYYY-MM"
+  month       String
+  amountCents Int      @map("amount_cents")
+  paidAt      DateTime @default(now()) @map("paid_at")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, month])
+  @@index([month])
+  @@map("student_payments")
+}
+
+/// Fixed monthly expense (credit card, website, subscriptions...).
+model Expense {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  name        String
+  category    ExpenseCategory
+  amountCents Int             @map("amount_cents")
+  active      Boolean         @default(true)
+  notes       String?
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  payments BillPayment[]
+
+  @@map("expenses")
+}
+
+/// A bill paid in a month: a fixed expense OR the court rent of a class (exactly one is set).
+model BillPayment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// "YYYY-MM"
+  month       String
+  expenseId   String?  @map("expense_id") @db.Uuid
+  classId     String?  @map("class_id") @db.Uuid
+  /// What was actually paid (may differ from the budgeted amount).
+  amountCents Int      @map("amount_cents")
+  paidAt      DateTime @default(now()) @map("paid_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  expense Expense?       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  class   TrainingClass? @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([expenseId, month])
+  @@unique([classId, month])
+  @@index([month])
+  @@map("bill_payments")
+}
