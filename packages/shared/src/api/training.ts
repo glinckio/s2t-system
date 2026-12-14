@@ -28,8 +28,6 @@ export const TrainingClassRequest = z.object({
     .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
   startTime: ClockTime,
   endTime: ClockTime.nullish(),
-  /** Monthly court rent paid for this class. */
-  courtCostCents: Cents,
   active: z.boolean().default(true),
   notes: Notes,
 });
@@ -41,7 +39,6 @@ export interface TrainingClass {
   weekdays: number[];
   startTime: string;
   endTime: string | null;
-  courtCostCents: number;
   active: boolean;
   notes: string | null;
   /** Active students enrolled. */
@@ -141,6 +138,11 @@ export interface MonthBill {
 export const FinanceSettings = z.object({
   /** Partner venue where every class plays (a single one for now). */
   venueName: z.string().trim().max(120).default(''),
+  /**
+   * Court rent per class per month: the venue charges one hour per class, so every
+   * active class costs this amount each month.
+   */
+  courtFeePerClassCents: Cents.default(0),
   /** Amount kept in the bank every month (not withdrawn). */
   monthlyReserveCents: Cents.default(0),
   /** How much is saved in the bank today, typed by hand to avoid opening the bank app. */

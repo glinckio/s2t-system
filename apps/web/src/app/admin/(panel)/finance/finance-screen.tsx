@@ -424,9 +424,11 @@ function BillPaymentDialog({
 function SettingsCard({ settings }: { settings: FinanceSettings }) {
   const [form, setForm] = useState(() => ({
     venueName: settings.venueName,
+    courtFee: toMoneyInput(settings.courtFeePerClassCents),
     reserve: toMoneyInput(settings.monthlyReserveCents),
     bank: toMoneyInput(settings.bankBalanceCents),
   }));
+  const courtFee = parseMoney(form.courtFee || '0');
   const reserve = parseMoney(form.reserve || '0');
   const bank = parseMoney(form.bank || '0');
   const save = useApiMutation((body: FinanceSettings) => api.put('/finance/settings', body), {
@@ -436,9 +438,10 @@ function SettingsCard({ settings }: { settings: FinanceSettings }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (reserve === null || bank === null) return;
+    if (courtFee === null || reserve === null || bank === null) return;
     save.mutate({
       venueName: form.venueName.trim(),
+      courtFeePerClassCents: courtFee,
       monthlyReserveCents: reserve,
       bankBalanceCents: bank,
     });
@@ -457,6 +460,18 @@ function SettingsCard({ settings }: { settings: FinanceSettings }) {
           placeholder={t.venuePlaceholder}
           value={form.venueName}
           onChange={(e) => setForm({ ...form, venueName: e.target.value })}
+        />
+      </Field>
+      <Field
+        id="fin-court"
+        label={t.courtFee}
+        hint={t.courtFeeHint}
+        error={courtFee === null ? tr.moneyInvalid : undefined}
+      >
+        <MoneyInput
+          id="fin-court"
+          value={form.courtFee}
+          onChange={(e) => setForm({ ...form, courtFee: e.target.value })}
         />
       </Field>
       <Field

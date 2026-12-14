@@ -449,8 +449,6 @@ model TrainingClass {
   /// "HH:MM"
   startTime      String   @map("start_time")
   endTime        String?  @map("end_time")
-  /// Monthly court rent for this class, in cents.
-  courtCostCents Int      @default(0) @map("court_cost_cents")
   active         Boolean  @default(true)
   notes          String?
   createdAt      DateTime @default(now()) @map("created_at")

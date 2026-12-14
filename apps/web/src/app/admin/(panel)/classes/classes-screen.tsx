@@ -10,11 +10,11 @@ import {
   PlusIcon,
   TrashIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { type FormEvent, type ReactElement, useState } from 'react';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { Field } from '@/components/admin/field';
 import { FormError } from '@/components/admin/form-error';
-import { MoneyInput, parseMoney } from '@/components/admin/money-input';
 import { PageHeader } from '@/components/admin/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { qk, useFinanceSummary, useStudents, useTrainingClasses } from '@/lib/admin-queries';
 import { api } from '@/lib/api';
-import { formatMoney, toMoneyInput } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
 
@@ -49,9 +49,11 @@ export const timeLabel = (c: { startTime: string; endTime: string | null }) =>
 export function ClassesScreen() {
   const classes = useTrainingClasses();
   const students = useStudents();
-  // Venue name lives in the bookkeeping settings.
+  // Venue and court fee live in the bookkeeping settings.
   const summary = useFinanceSummary(monthKeyOf(new Date()));
   const venue = summary.data?.settings.venueName;
+  const courtFee = summary.data?.settings.courtFeePerClassCents ?? 0;
+  const activeCount = (classes.data ?? []).filter((c) => c.active).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,9 +62,21 @@ export function ClassesScreen() {
         description={
           <>
             {t.subtitle}
-            {venue && (
-              <span className="text-foreground mt-1 flex items-center gap-1 font-medium">
-                <MapPinIcon className="size-3.5" aria-hidden /> {t.venue(venue)}
+            {summary.data && (
+              <span className="text-foreground mt-1 flex flex-wrap items-center gap-1 font-medium">
+                <MapPinIcon className="size-3.5" aria-hidden />
+                {venue ? `${t.venue(venue)} · ` : ''}
+                {t.courtFee(
+                  formatMoney(courtFee),
+                  activeCount,
+                  formatMoney(courtFee * activeCount),
+                )}
+                <Link
+                  href="/admin/finance"
+                  className="text-muted-foreground font-normal underline underline-offset-4"
+                >
+                  {t.courtFeeEdit}
+                </Link>
               </span>
             )}
           </>
@@ -130,13 +144,7 @@ function ClassCard({
         </div>
         {!c.active && <Badge variant="secondary">{tr.inactive}</Badge>}
       </div>
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{t.studentCount(c.studentCount)}</span>
-        <span className="text-muted-foreground">
-          {formatMoney(c.courtCostCents)}
-          {tr.perMonth}
-        </span>
-      </div>
+      <span className="text-sm font-medium">{t.studentCount(c.studentCount)}</span>
       <p className="text-muted-foreground line-clamp-3 text-xs">
         {studentNames.length ? studentNames.join(', ') : t.noStudents}
       </p>
@@ -179,7 +187,6 @@ function ClassDialog({
     weekdays: trainingClass?.weekdays ?? [],
     startTime: trainingClass?.startTime ?? '',
     endTime: trainingClass?.endTime ?? '',
-    courtCost: toMoneyInput(trainingClass?.courtCostCents ?? 0),
     active: trainingClass?.active ?? true,
     notes: trainingClass?.notes ?? '',
   });
@@ -196,25 +203,22 @@ function ClassDialog({
     { invalidate: [qk.training], success: tr.saved, onSuccess: () => setOpen(false) },
   );
 
-  const courtCostCents = parseMoney(form.courtCost);
   const errors = {
     name: !form.name.trim() ? t.nameRequired : undefined,
     weekdays: form.weekdays.length === 0 ? t.daysRequired : undefined,
     startTime: !form.startTime ? t.timeRequired : undefined,
-    courtCost: courtCostCents === null ? tr.moneyInvalid : undefined,
   };
   const shown = (error: string | undefined) => (submitted ? error : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (Object.values(errors).some(Boolean) || courtCostCents === null) return;
+    if (Object.values(errors).some(Boolean)) return;
     save.mutate({
       name: form.name.trim(),
       weekdays: form.weekdays,
       startTime: form.startTime,
       endTime: form.endTime || null,
-      courtCostCents,
       active: form.active,
       notes: form.notes.trim() || null,
     });
@@ -298,18 +302,6 @@ function ClassDialog({
               />
             </Field>
           </div>
-          <Field
-            id={`${formId}-court`}
-            label={t.courtCost}
-            hint={t.courtCostHint}
-            error={shown(errors.courtCost)}
-          >
-            <MoneyInput
-              id={`${formId}-court`}
-              value={form.courtCost}
-              onChange={(e) => set('courtCost', e.target.value)}
-            />
-          </Field>
           <Field id={`${formId}-notes`} label={`${tr.notes} (${messages.common.optional})`}>
             <Textarea
               id={`${formId}-notes`}

@@ -14,10 +14,10 @@ describe('Training classes & bookkeeping (e2e)', () => {
   });
   afterAll(() => ctx.app.close());
 
-  const newClass = (name: string, courtCostCents: number) =>
+  const newClass = (name: string) =>
     admin
       .post('/api/training-classes')
-      .send({ name, weekdays: [4, 2, 2], startTime: '19:00', endTime: '20:30', courtCostCents })
+      .send({ name, weekdays: [4, 2, 2], startTime: '19:00', endTime: '20:30' })
       .expect(201)
       .then((r) => r.body as { id: string; weekdays: number[] });
 
@@ -29,8 +29,8 @@ describe('Training classes & bookkeeping (e2e)', () => {
       .then((r) => r.body as { id: string; classIds: string[] });
 
   it('puts a student in several classes and closes the month', async () => {
-    const beginners = await newClass('Iniciante', 400_00);
-    const advanced = await newClass('Avançado', 300_00);
+    const beginners = await newClass('Iniciante');
+    const advanced = await newClass('Avançado');
     expect(beginners.weekdays).toEqual([2, 4]);
 
     const ana = await newStudent('Ana Souza', 150_00, [beginners.id, advanced.id]);
@@ -50,7 +50,12 @@ describe('Training classes & bookkeeping (e2e)', () => {
       .expect(201);
     await admin
       .put('/api/finance/settings')
-      .send({ venueName: 'Arena Parceira', monthlyReserveCents: 50_00, bankBalanceCents: 1000_00 })
+      .send({
+        venueName: 'Arena Parceira',
+        courtFeePerClassCents: 350_00,
+        monthlyReserveCents: 50_00,
+        bankBalanceCents: 1000_00,
+      })
       .expect(200);
 
     await admin
@@ -103,14 +108,15 @@ describe('Training classes & bookkeeping (e2e)', () => {
       .expect(200);
     const paid = await admin.get('/api/finance/summary?month=2026-12').expect(200);
     expect(paid.body).toMatchObject({
-      courtCostsCents: 700_00,
+      // Beginners court was paid 400 (fee is 350): the paid amount counts.
+      courtCostsCents: 750_00,
       otherExpensesCents: 130_00,
       paidExpensesCents: 530_00,
-      unpaidExpensesCents: 300_00,
+      unpaidExpensesCents: 350_00,
       paidBillsCount: 3,
       unpaidBillsCount: 1,
       cashNowCents: 140_00 - 530_00,
-      availableNowCents: 140_00 - 530_00 - 300_00 - 50_00,
+      availableNowCents: 140_00 - 530_00 - 350_00 - 50_00,
     });
     const court = paid.body.bills.find((b: { id: string }) => b.id === beginners.id);
     expect(court).toMatchObject({
@@ -146,7 +152,7 @@ describe('Training classes & bookkeeping (e2e)', () => {
       .expect(404);
     await admin
       .post('/api/training-classes')
-      .send({ name: 'X', weekdays: [], startTime: '25:00', courtCostCents: 0 })
+      .send({ name: 'X', weekdays: [], startTime: '25:00' })
       .expect(400);
     await admin.get('/api/finance/summary?month=2026-13').expect(400);
     await admin

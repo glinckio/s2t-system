@@ -51,10 +51,11 @@ export class FinanceService {
   }
 
   /**
-   * Every bill of the month: active fixed expenses and the court rent of active classes,
-   * plus inactive ones that were paid this month (they still left the account).
+   * Every bill of the month: active fixed expenses and the court rent of active classes
+   * (the same fee for every class: one hour per class), plus inactive ones that were paid
+   * this month (they still left the account).
    */
-  async bills(month: string): Promise<MonthBill[]> {
+  async bills(month: string, courtFeeCents: number): Promise<MonthBill[]> {
     const paidIn = { payments: { some: { month } } };
     const payment = { where: { month }, select: { amountCents: true, paidAt: true } };
     const [expenses, classes] = await Promise.all([
@@ -77,7 +78,7 @@ export class FinanceService {
         id: c.id,
         name: c.name,
         category: 'COURT',
-        amountCents: c.courtCostCents,
+        amountCents: courtFeeCents,
         payment: toPayment(c.courtPayments),
       })),
       ...expenses.map((e): MonthBill => ({
@@ -125,8 +126,8 @@ export class FinanceService {
    * the month), the bills (paid or not), the bank reserve and what is left to withdraw.
    */
   async summary(month: string): Promise<FinanceSummary> {
-    const [settings, students, payments, bills] = await Promise.all([
-      this.getSettings(),
+    const settings = await this.getSettings();
+    const [students, payments, bills] = await Promise.all([
       this.prisma.student.findMany({
         where: { active: true },
         select: { id: true, monthlyFeeCents: true },
@@ -135,7 +136,7 @@ export class FinanceService {
         where: { month },
         select: { studentId: true, amountCents: true },
       }),
-      this.bills(month),
+      this.bills(month, settings.courtFeePerClassCents),
     ]);
     const amounts = (kind: MonthBill['kind']) =>
       bills
