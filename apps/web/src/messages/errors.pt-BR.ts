@@ -72,6 +72,9 @@ export const errorMessages = {
   KNOCKOUT_ALREADY_GENERATED: 'A eliminatória já foi gerada.',
   GROUP_MATCHES_PENDING: 'Ainda há jogos de grupo não encerrados.',
   STANDINGS_DRAW_REQUIRED: 'Há empate que exige sorteio antes de gerar a eliminatória.',
+  RECEIPT_ALREADY_SETTLED: 'Este comprovante já foi usado para uma mensalidade.',
+  FEE_ALREADY_PAID:
+    'Esta mensalidade já está paga. Escolha outro mês ou desfaça o pagamento antes.',
 } satisfies Record<ErrorCode, string>;
 
 export function errorMessage(code: string | undefined): string {

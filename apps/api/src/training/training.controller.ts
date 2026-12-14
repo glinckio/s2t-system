@@ -101,6 +101,12 @@ export class TrainingController {
     return this.students.unpay(studentId, paymentMonth);
   }
 
+  /** Payment checked against the bank statement. */
+  @Post('students/:id/payments/:month/verify')
+  verifyPayment(@Param('id', id) studentId: string, @Param('month', month) paymentMonth: string) {
+    return this.students.verify(studentId, paymentMonth);
+  }
+
   // ── Bookkeeping ──
   @Get('expenses')
   listExpenses() {

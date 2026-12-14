@@ -50,6 +50,12 @@ export interface TrainingClass {
 export const StudentRequest = z.object({
   name: TrimmedName,
   phone: Phone.nullish(),
+  /** Other names that may pay for the student (parent, partner...): used to match receipts. */
+  payerNames: z
+    .array(TrimmedName)
+    .max(10)
+    .default([])
+    .transform((names) => [...new Set(names)]),
   monthlyFeeCents: Cents,
   /** Classes the student is in (one or more; a guest can be added to any class). */
   classIds: z.array(Uuid).max(50).default([]),
@@ -62,6 +68,7 @@ export interface Student {
   id: string;
   name: string;
   phone: string | null;
+  payerNames: string[];
   monthlyFeeCents: number;
   classIds: string[];
   active: boolean;
@@ -86,7 +93,49 @@ export interface StudentPayment {
   amountCents: number;
   paidAt: string;
   notes: string | null;
+  /** Set when registered from a WhatsApp receipt. */
+  receiptId: string | null;
+  /** Receipt payments stay unverified until checked against the bank statement. */
+  verifiedAt: string | null;
 }
+
+export const ReceiptStatus = z.enum(['PENDING', 'CONFIRMED', 'REVIEW', 'IGNORED', 'FAILED']);
+export type ReceiptStatus = z.infer<typeof ReceiptStatus>;
+
+/**
+ * Why a receipt was not settled automatically:
+ * NOT_A_RECEIPT, WRONG_RECEIVER, UNREADABLE, UNMATCHED, AMBIGUOUS, AMOUNT_MISMATCH,
+ * NO_OPEN_MONTH, DUPLICATE, DISMISSED, ANALYSIS_FAILED, AI_DISABLED.
+ */
+export type ReceiptReason = string;
+
+/** A file a student sent on WhatsApp and what was read from it. */
+export interface PaymentReceipt {
+  id: string;
+  senderPhone: string;
+  senderName: string | null;
+  message: string | null;
+  mimeType: string;
+  status: ReceiptStatus;
+  reason: ReceiptReason | null;
+  payerName: string | null;
+  receiverName: string | null;
+  amountCents: number | null;
+  paidAt: string | null;
+  transactionId: string | null;
+  candidateIds: string[];
+  studentId: string | null;
+  month: string | null;
+  receivedAt: string;
+}
+
+/** Settles a receipt by hand: which student and month it pays. */
+export const ReceiptAssignRequest = z.object({
+  studentId: Uuid,
+  month: MonthKey,
+  amountCents: Cents,
+});
+export type ReceiptAssignRequest = z.infer<typeof ReceiptAssignRequest>;
 
 export const ExpenseCategory = z.enum(['COURT', 'CREDIT_CARD', 'SERVICE', 'SUBSCRIPTION', 'OTHER']);
 export type ExpenseCategory = z.infer<typeof ExpenseCategory>;

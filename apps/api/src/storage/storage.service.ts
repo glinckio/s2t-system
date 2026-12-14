@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   CreateBucketCommand,
+  GetObjectCommand,
   HeadBucketCommand,
+  PutObjectCommand,
   PutBucketPolicyCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -103,6 +105,34 @@ export class StorageService implements OnModuleInit {
     if (!path || path.includes('..') || !/^tournament-rulebook\/\d{4}\/[\w-]+\.pdf$/.test(path)) {
       throw unprocessable('DOCUMENT_URL_NOT_ALLOWED', { url });
     }
+  }
+
+  /**
+   * Stores a file written by the API itself (e.g. WhatsApp receipts) under an unguessable
+   * key. These are read back only through admin endpoints, never linked publicly.
+   */
+  async putFile(prefix: string, body: Buffer, contentType: string): Promise<string> {
+    const extension =
+      contentType === 'application/pdf' ? 'pdf' : (contentType.split('/')[1] ?? 'bin');
+    const key = `${prefix}/${new Date().getUTCFullYear()}/${randomUUID()}.${extension}`;
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+    return key;
+  }
+
+  /** Reads a file stored with putFile. */
+  async getFile(key: string): Promise<Buffer> {
+    const res = await this.client.send(
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+    );
+    if (!res.Body) throw new Error(`empty object ${key}`);
+    return Buffer.from(await res.Body.transformToByteArray());
   }
 
   private async ensureDevBucket(): Promise<void> {

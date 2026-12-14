@@ -1,4 +1,5 @@
 import { personKey } from '../prizes/prize-pool.js';
+import { shiftMonth } from './month.js';
 
 /** A student as seen by the receipt matcher. */
 export interface ReceiptStudent {
@@ -87,7 +88,7 @@ function mentions(message: string, registeredName: string): boolean {
 }
 
 /** Area code + last 8 digits: survives "+55", formatting and the extra mobile 9. */
-function phoneKey(phone: string): string | null {
+export function phoneKey(phone: string): string | null {
   let digits = phone.replace(/\D/g, '');
   if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
   if (digits.length < 10) return null;
@@ -147,4 +148,46 @@ function decide(student: ReceiptStudent, by: ReceiptMatchedBy, amountCents: numb
     matchedBy: by,
     candidateIds: [student.id],
   };
+}
+
+/** How far back a receipt may settle an unpaid fee, and how far ahead it may prepay. */
+export const RECEIPT_MONTH_WINDOW = 2;
+
+/**
+ * Month a receipt pays for: the oldest unpaid month from `RECEIPT_MONTH_WINDOW` months
+ * before the payment (never before the student joined) up to the payment month; when all
+ * of those are paid, the next unpaid month ahead (prepayment). `null` when every month in
+ * the window is already paid, so the organizer decides.
+ */
+export function receiptMonth(input: {
+  paymentMonth: string;
+  joinedMonth: string;
+  paidMonths: readonly string[];
+}): string | null {
+  const paid = new Set(input.paidMonths);
+  const earliest = shiftMonth(input.paymentMonth, -RECEIPT_MONTH_WINDOW);
+  let month = input.joinedMonth > earliest ? input.joinedMonth : earliest;
+  if (month > input.paymentMonth) month = input.paymentMonth;
+  const last = shiftMonth(input.paymentMonth, RECEIPT_MONTH_WINDOW);
+  for (; month <= last; month = shiftMonth(month, 1)) {
+    if (!paid.has(month)) return month;
+  }
+  return null;
+}
+
+/**
+ * The receipt was paid to the organizer: the receiver name printed on it matches one of
+ * the accepted names, or the receiver Pix key equals one of the accepted keys (digits only
+ * for CPF/phone keys, case-insensitive otherwise).
+ */
+export function paidToUs(
+  receipt: { receiverName?: string | null; receiverKey?: string | null },
+  accepted: { names: readonly string[]; keys: readonly string[] },
+): boolean {
+  const name = receipt.receiverName?.trim();
+  if (name && accepted.names.some((n) => namesMatch(name, n))) return true;
+  const key = receipt.receiverKey?.trim();
+  if (!key) return false;
+  const norm = (k: string) => (/[a-z@]/i.test(k) ? k.trim().toLowerCase() : k.replace(/\D/g, ''));
+  return accepted.keys.some((k) => norm(k) !== '' && norm(k) === norm(key));
 }

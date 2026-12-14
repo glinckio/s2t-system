@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeMonth } from './finance.js';
 import { monthKeyOf, shiftMonth } from './month.js';
-import { matchReceipt, namesMatch, type ReceiptStudent } from './receipt-match.js';
+import {
+  matchReceipt,
+  namesMatch,
+  paidToUs,
+  receiptMonth,
+  type ReceiptStudent,
+} from './receipt-match.js';
 
 describe('monthKeyOf', () => {
   it('uses Brazil time', () => {
@@ -191,5 +197,63 @@ describe('matchReceipt', () => {
     );
     expect(match.status).toBe('UNMATCHED');
     expect(matchReceipt({ amountCents: 1 }, students).status).toBe('UNMATCHED');
+  });
+});
+
+describe('receiptMonth', () => {
+  it('settles the oldest unpaid month in the window', () => {
+    expect(
+      receiptMonth({ paymentMonth: '2026-12', joinedMonth: '2026-01', paidMonths: ['2026-10'] }),
+    ).toBe('2026-11');
+  });
+
+  it('never goes back before the student joined', () => {
+    expect(receiptMonth({ paymentMonth: '2026-12', joinedMonth: '2026-12', paidMonths: [] })).toBe(
+      '2026-12',
+    );
+  });
+
+  it('pays the current month when a student joins after paying', () => {
+    expect(receiptMonth({ paymentMonth: '2026-12', joinedMonth: '2027-01', paidMonths: [] })).toBe(
+      '2026-12',
+    );
+  });
+
+  it('prepays the next month when everything is paid', () => {
+    expect(
+      receiptMonth({
+        paymentMonth: '2026-12',
+        joinedMonth: '2026-01',
+        paidMonths: ['2026-10', '2026-11', '2026-12'],
+      }),
+    ).toBe('2027-01');
+  });
+
+  it('returns null when the whole window is paid', () => {
+    const paidMonths = ['2026-10', '2026-11', '2026-12', '2027-01', '2027-02'];
+    expect(receiptMonth({ paymentMonth: '2026-12', joinedMonth: '2026-01', paidMonths })).toBe(
+      null,
+    );
+  });
+});
+
+describe('paidToUs', () => {
+  const accepted = { names: ['Gabriel Linck'], keys: ['123.456.789-00', 'Aulas@S2T.com'] };
+
+  it('accepts the receiver name, even abbreviated', () => {
+    expect(paidToUs({ receiverName: 'GABRIEL L' }, accepted)).toBe(true);
+  });
+
+  it('accepts the Pix key, ignoring formatting and case', () => {
+    expect(paidToUs({ receiverName: 'Outro Nome', receiverKey: '12345678900' }, accepted)).toBe(
+      true,
+    );
+    expect(paidToUs({ receiverKey: 'aulas@s2t.com' }, accepted)).toBe(true);
+  });
+
+  it('rejects other receivers and empty data', () => {
+    expect(paidToUs({ receiverName: 'Maria Souza', receiverKey: '999' }, accepted)).toBe(false);
+    expect(paidToUs({}, accepted)).toBe(false);
+    expect(paidToUs({ receiverKey: '---' }, { names: [], keys: ['---'] })).toBe(false);
   });
 });

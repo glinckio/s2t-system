@@ -4,6 +4,16 @@ const booleanString = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
 
+const commaList = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
@@ -41,6 +51,25 @@ const EnvSchema = z.object({
 
   /** Cloudflare Turnstile secret. When empty, captcha is skipped (dev/test). */
   TURNSTILE_SECRET_KEY: z.string().optional(),
+
+  /**
+   * WhatsApp receipts (Evolution API v2). Off unless all four are set. The webhook must be
+   * registered on the instance as {API}/api/webhooks/evolution?token=EVOLUTION_WEBHOOK_TOKEN.
+   */
+  EVOLUTION_API_URL: z
+    .url()
+    .transform((v) => v.replace(/\/+$/, ''))
+    .optional(),
+  EVOLUTION_API_KEY: z.string().min(1).optional(),
+  EVOLUTION_INSTANCE: z.string().min(1).optional(),
+  EVOLUTION_WEBHOOK_TOKEN: z.string().min(24).optional(),
+  /** Reads receipts. Empty = receipts are stored and wait for a manual check. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  RECEIPT_MODEL: z.string().default('claude-opus-5-5'),
+  /** Names the organizer receives Pix under, comma separated ("Gabriel Linck"). */
+  PIX_RECEIVER_NAMES: commaList,
+  /** Pix keys of the organizer, comma separated (CPF, phone, e-mail or random key). */
+  PIX_RECEIVER_KEYS: commaList,
 });
 
 export type Env = z.infer<typeof EnvSchema>;

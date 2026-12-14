@@ -6,6 +6,7 @@ import type {
   Expense,
   FinanceSummary,
   LiveMatch,
+  PaymentReceipt,
   Prize,
   PrizePoolSummary,
   Student,
@@ -48,6 +49,7 @@ export const qk = {
   trainingClasses: ['admin', 'training', 'classes'] as const,
   students: ['admin', 'training', 'students'] as const,
   payments: (month: string) => ['admin', 'training', 'payments', month] as const,
+  receipts: ['admin', 'training', 'receipts'] as const,
   expenses: ['admin', 'training', 'expenses'] as const,
   financeSummary: (month: string) => ['admin', 'training', 'summary', month] as const,
 };
@@ -157,6 +159,14 @@ export const useStudentPayments = (month: string) =>
   useQuery({
     queryKey: qk.payments(month),
     queryFn: () => api.get<StudentPayment[]>(`/student-payments?month=${month}`),
+  });
+
+export const useReceipts = () =>
+  useQuery({
+    queryKey: qk.receipts,
+    queryFn: () => api.get<PaymentReceipt[]>('/receipts'),
+    // Receipts arrive from WhatsApp in the background.
+    refetchInterval: 30_000,
   });
 
 export const useExpenses = () =>
