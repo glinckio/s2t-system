@@ -115,7 +115,10 @@ export class ReceiptsService {
     try {
       const row = await this.prisma.paymentReceipt.findUnique({ where: { id } });
       if (!row || row.status === 'CONFIRMED') return;
-      if (!this.reader.enabled) return void (await this.review(id, 'AI_DISABLED'));
+      if (!this.reader.enabled) {
+        await this.review(id, 'AI_DISABLED');
+        return;
+      }
 
       let reading;
       try {
@@ -145,8 +148,14 @@ export class ReceiptsService {
         paidAt,
         transactionId: duplicate ? null : transactionId,
       });
-      if (duplicate) return void (await this.review(id, 'DUPLICATE'));
-      if (reading.amount_cents == null) return void (await this.review(id, 'UNREADABLE'));
+      if (duplicate) {
+        await this.review(id, 'DUPLICATE');
+        return;
+      }
+      if (reading.amount_cents == null) {
+        await this.review(id, 'UNREADABLE');
+        return;
+      }
 
       const accepted = { names: this.env.PIX_RECEIVER_NAMES, keys: this.env.PIX_RECEIVER_KEYS };
       const checkReceiver = accepted.names.length + accepted.keys.length > 0;
@@ -157,7 +166,8 @@ export class ReceiptsService {
           accepted,
         )
       ) {
-        return void (await this.review(id, 'WRONG_RECEIVER'));
+        await this.review(id, 'WRONG_RECEIVER');
+        return;
       }
 
       const students = await this.prisma.student.findMany({
@@ -182,7 +192,8 @@ export class ReceiptsService {
       );
       if (match.status !== 'MATCHED') {
         await this.update(id, { candidateIds: match.candidateIds, studentId: match.studentId });
-        return void (await this.review(id, match.status));
+        await this.review(id, match.status);
+        return;
       }
 
       const student = students.find((s) => s.id === match.studentId)!;
@@ -196,7 +207,10 @@ export class ReceiptsService {
         paidMonths: paid.map((p) => p.month),
       });
       await this.update(id, { studentId: student.id, candidateIds: [student.id], month });
-      if (!month) return void (await this.review(id, 'NO_OPEN_MONTH'));
+      if (!month) {
+        await this.review(id, 'NO_OPEN_MONTH');
+        return;
+      }
 
       try {
         await this.prisma.$transaction([

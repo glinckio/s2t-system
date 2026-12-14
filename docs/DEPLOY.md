@@ -95,6 +95,39 @@ Crie os arquivos a partir dos exemplos do repositório (`infra/edge/.env.example
 
 Esses arquivos ficam só na VPS: nunca vão para o git nem para o GitHub, e o deploy não mexe neles.
 
+### Comprovantes pelo WhatsApp (opcional)
+
+Desligado enquanto as variáveis `EVOLUTION_*` estiverem vazias. Para ligar em um ambiente:
+
+1. No `.env.prod` (ou `.env.staging`) da VPS, preencha:
+   - `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` (a chave global `AUTHENTICATION_API_KEY` do Evolution) e
+     `EVOLUTION_INSTANCE` (nome da instância conectada ao WhatsApp das aulas);
+   - `EVOLUTION_WEBHOOK_TOKEN`: `openssl rand -hex 24`;
+   - `ANTHROPIC_API_KEY` (console.anthropic.com → API Keys). Sem ela, os comprovantes ficam
+     guardados e esperam conferência manual;
+   - `PIX_RECEIVER_NAMES` (seu nome como aparece no comprovante) e/ou `PIX_RECEIVER_KEYS` (sua chave
+     Pix), separados por vírgula.
+2. Aplique sem esperar um deploy (o `.env` só é lido quando o container é recriado):
+
+   ```bash
+   cd /srv/s2t/app
+   docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.prod -p s2t-prod up -d api
+   ```
+
+3. No Evolution, aponte o webhook da instância para a API (só o evento `MESSAGES_UPSERT`):
+
+   ```bash
+   curl -X POST "$EVOLUTION_API_URL/webhook/set/$EVOLUTION_INSTANCE" \
+     -H "apikey: $EVOLUTION_API_KEY" -H 'Content-Type: application/json' \
+     -d '{"webhook":{"enabled":true,"url":"https://<PROD_HOST>/api/webhooks/evolution?token=<EVOLUTION_WEBHOOK_TOKEN>","byEvents":false,"base64":false,"events":["MESSAGES_UPSERT"]}}'
+   ```
+
+   Use `byEvents`/`base64` (não `webhookByEvents`/`webhookBase64`, que o Evolution 2.3 ignora).
+
+Só arquivos enviados do WhatsApp cadastrado de um aluno ativo são lidos. Os comprovantes ficam no
+mesmo bucket das fotos, em `receipts/`, mas o Caddy bloqueia o acesso público a essa pasta: só a
+tela de Alunos (admin) mostra os arquivos.
+
 ### No GitHub: acesso à VPS
 
 Settings → Secrets and variables → Actions:

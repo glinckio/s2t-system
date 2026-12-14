@@ -32,17 +32,22 @@ const PRESIGN_EXPIRES_SECONDS = 5 * 60;
 export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
   private readonly client: S3Client;
+  /** Server-side reads/writes (private files); same as `client` unless S3_INTERNAL_ENDPOINT. */
+  private readonly internal: S3Client;
 
   constructor(@Inject(ENV) private readonly env: Env) {
-    this.client = new S3Client({
-      region: env.S3_REGION,
-      endpoint: env.S3_ENDPOINT,
-      forcePathStyle: env.S3_FORCE_PATH_STYLE,
-      credentials: {
-        accessKeyId: env.S3_ACCESS_KEY_ID,
-        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-      },
-    });
+    const options = (endpoint: string | undefined) =>
+      new S3Client({
+        region: env.S3_REGION,
+        endpoint,
+        forcePathStyle: env.S3_FORCE_PATH_STYLE,
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        },
+      });
+    this.client = options(env.S3_ENDPOINT);
+    this.internal = env.S3_INTERNAL_ENDPOINT ? options(env.S3_INTERNAL_ENDPOINT) : this.client;
   }
 
   async onModuleInit(): Promise<void> {
@@ -115,7 +120,7 @@ export class StorageService implements OnModuleInit {
     const extension =
       contentType === 'application/pdf' ? 'pdf' : (contentType.split('/')[1] ?? 'bin');
     const key = `${prefix}/${new Date().getUTCFullYear()}/${randomUUID()}.${extension}`;
-    await this.client.send(
+    await this.internal.send(
       new PutObjectCommand({
         Bucket: this.env.S3_BUCKET,
         Key: key,
@@ -128,7 +133,7 @@ export class StorageService implements OnModuleInit {
 
   /** Reads a file stored with putFile. */
   async getFile(key: string): Promise<Buffer> {
-    const res = await this.client.send(
+    const res = await this.internal.send(
       new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
     );
     if (!res.Body) throw new Error(`empty object ${key}`);

@@ -29,6 +29,11 @@
 		reverse_proxy {args[0]}-garage:3900
 	}
 	handle_path /s2t-media/* {
+		# WhatsApp receipts share the bucket but are private: only the API reads them (admin route).
+		@private path /receipts/*
+		handle @private {
+			respond 404
+		}
 		@read method GET HEAD
 		handle @read {
 			header Cache-Control "public, max-age=31536000, immutable"

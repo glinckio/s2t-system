@@ -92,7 +92,7 @@ describe('WhatsApp receipts (e2e)', () => {
     vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
       if (!String(url).startsWith(EVOLUTION)) return realFetch(url, init);
       expect(String(url)).toBe(`${EVOLUTION}/chat/getBase64FromMediaMessage/aulas`);
-      expect((init?.headers as Record<string, string>).apikey).toBe('evo-key');
+      expect(init!.headers as Record<string, string>).toMatchObject({ apikey: 'evo-key' });
       return Response.json({ base64: Buffer.from('jpeg-bytes').toString('base64') });
     });
   });

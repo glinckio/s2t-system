@@ -19,6 +19,36 @@ describe('loadEnv', () => {
     expect(env.S3_PUBLIC_URL).toBe('http://localhost:9020/s2t-media');
   });
 
+  it('treats empty WhatsApp receipt variables as not set (compose passes "")', () => {
+    const env = loadEnv({
+      ...valid,
+      EVOLUTION_API_URL: '',
+      EVOLUTION_API_KEY: '',
+      EVOLUTION_INSTANCE: '',
+      EVOLUTION_WEBHOOK_TOKEN: '',
+      ANTHROPIC_API_KEY: '',
+      RECEIPT_MODEL: '',
+      PIX_RECEIVER_NAMES: '',
+    });
+    expect(env.EVOLUTION_API_URL).toBeUndefined();
+    expect(env.EVOLUTION_WEBHOOK_TOKEN).toBeUndefined();
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.RECEIPT_MODEL).toBe('claude-opus-5-5');
+    expect(env.PIX_RECEIVER_NAMES).toEqual([]);
+  });
+
+  it('reads the WhatsApp receipt settings', () => {
+    const env = loadEnv({
+      ...valid,
+      EVOLUTION_API_URL: 'https://evo.example.com/',
+      EVOLUTION_WEBHOOK_TOKEN: 't'.repeat(24),
+      PIX_RECEIVER_KEYS: ' 123.456.789-00 , aulas@s2t.com ',
+    });
+    expect(env.EVOLUTION_API_URL).toBe('https://evo.example.com');
+    expect(env.PIX_RECEIVER_KEYS).toEqual(['123.456.789-00', 'aulas@s2t.com']);
+    expect(() => loadEnv({ ...valid, EVOLUTION_WEBHOOK_TOKEN: 'short' })).toThrow();
+  });
+
   it('throws on missing required vars', () => {
     expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
   });
