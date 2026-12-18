@@ -15,6 +15,14 @@ ENV_FILE="infra/app/.env.${STACK}"
 [[ -f "$ENV_FILE" ]] || { echo "missing $ENV_FILE (copy infra/app/.env.example)"; exit 1; }
 [[ -f infra/edge/.env ]] || { echo "missing infra/edge/.env (copy infra/edge/.env.example)"; exit 1; }
 
+# The WhatsApp server (profile "whatsapp") must never start without its own API key.
+env_value() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | tr -d "\"'\r"; }
+if [[ ",$(env_value COMPOSE_PROFILES)," == *",whatsapp,"* ]]; then
+  key="$(env_value EVOLUTION_API_KEY)"
+  [[ ${#key} -ge 32 ]] || { echo "COMPOSE_PROFILES=whatsapp needs EVOLUTION_API_KEY (32+ chars, openssl rand -hex 32)"; exit 1; }
+  unset key
+fi
+
 compose() { docker compose -f infra/app/docker-compose.yml --env-file "$ENV_FILE" -p "s2t-$STACK" "$@"; }
 edge() { docker compose -f infra/edge/docker-compose.yml --env-file infra/edge/.env "$@"; }
 
