@@ -80,6 +80,16 @@ const EnvSchema = z.object({
   PIX_RECEIVER_NAMES: commaList,
   /** Pix keys of the organizer, comma separated (CPF, phone, e-mail or random key). */
   PIX_RECEIVER_KEYS: commaList,
+
+  /**
+   * Pix charges (Mercado Pago). Off unless the access token is set. Payments settle only
+   * through the webhook: register {API}/api/webhooks/mercadopago (topic "Order") and
+   * copy its secret signature to MERCADOPAGO_WEBHOOK_SECRET (required with the token).
+   */
+  MERCADOPAGO_ACCESS_TOKEN: optional(z.string().min(10)),
+  MERCADOPAGO_WEBHOOK_SECRET: optional(z.string().min(10)),
+  /** Mercado Pago requires a payer e-mail; used when the payer gave none. */
+  MERCADOPAGO_PAYER_EMAIL: optional(z.email()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -95,6 +105,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (parsed.data.SOCKET_REDIS_ADAPTER && !parsed.data.REDIS_URL) {
     throw new Error('REDIS_URL is required when SOCKET_REDIS_ADAPTER=true');
+  }
+  if (parsed.data.MERCADOPAGO_ACCESS_TOKEN) {
+    for (const name of ['MERCADOPAGO_PAYER_EMAIL', 'MERCADOPAGO_WEBHOOK_SECRET'] as const) {
+      if (!parsed.data[name]) {
+        throw new Error(`${name} is required when MERCADOPAGO_ACCESS_TOKEN is set`);
+      }
+    }
   }
   if (parsed.data.NODE_ENV === 'production') {
     if (!parsed.data.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production');

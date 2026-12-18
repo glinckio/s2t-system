@@ -128,6 +128,39 @@ Só arquivos enviados do WhatsApp cadastrado de um aluno ativo são lidos. Os co
 mesmo bucket das fotos, em `receipts/`, mas o Caddy bloqueia o acesso público a essa pasta: só a
 tela de Alunos (admin) mostra os arquivos.
 
+### Pix pelo Mercado Pago (opcional)
+
+Desligado enquanto `MERCADOPAGO_ACCESS_TOKEN` estiver vazio: as inscrições mostram só o texto de
+instruções de pagamento do torneio. Ligado, cada inscrição numa categoria com valor de inscrição
+recebe um Pix na tela final, enviado também por WhatsApp (só o código copia e cola) e por e-mail (se
+o atleta informou um). Pago o Pix, o Mercado Pago avisa pelo webhook, o time é confirmado sozinho e a
+tela do atleta mostra a confirmação na hora. Em **Cobranças** (admin) dá para gerar Pix avulsos.
+
+1. No Mercado Pago, em _Suas integrações_ → sua aplicação → _Credenciais de produção_, copie o
+   _Access Token_ para `MERCADOPAGO_ACCESS_TOKEN` (use as credenciais de teste no staging).
+2. `MERCADOPAGO_PAYER_EMAIL`: e-mail usado como pagador quando o atleta não informou um (o Mercado
+   Pago exige um), por exemplo o e-mail da organização.
+3. Em _Webhooks_ → _Configurar notificações_, cadastre `https://<PROD_HOST>/api/webhooks/mercadopago`
+   com o evento **Order (Mercado Pago)** e copie a _assinatura secreta_ para
+   `MERCADOPAGO_WEBHOOK_SECRET` (obrigatória: o pagamento só é confirmado pelo webhook). A
+   integração usa a API de Orders (`/v1/orders`), não a de Payments.
+4. Recrie o container da API como no passo 2 da seção anterior.
+
+**Teste sem gastar nada** (credenciais de teste, webhook de teste apontando para o staging): faça
+uma inscrição com o nome do responsável **APRO** (ex.: "APRO Silva"). O Mercado Pago aprova o Pix de
+teste sozinho, envia o webhook e o time é confirmado. Com outro nome o Pix de teste fica pendente
+até expirar.
+
+O WhatsApp e o e-mail que enviam o Pix são configurados no painel, em **Integrações**:
+
+- **WhatsApp**: com as variáveis `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE`
+  preenchidas, clique em _Conectar_ e leia o QR code no celular (WhatsApp → Aparelhos conectados).
+  Se `EVOLUTION_WEBHOOK_TOKEN` também estiver preenchido, o webhook dos comprovantes é cadastrado
+  sozinho (em `WEB_ORIGIN`).
+- **E-mail**: SMTP (ex.: Gmail `smtp.gmail.com`, porta 587, com senha de app) ou Resend (chave de
+  API, com o domínio do remetente verificado). A senha/chave fica cifrada no banco com uma chave
+  derivada de `JWT_ACCESS_SECRET`: se trocar esse segredo, digite a senha de novo.
+
 ### No GitHub: acesso à VPS
 
 Settings → Secrets and variables → Actions:

@@ -2,6 +2,10 @@
 
 import type {
   AuthUser,
+  Charge,
+  ChargeStatus,
+  MailSettings,
+  WhatsAppStatus,
   DisplaySettings,
   Expense,
   FinanceSummary,
@@ -52,6 +56,12 @@ export const qk = {
   receipts: ['admin', 'training', 'receipts'] as const,
   expenses: ['admin', 'training', 'expenses'] as const,
   financeSummary: (month: string) => ['admin', 'training', 'summary', month] as const,
+  charges: ['admin', 'charges'] as const,
+  chargesList: (status: ChargeStatus | 'ALL') => ['admin', 'charges', 'list', status] as const,
+  charge: (id: string) => ['admin', 'charges', 'one', id] as const,
+  billingStatus: ['admin', 'charges', 'status'] as const,
+  whatsapp: ['admin', 'settings', 'whatsapp'] as const,
+  mail: ['admin', 'settings', 'mail'] as const,
 };
 
 export const useMe = () =>
@@ -177,3 +187,34 @@ export const useFinanceSummary = (month: string) =>
     queryKey: qk.financeSummary(month),
     queryFn: () => api.get<FinanceSummary>(`/finance/summary?month=${month}`),
   });
+
+export const useCharges = (status: ChargeStatus | 'ALL') =>
+  useQuery({
+    queryKey: qk.chargesList(status),
+    queryFn: () => api.get<Charge[]>(status === 'ALL' ? '/charges' : `/charges?status=${status}`),
+  });
+
+export const useCharge = (id: string | null) =>
+  useQuery({
+    queryKey: qk.charge(id ?? ''),
+    queryFn: () => api.get<Charge>(`/charges/${id}`),
+    enabled: Boolean(id),
+  });
+
+export const useBillingStatus = () =>
+  useQuery({
+    queryKey: qk.billingStatus,
+    queryFn: () => api.get<{ enabled: boolean }>('/charges/status'),
+  });
+
+/** While the QR code is on screen, the state is checked every few seconds to see it linked. */
+export const useWhatsAppStatus = (waitingForPhone: boolean) =>
+  useQuery({
+    queryKey: qk.whatsapp,
+    queryFn: () => api.get<WhatsAppStatus>('/settings/whatsapp'),
+    refetchInterval: (query) =>
+      waitingForPhone && query.state.data?.state !== 'open' ? 3_000 : false,
+  });
+
+export const useMailSettings = () =>
+  useQuery({ queryKey: qk.mail, queryFn: () => api.get<MailSettings>('/settings/mail') });

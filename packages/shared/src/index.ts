@@ -14,3 +14,5 @@ export * from './api/public.js';
 export * from './api/admin.js';
 export * from './api/prize.js';
 export * from './api/training.js';
+export * from './api/billing.js';
+export * from './api/messaging.js';

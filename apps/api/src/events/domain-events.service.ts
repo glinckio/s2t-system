@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PrizeDrawnPayload } from '@s2t/shared';
+import type { ChargeUpdatedPayload, PrizeDrawnPayload } from '@s2t/shared';
 import { Subject, type Observable } from 'rxjs';
 
 /** State changes broadcast to realtime clients (wired to Socket.IO in stage 4). */
@@ -11,7 +11,8 @@ export type DomainEvent =
   | { type: 'schedule.updated'; tournamentId: string }
   | { type: 'draw.updated'; tournamentId: string; divisionId: string }
   | { type: 'prize.drawn'; payload: PrizeDrawnPayload }
-  | { type: 'prizes.changed'; tournamentId: string };
+  | { type: 'prizes.changed'; tournamentId: string }
+  | { type: 'charge.updated'; payload: ChargeUpdatedPayload };
 
 /**
  * In-process event bus. Services publish only AFTER their transaction commits,

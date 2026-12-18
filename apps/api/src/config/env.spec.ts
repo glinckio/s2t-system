@@ -63,4 +63,31 @@ describe('loadEnv', () => {
       /TURNSTILE/,
     );
   });
+
+  it('treats empty billing variables as not set (compose passes "")', () => {
+    const env = loadEnv({
+      ...valid,
+      MERCADOPAGO_ACCESS_TOKEN: '',
+      MERCADOPAGO_WEBHOOK_SECRET: '',
+      MERCADOPAGO_PAYER_EMAIL: '',
+    });
+    expect(env.MERCADOPAGO_ACCESS_TOKEN).toBeUndefined();
+    expect(env.MERCADOPAGO_PAYER_EMAIL).toBeUndefined();
+  });
+
+  it('requires the payer e-mail and the webhook secret when Mercado Pago is on', () => {
+    const token = { ...valid, MERCADOPAGO_ACCESS_TOKEN: 'TEST-123456789' };
+    expect(() => loadEnv({ ...token, MERCADOPAGO_WEBHOOK_SECRET: 'secret-secret' })).toThrow(
+      /MERCADOPAGO_PAYER_EMAIL/,
+    );
+    expect(() => loadEnv({ ...token, MERCADOPAGO_PAYER_EMAIL: 'pix@s2t.com.br' })).toThrow(
+      /MERCADOPAGO_WEBHOOK_SECRET/,
+    );
+    const env = loadEnv({
+      ...token,
+      MERCADOPAGO_PAYER_EMAIL: 'pix@s2t.com.br',
+      MERCADOPAGO_WEBHOOK_SECRET: 'secret-secret',
+    });
+    expect(env.MERCADOPAGO_PAYER_EMAIL).toBe('pix@s2t.com.br');
+  });
 });
