@@ -95,34 +95,55 @@ Crie os arquivos a partir dos exemplos do repositório (`infra/edge/.env.example
 
 Esses arquivos ficam só na VPS: nunca vão para o git nem para o GitHub, e o deploy não mexe neles.
 
-### Comprovantes pelo WhatsApp (opcional)
+### WhatsApp: Pix e comprovantes (opcional)
 
-Desligado enquanto as variáveis `EVOLUTION_*` estiverem vazias. Para ligar em um ambiente:
+Desligado enquanto `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE` estiverem vazias.
+O servidor de WhatsApp (Evolution API) roda no próprio stack, no serviço `evolution`, ligado pelo
+perfil `whatsapp`. Ele não abre porta para a internet: só a API fala com ele, em
+`http://evolution:8080`. As tabelas dele ficam no schema `evolution` do banco do app, então o dump
+diário guarda também a sessão do WhatsApp. Conversas, contatos e mensagens não são guardados.
+
+Para ligar em um ambiente:
 
 1. No `.env.prod` (ou `.env.staging`) da VPS, preencha:
-   - `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` (a chave global `AUTHENTICATION_API_KEY` do Evolution) e
-     `EVOLUTION_INSTANCE` (nome da instância conectada ao WhatsApp das aulas);
-   - `EVOLUTION_WEBHOOK_TOKEN`: `openssl rand -hex 24`;
-   - `ANTHROPIC_API_KEY` (console.anthropic.com → API Keys). Sem ela, os comprovantes ficam
-     guardados e esperam conferência manual;
+
+   ```bash
+   COMPOSE_PROFILES=whatsapp
+   EVOLUTION_API_URL=http://evolution:8080
+   EVOLUTION_API_KEY=<openssl rand -hex 32>     # vira também a chave do servidor Evolution
+   EVOLUTION_INSTANCE=s2t
+   EVOLUTION_WEBHOOK_TOKEN=<openssl rand -hex 24> # só para ler comprovantes das aulas
+   ```
+
+   Para os comprovantes, preencha também:
+   - `ANTHROPIC_API_KEY` (console.anthropic.com → API Keys). Sem ela, os comprovantes ficam guardados
+     e esperam conferência manual.
    - `PIX_RECEIVER_NAMES` (seu nome como aparece no comprovante) e/ou `PIX_RECEIVER_KEYS` (sua chave
      Pix), separados por vírgula.
-2. Aplique sem esperar um deploy (o `.env` só é lido quando o container é recriado):
+
+   O deploy recusa `COMPOSE_PROFILES=whatsapp` sem uma `EVOLUTION_API_KEY` de 32+ caracteres.
+
+2. Aplique sem esperar um deploy (o `.env` só é lido quando o container é recriado). As imagens do
+   app vêm do GHCR com a tag do último deploy; a do Evolution vem do Docker Hub:
 
    ```bash
    cd /srv/s2t/app
-   docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.prod -p s2t-prod up -d api
+   export IMAGE_REGISTRY=ghcr.io/glinckio
+   export IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' s2t-prod-api-1 | cut -d: -f2)
+   docker compose -f infra/app/docker-compose.yml --env-file infra/app/.env.prod -p s2t-prod up -d --no-build
    ```
 
-3. No Evolution, aponte o webhook da instância para a API (só o evento `MESSAGES_UPSERT`):
+   Sem `IMAGE_REGISTRY`/`IMAGE_TAG` e `--no-build`, o Compose tenta montar as imagens a partir do
+   código, que não existe na VPS (`lstat /srv/s2t/app/apps: no such file or directory`).
 
-   ```bash
-   curl -X POST "$EVOLUTION_API_URL/webhook/set/$EVOLUTION_INSTANCE" \
-     -H "apikey: $EVOLUTION_API_KEY" -H 'Content-Type: application/json' \
-     -d '{"webhook":{"enabled":true,"url":"https://<PROD_HOST>/api/webhooks/evolution?token=<EVOLUTION_WEBHOOK_TOKEN>","byEvents":false,"base64":false,"events":["MESSAGES_UPSERT"]}}'
-   ```
+3. No painel, em **Integrações → WhatsApp**, clique em _Conectar_ e leia o QR code no celular
+   (WhatsApp → Aparelhos conectados). Com `EVOLUTION_WEBHOOK_TOKEN` preenchido, o webhook dos
+   comprovantes (`https://<PUBLIC_HOST>/api/webhooks/evolution?token=…`, evento `MESSAGES_UPSERT`)
+   é cadastrado sozinho na instância.
 
-   Use `byEvents`/`base64` (não `webhookByEvents`/`webhookBase64`, que o Evolution 2.3 ignora).
+Se a sessão cair (celular trocado, WhatsApp desconectado), basta conectar de novo pelo mesmo botão.
+Para usar um Evolution de fora em vez do serviço do stack, deixe `COMPOSE_PROFILES` vazio e aponte
+`EVOLUTION_API_URL` para ele; a chave é a `AUTHENTICATION_API_KEY` daquele servidor.
 
 Só arquivos enviados do WhatsApp cadastrado de um aluno ativo são lidos. Os comprovantes ficam no
 mesmo bucket das fotos, em `receipts/`, mas o Caddy bloqueia o acesso público a essa pasta: só a
@@ -144,7 +165,7 @@ tela do atleta mostra a confirmação na hora. Em **Cobranças** (admin) dá par
    com o evento **Order (Mercado Pago)** e copie a _assinatura secreta_ para
    `MERCADOPAGO_WEBHOOK_SECRET` (obrigatória: o pagamento só é confirmado pelo webhook). A
    integração usa a API de Orders (`/v1/orders`), não a de Payments.
-4. Recrie o container da API como no passo 2 da seção anterior.
+4. Recrie os containers como no passo 2 da seção anterior (WhatsApp).
 
 **Teste sem gastar nada** (credenciais de teste, webhook de teste apontando para o staging): faça
 uma inscrição com o nome do responsável **APRO** (ex.: "APRO Silva"). O Mercado Pago aprova o Pix de
@@ -153,10 +174,8 @@ até expirar.
 
 O WhatsApp e o e-mail que enviam o Pix são configurados no painel, em **Integrações**:
 
-- **WhatsApp**: com as variáveis `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE`
-  preenchidas, clique em _Conectar_ e leia o QR code no celular (WhatsApp → Aparelhos conectados).
-  Se `EVOLUTION_WEBHOOK_TOKEN` também estiver preenchido, o webhook dos comprovantes é cadastrado
-  sozinho (em `WEB_ORIGIN`).
+- **WhatsApp**: ligue o servidor como na seção _WhatsApp: Pix e comprovantes_, clique em
+  _Conectar_ e leia o QR code no celular (WhatsApp → Aparelhos conectados).
 - **E-mail**: SMTP (ex.: Gmail `smtp.gmail.com`, porta 587, com senha de app) ou Resend (chave de
   API, com o domínio do remetente verificado). A senha/chave fica cifrada no banco com uma chave
   derivada de `JWT_ACCESS_SECRET`: se trocar esse segredo, digite a senha de novo.
