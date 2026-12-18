@@ -10,6 +10,8 @@ import type {
 import { Phone } from '@s2t/shared';
 import {
   CheckIcon,
+  ExternalLinkIcon,
+  MessageCircleIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
@@ -24,7 +26,7 @@ import { MoneyInput, parseMoney } from '@/components/admin/money-input';
 import { MonthPicker, useMonth } from '@/components/admin/month-picker';
 import { PageHeader } from '@/components/admin/page-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -59,6 +61,7 @@ import {
 } from '@/lib/format';
 import { useApiMutation } from '@/lib/use-api-mutation';
 import { messages } from '@/messages/pt-BR';
+import { receiptFileUrl, ReceiptsReview } from './receipts-review';
 
 const tr = messages.admin.training;
 const t = tr.students;
@@ -67,6 +70,8 @@ type StatusFilter = 'ALL' | 'PENDING' | 'PAID';
 
 const PAID_BADGE =
   'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 cursor-pointer';
+const TO_CHECK_BADGE =
+  'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer';
 
 export function StudentsScreen() {
   const [month, setMonth] = useMonth();
@@ -149,6 +154,8 @@ export function StudentsScreen() {
           </div>
         )}
       </div>
+
+      <ReceiptsReview students={students.data ?? []} />
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
@@ -315,9 +322,15 @@ function StudentRow({
             payment={payment}
             trigger={
               <button type="button" className="flex flex-col items-start gap-0.5 text-left">
-                <Badge className={PAID_BADGE}>
-                  <CheckIcon /> {t.paid}
-                </Badge>
+                {payment.receiptId && !payment.verifiedAt ? (
+                  <Badge className={TO_CHECK_BADGE} title={t.toCheckHint}>
+                    <MessageCircleIcon /> {t.toCheck}
+                  </Badge>
+                ) : (
+                  <Badge className={PAID_BADGE}>
+                    <CheckIcon /> {t.paid}
+                  </Badge>
+                )}
                 <span className="text-muted-foreground text-xs">
                   {payment.amountCents !== student.monthlyFeeCents
                     ? t.paidDifferent(formatMoney(payment.amountCents))
@@ -408,6 +421,11 @@ function PaymentDialog({
     success: t.paymentUndone,
     onSuccess: () => setOpen(false),
   });
+  const verify = useApiMutation(() => api.post(`${url}/verify`), {
+    invalidate: [qk.training],
+    success: t.verified,
+    onSuccess: () => setOpen(false),
+  });
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -440,6 +458,30 @@ function PaymentDialog({
         <DialogHeader>
           <DialogTitle>{t.paymentTitle(student.name, formatMonth(month))}</DialogTitle>
         </DialogHeader>
+        {payment.receiptId && (
+          <div className="bg-muted/60 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm">
+            <span>{payment.verifiedAt ? t.fromReceipt : t.toCheckHint}</span>
+            <div className="flex gap-2">
+              <a
+                href={receiptFileUrl(payment.receiptId)}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+              >
+                <ExternalLinkIcon /> {t.viewReceipt}
+              </a>
+              {!payment.verifiedAt && (
+                <Button
+                  size="sm"
+                  disabled={verify.isPending}
+                  onClick={() => verify.mutate(undefined)}
+                >
+                  <CheckIcon /> {t.verify}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
         <form id={formId} className="flex flex-col gap-4" onSubmit={submit} noValidate>
           <div className="grid grid-cols-2 gap-3">
             <Field
@@ -472,7 +514,7 @@ function PaymentDialog({
             />
           </Field>
         </form>
-        <FormError error={save.error ?? undo.error} />
+        <FormError error={save.error ?? undo.error ?? verify.error} />
         <DialogFooter className="sm:justify-between">
           <Button
             variant="outline"
@@ -503,6 +545,7 @@ function StudentDialog({
   const initial = () => ({
     name: student?.name ?? '',
     phone: student?.phone ?? '',
+    payerNames: student?.payerNames.join(', ') ?? '',
     fee: toMoneyInput(student?.monthlyFeeCents),
     classIds: student?.classIds ?? [],
     active: student?.active ?? true,
@@ -534,6 +577,10 @@ function StudentDialog({
     save.mutate({
       name: form.name.trim(),
       phone: form.phone.trim() || null,
+      payerNames: form.payerNames
+        .split(',')
+        .map((n) => n.trim())
+        .filter(Boolean),
       monthlyFeeCents: feeCents,
       classIds: form.classIds,
       active: form.active,
@@ -591,7 +638,19 @@ function StudentDialog({
               />
             </Field>
           </div>
-          <p className="text-muted-foreground -mt-2 text-xs">{t.feeHint}</p>
+          <p className="text-muted-foreground -mt-2 text-xs">
+            {t.feeHint} {t.phoneHint}
+          </p>
+          <Field id={`${formId}-payers`} label={`${t.payerNames} (${messages.common.optional})`}>
+            <Input
+              id={`${formId}-payers`}
+              autoComplete="off"
+              placeholder="Maria Souza, João Souza"
+              value={form.payerNames}
+              onChange={(e) => set('payerNames', e.target.value)}
+            />
+          </Field>
+          <p className="text-muted-foreground -mt-2 text-xs">{t.payerNamesHint}</p>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">{t.classes}</legend>
             <p className="text-muted-foreground text-xs">

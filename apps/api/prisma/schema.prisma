@@ -93,6 +93,7 @@ model User {
   scoreAudits    ScoreAudit[]
   assignedCourts Court[]        @relation("CourtScorekeeper")
   refreshTokens  RefreshToken[]
+  charges        Charge[]
 
   @@map("users")
 }
@@ -246,6 +247,7 @@ model Team {
   matchesAsA         Match[]      @relation("MatchTeamA")
   matchesAsB         Match[]      @relation("MatchTeamB")
   matchesWon         Match[]      @relation("MatchWinner")
+  charges            Charge[]
 
   @@unique([divisionId, name])
   @@index([divisionId, registrationStatus])
@@ -442,17 +444,17 @@ enum ExpenseCategory {
 
 /// A weekly volleyball training class ("turma") at the partner venue.
 model TrainingClass {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  name           String
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
   /// 0 = Sunday … 6 = Saturday.
-  weekdays       Int[]
+  weekdays  Int[]
   /// "HH:MM"
-  startTime      String   @map("start_time")
-  endTime        String?  @map("end_time")
-  active         Boolean  @default(true)
-  notes          String?
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  startTime String   @map("start_time")
+  endTime   String?  @map("end_time")
+  active    Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   students      StudentClass[]
   courtPayments BillPayment[]
@@ -464,6 +466,8 @@ model Student {
   id              String   @id @default(uuid(7)) @db.Uuid
   name            String
   phone           String?
+  /// Other names that pay for this student (parent, partner...), for receipt matching.
+  payerNames      String[] @default([]) @map("payer_names")
   /// Fee charged every month, in cents (one fee, no matter how many classes).
   monthlyFeeCents Int      @map("monthly_fee_cents")
   active          Boolean  @default(true)
@@ -473,6 +477,7 @@ model Student {
 
   classes  StudentClass[]
   payments StudentPayment[]
+  receipts PaymentReceipt[]
 
   @@map("students")
 }
@@ -492,17 +497,22 @@ model StudentClass {
 
 /// Monthly fee paid by a student. One per student per month.
 model StudentPayment {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  studentId   String   @map("student_id") @db.Uuid
+  id          String    @id @default(uuid(7)) @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
   /// "YYYY-MM"
   month       String
-  amountCents Int      @map("amount_cents")
-  paidAt      DateTime @default(now()) @map("paid_at")
+  amountCents Int       @map("amount_cents")
+  paidAt      DateTime  @default(now()) @map("paid_at")
   notes       String?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  /// Set when the payment was registered from a WhatsApp receipt.
+  receiptId   String?   @unique @map("receipt_id") @db.Uuid
+  /// Receipt payments start unverified; the organizer checks them against the bank statement.
+  verifiedAt  DateTime? @map("verified_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  receipt PaymentReceipt? @relation(fields: [receiptId], references: [id], onDelete: SetNull)
 
   @@unique([studentId, month])
   @@index([month])
@@ -545,4 +555,109 @@ model BillPayment {
   @@unique([classId, month])
   @@index([month])
   @@map("bill_payments")
+}
+
+enum ReceiptStatus {
+  /// Stored, waiting for the AI reading.
+  PENDING
+  /// Read and turned into a student payment.
+  CONFIRMED
+  /// Read but not settled automatically: the organizer decides.
+  REVIEW
+  /// Not a Pix receipt, or dismissed by the organizer.
+  IGNORED
+  /// The AI reading failed; can be retried.
+  FAILED
+}
+
+/// A file (image/PDF) a student sent on WhatsApp, and what was read from it.
+model PaymentReceipt {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  /// WhatsApp message id: the same message is never stored twice.
+  messageId     String        @unique @map("message_id")
+  senderPhone   String        @map("sender_phone")
+  senderName    String?       @map("sender_name")
+  /// Caption or text sent with the file.
+  message       String?
+  /// Object key in the private storage bucket path.
+  fileKey       String        @map("file_key")
+  mimeType      String        @map("mime_type")
+  status        ReceiptStatus @default(PENDING)
+  /// Why it went to REVIEW/IGNORED/FAILED (English code, translated by the web).
+  reason        String?
+  payerName     String?       @map("payer_name")
+  receiverName  String?       @map("receiver_name")
+  receiverKey   String?       @map("receiver_key")
+  amountCents   Int?          @map("amount_cents")
+  paidAt        DateTime?     @map("paid_at")
+  /// Pix end-to-end id: one receipt settles one fee.
+  transactionId String?       @unique @map("transaction_id")
+  /// Students that fit, for the organizer to choose from.
+  candidateIds  String[]      @default([]) @map("candidate_ids") @db.Uuid
+  studentId     String?       @map("student_id") @db.Uuid
+  /// Month the receipt was applied to (or suggested for).
+  month         String?
+  receivedAt    DateTime      @map("received_at")
+  analyzedAt    DateTime?     @map("analyzed_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  student Student?        @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  payment StudentPayment?
+
+  @@index([status])
+  @@map("payment_receipts")
+}
+
+// ─── Billing (Pix on Mercado Pago) ───────────────────────────────────────────
+
+enum ChargeStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum ChargeKind {
+  /// Generated by the organizer, for anything.
+  MANUAL
+  /// Entry fee of a public registration (paying it confirms the team).
+  TEAM_REGISTRATION
+}
+
+/// A Pix charge created on Mercado Pago. The provider is the source of truth for its status.
+model Charge {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  kind              ChargeKind
+  description       String
+  amountCents       Int          @map("amount_cents")
+  payerName         String       @map("payer_name")
+  payerEmail        String?      @map("payer_email")
+  payerPhone        String?      @map("payer_phone")
+  status            ChargeStatus @default(PENDING)
+  /// Mercado Pago payment id.
+  providerPaymentId String?      @unique @map("provider_payment_id")
+  /// Pix "copia e cola".
+  pixCode           String?      @map("pix_code")
+  /// QR code PNG, base64.
+  pixQrBase64       String?      @map("pix_qr_base64")
+  ticketUrl         String?      @map("ticket_url")
+  expiresAt         DateTime     @map("expires_at")
+  paidAt            DateTime?    @map("paid_at")
+  /// Last time the status was read from Mercado Pago (creation or webhook).
+  syncedAt          DateTime?    @map("synced_at")
+  whatsappSentAt    DateTime?    @map("whatsapp_sent_at")
+  emailSentAt       DateTime?    @map("email_sent_at")
+  teamId            String?      @map("team_id") @db.Uuid
+  createdById       String?      @map("created_by_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  team      Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([teamId])
+  @@map("charges")
 }

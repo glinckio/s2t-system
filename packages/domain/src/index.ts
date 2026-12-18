@@ -16,3 +16,4 @@ export * from './prizes/prize-pool.js';
 export * from './training/month.js';
 export * from './training/finance.js';
 export * from './training/receipt-match.js';
+export * from './billing/pix.js';

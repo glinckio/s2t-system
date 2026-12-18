@@ -69,6 +69,12 @@ export class LivePublisher implements OnModuleInit, OnModuleDestroy {
           tournamentId: event.tournamentId,
         });
         break;
+      case 'charge.updated':
+        this.room(SocketRoom.charge(event.payload.chargeId)).emit(
+          SocketEvent.chargeUpdated,
+          event.payload,
+        );
+        break;
       case 'tournament.updated':
       case 'schedule.updated':
       case 'draw.updated':

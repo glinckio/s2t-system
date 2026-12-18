@@ -61,16 +61,47 @@ export class StudentsService {
       paidAt: input.paidAt ? new Date(input.paidAt) : new Date(),
       notes: input.notes ?? null,
     };
+    // Typed in by the organizer: nothing left to check against the statement.
     return this.prisma.studentPayment.upsert({
       where: { studentId_month: { studentId, month } },
-      create: { studentId, month, ...data },
-      update: data,
+      create: { studentId, month, ...data, verifiedAt: new Date() },
+      update: { ...data, verifiedAt: new Date() },
     });
   }
 
-  /** Back to pending (payment registered by mistake). */
+  /**
+   * Back to pending (payment registered by mistake). A payment that came from a WhatsApp
+   * receipt sends the receipt back to the organizer's review list.
+   */
   async unpay(studentId: string, month: string): Promise<void> {
-    await this.prisma.studentPayment.deleteMany({ where: { studentId, month } });
+    const payment = await this.prisma.studentPayment.findUnique({
+      where: { studentId_month: { studentId, month } },
+      select: { id: true, receiptId: true },
+    });
+    if (!payment) return;
+    await this.prisma.$transaction([
+      this.prisma.studentPayment.delete({ where: { id: payment.id } }),
+      ...(payment.receiptId
+        ? [
+            this.prisma.paymentReceipt.update({
+              where: { id: payment.receiptId },
+              data: { status: 'REVIEW', reason: 'UNDONE' },
+            }),
+          ]
+        : []),
+    ]);
+  }
+
+  /** The organizer found the payment in the bank statement. */
+  async verify(studentId: string, month: string) {
+    const payment = await this.prisma.studentPayment.findUnique({
+      where: { studentId_month: { studentId, month } },
+    });
+    if (!payment) throw notFound('studentPayment');
+    return this.prisma.studentPayment.update({
+      where: { id: payment.id },
+      data: { verifiedAt: payment.verifiedAt ?? new Date() },
+    });
   }
 
   /** Distinct class ids, all existing (404 otherwise). */
@@ -87,6 +118,7 @@ interface Row {
   id: string;
   name: string;
   phone: string | null;
+  payerNames: string[];
   monthlyFeeCents: number;
   active: boolean;
   notes: string | null;

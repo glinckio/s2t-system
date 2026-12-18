@@ -8,25 +8,30 @@ import {
   validateRoster,
 } from '@s2t/domain';
 import {
+  type ChargeUpdatedPayload,
   ContactInput,
   type FeaturedResponse,
   type Gender,
   PlayerInput,
+  type PublicCharge,
   type PublicDivision,
   type PublicTournament,
+  type RegistrationResult,
 } from '@s2t/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
-import { type FormEvent, useCallback, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { FormError } from '@/components/admin/form-error';
+import { PixCode } from '@/components/pix-code';
 import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/public/turnstile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
+import { getLiveSocket } from '@/lib/live/socket';
 import { LegalDialog } from '@/components/public/legal-document';
 import { TournamentDeadlines } from '@/components/public/tournament-deadlines';
 import { divisionLabel, formatDeadline } from '@/lib/format';
@@ -65,13 +70,6 @@ const Schema = z.object({
   website: z.string().max(0),
 });
 type Values = z.infer<typeof Schema>;
-
-interface RegistrationResult {
-  teamId: string;
-  status: string;
-  registrationInstructions: string | null;
-  paymentDeadline: string | null;
-}
 
 type Step = 'division' | 'team' | 'players' | 'review';
 
@@ -197,8 +195,12 @@ function Success({
       <p className="font-marker text-brand-ink animate-poster-pop origin-left text-3xl">
         {t.cheer}
       </p>
-      <p className="text-muted-foreground max-w-xl text-base">{t.successBody}</p>
-      {(result.registrationInstructions || result.paymentDeadline) && (
+      {result.charge ? (
+        <PixPayment initial={result.charge} />
+      ) : (
+        <p className="text-muted-foreground max-w-xl text-base">{t.successBody}</p>
+      )}
+      {!result.charge && (result.registrationInstructions || result.paymentDeadline) && (
         <div className="bg-ink flex flex-col gap-2 p-6 text-white">
           <p className="poster-cond text-sun text-xs">{t.paymentInstructions}</p>
           {result.paymentDeadline && (
@@ -212,6 +214,65 @@ function Success({
         </div>
       )}
     </RegisterFrame>
+  );
+}
+
+/**
+ * The entry fee Pix. Mercado Pago's webhook settles it; the screen hears it on the
+ * charge's socket room (and reloads once after a reconnect, in case it was missed).
+ */
+function PixPayment({ initial }: { initial: PublicCharge }) {
+  const charge = useQuery({
+    queryKey: ['public', 'charge', initial.id],
+    queryFn: () => api.get<PublicCharge>(`/public/charges/${initial.id}`),
+    initialData: initial,
+    staleTime: Infinity,
+  });
+  const queryClient = useQueryClient();
+  const { refetch } = charge;
+
+  useEffect(() => {
+    const socket = getLiveSocket();
+    const room = { chargeId: initial.id };
+    const subscribe = () => socket.emit('subscribe', room, () => undefined);
+    const onConnect = () => {
+      subscribe();
+      void refetch();
+    };
+    const onUpdate = (payload: ChargeUpdatedPayload) => {
+      if (payload.chargeId !== initial.id) return;
+      queryClient.setQueryData<PublicCharge>(['public', 'charge', initial.id], (old) =>
+        old ? { ...old, status: payload.status, paidAt: payload.paidAt } : old,
+      );
+    };
+    socket.on('connect', onConnect);
+    socket.on('charge.updated', onUpdate);
+    if (socket.connected) subscribe();
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('charge.updated', onUpdate);
+      socket.emit('unsubscribe', room, () => undefined);
+    };
+  }, [initial.id, queryClient, refetch]);
+  const data = charge.data;
+
+  if (data.status === 'PAID') {
+    return (
+      <div className="bg-ink flex flex-col gap-2 p-6 text-white" role="status">
+        <p className="poster-cond text-sun text-2xl">{t.pixPaidTitle}</p>
+        <p>{t.pixPaidBody}</p>
+      </div>
+    );
+  }
+  if (data.status !== 'PENDING') {
+    return <p className="text-muted-foreground max-w-xl text-base">{t.pixClosed}</p>;
+  }
+  return (
+    <div className="bg-ink flex flex-col gap-4 p-6 text-white">
+      <p className="poster-cond text-sun text-xs">{t.pixTitle}</p>
+      <p className="max-w-xl text-sm opacity-80">{t.pixBody}</p>
+      <PixCode charge={data} />
+    </div>
   );
 }
 

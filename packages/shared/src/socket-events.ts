@@ -15,6 +15,8 @@ export const SOCKET_NAMESPACE = '/live';
 export const SocketRoom = {
   home: () => 'home',
   tournament: (tournamentId: string) => `tournament:${tournamentId}`,
+  /** One Pix charge: the payer's screen learns it was paid (Mercado Pago webhook). */
+  charge: (chargeId: string) => `charge:${chargeId}`,
 } as const;
 
 /** Client → server. */
@@ -26,6 +28,7 @@ export const ClientEvent = {
 export const SubscribeRequest = z.union([
   z.object({ home: z.literal(true) }),
   z.object({ tournamentId: z.uuid() }),
+  z.object({ chargeId: z.uuid() }),
 ]);
 export type SubscribeRequest = z.infer<typeof SubscribeRequest>;
 
@@ -39,6 +42,7 @@ export const SocketEvent = {
   standingsUpdated: 'standings.updated',
   prizeDrawn: 'prize.drawn',
   prizesChanged: 'prizes.changed',
+  chargeUpdated: 'charge.updated',
 } as const;
 export type SocketEvent = (typeof SocketEvent)[keyof typeof SocketEvent];
 
@@ -134,6 +138,14 @@ export interface ServerToClientEvents {
   'standings.updated': (payload: StandingsUpdatedPayload) => void;
   'prize.drawn': (payload: PrizeDrawnPayload) => void;
   'prizes.changed': (payload: PrizesChangedPayload) => void;
+  'charge.updated': (payload: ChargeUpdatedPayload) => void;
+}
+
+/** A Pix charge changed status (sent to its own room only). */
+export interface ChargeUpdatedPayload {
+  chargeId: string;
+  status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
+  paidAt: string | null;
 }
 
 export interface ClientToServerEvents {

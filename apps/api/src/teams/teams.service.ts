@@ -276,7 +276,7 @@ function toPlayerCreates(players: PlayerInput[]) {
  * division row is locked first, so two confirmations racing for the last spot cannot
  * both pass.
  */
-async function assertFreeSpot(
+export async function assertFreeSpot(
   tx: Prisma.TransactionClient,
   divisionId: string,
   maxTeams: number,

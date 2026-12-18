@@ -61,7 +61,8 @@ export class LiveGateway {
 function roomFor(body: unknown): string | null {
   const parsed = SubscribeRequest.safeParse(body);
   if (!parsed.success) return null;
-  return 'home' in parsed.data
-    ? SocketRoom.home()
-    : SocketRoom.tournament(parsed.data.tournamentId);
+  const request = parsed.data;
+  if ('home' in request) return SocketRoom.home();
+  if ('chargeId' in request) return SocketRoom.charge(request.chargeId);
+  return SocketRoom.tournament(request.tournamentId);
 }

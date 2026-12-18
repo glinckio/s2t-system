@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { acceptsRegistrations } from '@s2t/domain';
-import type { PublicRegistrationRequest } from '@s2t/shared';
+import { Injectable, Logger } from '@nestjs/common';
+import { acceptsRegistrations, registrationPixExpiration } from '@s2t/domain';
+import type { PublicCharge, PublicRegistrationRequest, RegistrationResult } from '@s2t/shared';
+import { BillingService } from '../billing/billing.service.js';
 import { conflict, notFound } from '../common/app-exception.js';
 import { matchViewSelect } from '../competition/competition-queries.service.js';
 import { computeDivisionStandings } from '../competition/standings.service.js';
@@ -62,11 +63,14 @@ const publicTournamentSelect = {
 
 @Injectable()
 export class PublicService {
+  private readonly logger = new Logger(PublicService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly tournaments: TournamentsService,
     private readonly teams: TeamsService,
     private readonly captcha: CaptchaService,
+    private readonly billing: BillingService,
   ) {}
 
   /** Snapshot for the home page (tournament chosen by the admin), or null. */
@@ -111,13 +115,18 @@ export class PublicService {
     return { ...tournament, divisions };
   }
 
-  async register(slug: string, input: PublicRegistrationRequest, remoteIp: string | undefined) {
+  async register(
+    slug: string,
+    input: PublicRegistrationRequest,
+    remoteIp: string | undefined,
+  ): Promise<RegistrationResult> {
     await this.captcha.verify(input.captchaToken, remoteIp);
 
     const tournament = await this.prisma.tournament.findUnique({
       where: { slug },
       select: {
         id: true,
+        name: true,
         status: true,
         registrationDeadline: true,
         paymentDeadline: true,
@@ -144,11 +153,57 @@ export class PublicService {
       termsAcceptedAt: acceptedAt,
     });
 
+    const charge = await this.entryFeeCharge(team, tournament, input);
     return {
       teamId: team.id,
       status: team.registrationStatus,
       registrationInstructions: tournament.registrationInstructions,
-      paymentDeadline: tournament.paymentDeadline,
+      paymentDeadline: tournament.paymentDeadline?.toISOString() ?? null,
+      charge,
     };
+  }
+
+  /**
+   * Pix for the division's entry fee, sent to the contact on WhatsApp/e-mail too. The
+   * registration never fails because of it: without Pix, the instructions text remains.
+   */
+  private async entryFeeCharge(
+    team: { id: string; name: string; divisionId: string },
+    tournament: { name: string; paymentDeadline: Date | null },
+    input: PublicRegistrationRequest,
+  ): Promise<PublicCharge | null> {
+    if (!this.billing.enabled) return null;
+    const division = await this.prisma.division.findUnique({
+      where: { id: team.divisionId },
+      select: { entryFeeCents: true },
+    });
+    if (!division?.entryFeeCents) return null;
+    try {
+      const charge = await this.billing.create({
+        kind: 'TEAM_REGISTRATION',
+        description: `Inscrição ${tournament.name} - ${team.name}`.slice(0, 120),
+        amountCents: division.entryFeeCents,
+        payerName: input.contact.name,
+        payerEmail: input.contact.email,
+        payerPhone: input.contact.phone,
+        expiresAt: registrationPixExpiration(new Date(), tournament.paymentDeadline),
+        teamId: team.id,
+      });
+      this.billing.notifyLater(charge.id);
+      return {
+        id: charge.id,
+        status: charge.status,
+        description: charge.description,
+        amountCents: charge.amountCents,
+        pixCode: charge.pixCode,
+        pixQrBase64: charge.pixQrBase64,
+        ticketUrl: charge.ticketUrl,
+        expiresAt: charge.expiresAt,
+        paidAt: charge.paidAt,
+      };
+    } catch (error) {
+      this.logger.error(`Entry fee Pix for team ${team.id} failed: ${String(error)}`);
+      return null;
+    }
   }
 }

@@ -9,6 +9,8 @@ import {
   LogOutIcon,
   MenuIcon,
   MonitorIcon,
+  PlugIcon,
+  QrCodeIcon,
   TrophyIcon,
   TvIcon,
   UsersIcon,
@@ -31,8 +33,10 @@ const t = messages.admin.nav;
 
 const NAV = [
   { href: '/admin/tournaments', label: t.tournaments, icon: TrophyIcon },
+  { href: '/admin/billing', label: t.billing, icon: QrCodeIcon },
   { href: '/admin/users', label: t.users, icon: UsersIcon },
   { href: '/admin/settings', label: t.settings, icon: MonitorIcon },
+  { href: '/admin/integrations', label: t.integrations, icon: PlugIcon },
 ] as const;
 
 const TRAINING_NAV = [

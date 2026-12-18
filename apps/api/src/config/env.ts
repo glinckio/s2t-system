@@ -4,6 +4,20 @@ const booleanString = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
 
+const commaList = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
+/** Compose passes unset optional variables as "": treat them as not set. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
@@ -25,6 +39,12 @@ const EnvSchema = z.object({
   COOKIE_SECURE: booleanString.default(false),
 
   S3_ENDPOINT: z.url().optional(),
+  /**
+   * S3 API endpoint the API itself uses to write/read private files (WhatsApp receipts) when
+   * the public endpoint only accepts browser uploads, e.g. http://garage:3900 behind Caddy.
+   * Defaults to S3_ENDPOINT.
+   */
+  S3_INTERNAL_ENDPOINT: optional(z.url()),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY_ID: z.string().min(1),
@@ -41,6 +61,35 @@ const EnvSchema = z.object({
 
   /** Cloudflare Turnstile secret. When empty, captcha is skipped (dev/test). */
   TURNSTILE_SECRET_KEY: z.string().optional(),
+
+  /**
+   * WhatsApp receipts (Evolution API v2). Off unless all four are set. The webhook must be
+   * registered on the instance as {API}/api/webhooks/evolution?token=EVOLUTION_WEBHOOK_TOKEN.
+   */
+  EVOLUTION_API_URL: optional(z.url().transform((v) => v.replace(/\/+$/, ''))),
+  EVOLUTION_API_KEY: optional(z.string().min(1)),
+  EVOLUTION_INSTANCE: optional(z.string().min(1)),
+  EVOLUTION_WEBHOOK_TOKEN: optional(z.string().min(24)),
+  /** Reads receipts. Empty = receipts are stored and wait for a manual check. */
+  ANTHROPIC_API_KEY: optional(z.string().min(1)),
+  RECEIPT_MODEL: z
+    .string()
+    .transform((v) => v || 'claude-opus-5-5')
+    .default('claude-opus-5-5'),
+  /** Names the organizer receives Pix under, comma separated ("Gabriel Linck"). */
+  PIX_RECEIVER_NAMES: commaList,
+  /** Pix keys of the organizer, comma separated (CPF, phone, e-mail or random key). */
+  PIX_RECEIVER_KEYS: commaList,
+
+  /**
+   * Pix charges (Mercado Pago). Off unless the access token is set. Payments settle only
+   * through the webhook: register {API}/api/webhooks/mercadopago (topic "Order") and
+   * copy its secret signature to MERCADOPAGO_WEBHOOK_SECRET (required with the token).
+   */
+  MERCADOPAGO_ACCESS_TOKEN: optional(z.string().min(10)),
+  MERCADOPAGO_WEBHOOK_SECRET: optional(z.string().min(10)),
+  /** Mercado Pago requires a payer e-mail; used when the payer gave none. */
+  MERCADOPAGO_PAYER_EMAIL: optional(z.email()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -56,6 +105,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (parsed.data.SOCKET_REDIS_ADAPTER && !parsed.data.REDIS_URL) {
     throw new Error('REDIS_URL is required when SOCKET_REDIS_ADAPTER=true');
+  }
+  if (parsed.data.MERCADOPAGO_ACCESS_TOKEN) {
+    for (const name of ['MERCADOPAGO_PAYER_EMAIL', 'MERCADOPAGO_WEBHOOK_SECRET'] as const) {
+      if (!parsed.data[name]) {
+        throw new Error(`${name} is required when MERCADOPAGO_ACCESS_TOKEN is set`);
+      }
+    }
   }
   if (parsed.data.NODE_ENV === 'production') {
     if (!parsed.data.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production');

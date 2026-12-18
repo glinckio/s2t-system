@@ -72,6 +72,21 @@ export const errorMessages = {
   KNOCKOUT_ALREADY_GENERATED: 'A eliminatória já foi gerada.',
   GROUP_MATCHES_PENDING: 'Ainda há jogos de grupo não encerrados.',
   STANDINGS_DRAW_REQUIRED: 'Há empate que exige sorteio antes de gerar a eliminatória.',
+  RECEIPT_ALREADY_SETTLED: 'Este comprovante já foi usado para uma mensalidade.',
+  FEE_ALREADY_PAID:
+    'Esta mensalidade já está paga. Escolha outro mês ou desfaça o pagamento antes.',
+  BILLING_DISABLED: 'A geração de Pix não está configurada.',
+  BILLING_PROVIDER_FAILED: 'O Mercado Pago não respondeu. Tente de novo em instantes.',
+  CHARGE_NOT_PENDING: 'Este Pix não está mais aguardando pagamento.',
+  CHARGE_NO_CONTACT:
+    'Não foi possível enviar: o pagador não tem WhatsApp/e-mail ou o envio falhou.',
+  WHATSAPP_NOT_CONFIGURED: 'O servidor do WhatsApp (Evolution) não está configurado na API.',
+  WHATSAPP_UNAVAILABLE: 'O servidor do WhatsApp não respondeu. Tente de novo em instantes.',
+  WHATSAPP_SEND_FAILED:
+    'Não foi possível enviar pelo WhatsApp. Confira se ele está conectado e se o número tem WhatsApp.',
+  MAIL_NOT_CONFIGURED: 'Configure e salve o e-mail antes de enviar.',
+  MAIL_SEND_FAILED:
+    'O envio do e-mail falhou. Confira servidor, porta, usuário e senha (ou a chave do Resend).',
 } satisfies Record<ErrorCode, string>;
 
 export function errorMessage(code: string | undefined): string {
